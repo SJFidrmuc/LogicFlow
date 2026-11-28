@@ -146,6 +146,7 @@ Approximate – the order and content may change. The detailed plan is kept by t
 
 ### 0.8 (2027)
 - 74xx series chips (DIP package with VCC and GND pins), PDF manual, sample exercises.
+- **CMOS chips:** a choice of family LS (TTL) / HC / HCT for 74xx chips that affects the simulation (unconnected input, delay), and selected 4000 series chips (CD4xxx).
 - Two-pin button and switch, pull-up resistor, open-collector outputs.
 
 ### 1.0 (September 2027)

@@ -146,6 +146,7 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 
 ### 0.8 (2027)
 - Obvody řady 74xx (pouzdro DIP s vývody VCC a GND), příručka v PDF, vzorové úlohy.
+- **Obvody CMOS:** u obvodů 74xx volba řady LS (TTL) / HC / HCT s vlivem na simulaci (nepřipojený vstup, zpoždění) a vybrané obvody řady 4000 (CD4xxx).
 - Tlačítko a spínač se dvěma vývody, rezistor pull-up, výstupy s otevřeným kolektorem.
 
 ### 1.0 (září 2027)
