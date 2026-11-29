@@ -491,6 +491,22 @@ impl Project {
         )
     }
 
+    /// Nastaví podobvodům záznam původu (po exportu do knihovny). Zapojení se
+    /// nemění, projekt je ale potřeba uložit.
+    ///
+    /// [en] Sets the origin record of subcircuits (after an export into a library).
+    /// The circuits do not change, but the project needs saving.
+    pub fn set_origins(&mut self, origins: &[(u32, logicflow_core::SubcircuitOrigin)]) {
+        for (id, origin) in origins {
+            if let Some(d) = self.subcircuits.iter_mut().find(|d| d.id == *id) {
+                d.origin = Some(origin.clone());
+            }
+        }
+        if !origins.is_empty() {
+            self.modified = true;
+        }
+    }
+
     /// Definice podobvodu.
     ///
     /// [en] Subcircuit definition.

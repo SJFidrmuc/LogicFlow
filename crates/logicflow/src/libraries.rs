@@ -298,6 +298,64 @@ pub fn read_folder(
     (list, problems)
 }
 
+/// Přečte knihovnu ze souboru (před zápisem exportu – soubor mohl mezitím změnit
+/// jiný program nebo jiný počítač ve sdílené složce).
+///
+/// [en] Reads a library from a file (before writing an export – the file may have
+/// been changed meanwhile by another program or another computer in a shared folder).
+pub fn read_library(path: &Path) -> Result<Library, Problem> {
+    let text = std::fs::read_to_string(path).map_err(|e| Problem::Io(e.to_string()))?;
+    Library::from_json(&text).map_err(Problem::Library)
+}
+
+/// Bezpečně zapíše knihovnu: dočasný soubor vedle cílového a přejmenování, takže
+/// při chybě zůstane původní soubor celý.
+///
+/// [en] Writes a library safely: a temporary file next to the target and a rename,
+/// so the original file stays whole on an error.
+pub fn write_library(path: &Path, library: &Library) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = path.with_extension("lflib.tmp");
+    std::fs::write(&tmp, library.to_json()).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        e.to_string()
+    })
+}
+
+/// Cesta k souboru nové knihovny ve složce `dir`: název bez znaků, které systémy
+/// v názvu souboru nedovolí, a s číslem, když soubor už existuje.
+///
+/// [en] Path to the file of a new library in the folder `dir`: the name without
+/// characters that systems do not allow in a file name, and with a number when the
+/// file already exists.
+pub fn new_library_path(dir: &Path, name: &str) -> PathBuf {
+    let mut stem: String = name
+        .trim()
+        .chars()
+        .map(|c| {
+            if c.is_control() || "<>:\"/\\|?*".contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    stem = stem.trim_matches(['.', ' ']).to_owned();
+    if stem.is_empty() {
+        stem = "knihovna".to_owned();
+    }
+    let mut path = dir.join(format!("{stem}.{}", Library::EXTENSION));
+    let mut n = 2;
+    while path.exists() {
+        path = dir.join(format!("{stem} ({n}).{}", Library::EXTENSION));
+        n += 1;
+    }
+    path
+}
+
 /// Složka dokumentů uživatele podle systému – ve Windows přes známé složky (funguje
 /// i přesměrování Dokumentů na síť), v Linuxu podle `user-dirs.dirs` (např.
 /// `~/Dokumenty`); záložně `Documents` v domovské složce.
@@ -385,6 +443,35 @@ pub fn by_category(library: &Library, lang: Lang) -> Vec<(String, Vec<&LibraryIt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn library_files_written_safely() {
+        let dir = std::env::temp_dir().join(format!("logicflow-export-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = new_library_path(&dir, " Moje: knihovna? ");
+        assert_eq!(path.file_name().unwrap(), "Moje_ knihovna_.lflib");
+        let lib = builtins().swap_remove(0).library;
+        write_library(&path, &lib).unwrap();
+        assert_eq!(read_library(&path).unwrap(), lib);
+        assert!(!path.with_extension("lflib.tmp").exists());
+        // Existující soubor dostane číslo, prázdný název výchozí.
+        // [en] An existing file gets a number, an empty name the default.
+        assert_eq!(
+            new_library_path(&dir, "Moje: knihovna?")
+                .file_name()
+                .unwrap(),
+            "Moje_ knihovna_ (2).lflib"
+        );
+        assert_eq!(
+            new_library_path(&dir, " . ").file_name().unwrap(),
+            "knihovna.lflib"
+        );
+        // Nečitelný soubor je chyba, ne pád.
+        // [en] An unreadable file is an error, not a crash.
+        std::fs::write(dir.join("vadna.lflib"), "{").unwrap();
+        assert!(read_library(&dir.join("vadna.lflib")).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn builtin_library_loads() {

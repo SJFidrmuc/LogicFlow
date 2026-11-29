@@ -757,6 +757,16 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
                         project.delete_subcircuit(id);
                         ui.close();
                     }
+                    if ui
+                        .add_enabled(
+                            project.viewed_block().is_none(),
+                            egui::Button::new(tr(lang, T::LibExportCmd)),
+                        )
+                        .clicked()
+                    {
+                        crate::library_export::request(ui.ctx(), id);
+                        ui.close();
+                    }
                 });
             }
             if ui
@@ -820,6 +830,11 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
                         r.on_disabled_hover_text(tr(lang, T::SubcircuitUsed));
                     } else if r.clicked() {
                         project.delete_subcircuit(id);
+                    }
+                    if project.viewed_block().is_none()
+                        && ui.button(tr(lang, T::LibExportCmd)).clicked()
+                    {
+                        crate::library_export::request(ui.ctx(), id);
                     }
                 });
             }

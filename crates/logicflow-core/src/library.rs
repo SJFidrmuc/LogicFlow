@@ -545,6 +545,88 @@ struct LibraryFile {
     items: Vec<LibraryItem>,
 }
 
+/// Popis prvku zadaný při exportu podobvodu do knihovny (okno Exportovat do
+/// knihovny): název, kategorie, popis, překlady, autor a licence.
+///
+/// [en] Item description entered when exporting a subcircuit into a library (the
+/// Export to library window): name, category, description, translations, author and licence.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ExportMeta {
+    /// Název prvku v jazyce autora.
+    ///
+    /// [en] Item name in the author's language.
+    pub name: String,
+    /// Kategorie: klíč nebo název vestavěné kategorie, nebo vlastní text.
+    ///
+    /// [en] Category: key or name of a built-in category, or custom text.
+    pub category: String,
+    /// Popis prvku.
+    ///
+    /// [en] Item description.
+    pub description: String,
+    /// Překlady názvu a popisu (prázdné se nezapíšou).
+    ///
+    /// [en] Translations of the name and description (empty ones are not written).
+    pub translations: Translations,
+    /// Autor.
+    ///
+    /// [en] Author.
+    pub author: String,
+    /// Licence.
+    ///
+    /// [en] Licence.
+    pub license: String,
+}
+
+/// Jak exportovat podobvod, který už z cílové knihovny pochází.
+///
+/// [en] How to export a subcircuit that already comes from the target library.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ExportMode {
+    /// Vždy nový prvek s novou identitou.
+    ///
+    /// [en] Always a new item with a new identity.
+    #[default]
+    NewItem,
+    /// Nová verze prvku, ze kterého podobvod pochází (stejná identita, verze + 1);
+    /// jinak nový prvek.
+    ///
+    /// [en] A new version of the item the subcircuit comes from (same identity,
+    /// version + 1); otherwise a new item.
+    NewVersion,
+}
+
+/// Výsledek exportu: identita kořenového prvku, počty a nové záznamy původu
+/// pro podobvody projektu.
+///
+/// [en] Result of an export: identity of the root item, counts and new origin records
+/// for the project subcircuits.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ExportReport {
+    /// Identita prvku, do kterého se podobvod zapsal.
+    ///
+    /// [en] Identity of the item the subcircuit was written to.
+    pub root_uid: String,
+    /// Počet nových prvků.
+    ///
+    /// [en] Number of new items.
+    pub added: usize,
+    /// Počet prvků zapsaných jako nová verze.
+    ///
+    /// [en] Number of items written as a new version.
+    pub updated: usize,
+    /// Počet použitých podobvodů, které v knihovně už byly beze změny.
+    ///
+    /// [en] Number of used subcircuits that were already in the library unchanged.
+    pub reused: usize,
+    /// Záznam původu pro každý exportovaný podobvod projektu (číslo definice
+    /// v projektu a záznam).
+    ///
+    /// [en] Origin record for every exported project subcircuit (definition number
+    /// in the project and the record).
+    pub origins: Vec<(u32, SubcircuitOrigin)>,
+}
+
 /// Knihovna prvků.
 ///
 /// [en] Element library.
@@ -807,6 +889,185 @@ impl Library {
         Some(ProjectFile::to_json(&circuit, &defs))
     }
 
+    /// Prvek, ze kterého podobvod projektu pochází, pokud je v této knihovně
+    /// (podle záznamu původu).
+    ///
+    /// [en] The item a project subcircuit comes from, if it is in this library
+    /// (according to the origin record).
+    pub fn linked_item(&self, def: &SubcircuitDef) -> Option<&LibraryItem> {
+        let o = def.origin.as_ref()?;
+        if !o.library_uid.eq_ignore_ascii_case(&self.info.uid) {
+            return None;
+        }
+        self.item(&o.item_uid)
+    }
+
+    /// Zapíše podobvod projektu `root` z definic `defs` do knihovny jako prvek
+    /// s popisem `meta`; podobvody, které používá, se zapíšou jako další prvky.
+    ///
+    /// - Použitý podobvod, který v knihovně už je beze změny (podle záznamu původu,
+    ///   jinak se stejným názvem a zapojením), se použije znovu.
+    /// - Režim [`ExportMode::NewVersion`]: prvek, ze kterého podobvod pochází, dostane
+    ///   nové zapojení a verzi o jedna vyšší (u kořene i nový popis); bez původu
+    ///   v této knihovně vznikne nový prvek.
+    /// - Nové prvky dostanou identitu z `new_uid` (jádro nemá zdroj náhody).
+    ///
+    /// `source` je druh zdroje pro nové záznamy původu, `today` datum `RRRR-MM-DD`.
+    /// Při chybě (např. `root` v `defs` není) zůstane knihovna beze změny.
+    ///
+    /// [en] Writes the project subcircuit `root` from the definitions `defs` into the
+    /// library as an item described by `meta`; the subcircuits it uses are written as
+    /// further items.
+    ///
+    /// - A used subcircuit that is already in the library unchanged (by the origin
+    ///   record, otherwise with the same name and circuit) is reused.
+    /// - Mode [`ExportMode::NewVersion`]: the item the subcircuit comes from gets the
+    ///   new circuit and a version one higher (the root also the new description);
+    ///   without an origin in this library a new item is created.
+    /// - New items get their identity from `new_uid` (the core has no source of randomness).
+    ///
+    /// `source` is the kind of source for the new origin records, `today` the date
+    /// `YYYY-MM-DD`. On an error (e.g. `root` is not in `defs`) the library stays unchanged.
+    #[allow(clippy::too_many_arguments)]
+    pub fn export(
+        &mut self,
+        defs: &[SubcircuitDef],
+        root: u32,
+        meta: &ExportMeta,
+        mode: ExportMode,
+        source: &str,
+        today: &str,
+        new_uid: &mut dyn FnMut() -> String,
+    ) -> Result<ExportReport, LibraryError> {
+        let def_of = |id: u32| defs.iter().find(|d| d.id == id);
+        let root_def = def_of(root).ok_or(LibraryError::MissingItem {
+            item: String::new(),
+            id: root,
+        })?;
+        // Pořadí: nejdřív použité podobvody, kořen poslední (pořadí po hloubce).
+        // [en] Order: the used subcircuits first, the root last (depth-first post-order).
+        let mut order: Vec<u32> = Vec::new();
+        let mut stack: Vec<(u32, bool)> = vec![(root_def.id, false)];
+        while let Some((id, expanded)) = stack.pop() {
+            if order.contains(&id) {
+                continue;
+            }
+            let Some(d) = def_of(id) else {
+                return Err(LibraryError::MissingItem {
+                    item: root_def.name.clone(),
+                    id,
+                });
+            };
+            if expanded {
+                order.push(id);
+            } else {
+                stack.push((id, true));
+                for used in used_ids(&d.circuit) {
+                    if !order.contains(&used) {
+                        stack.push((used, false));
+                    }
+                }
+            }
+        }
+        let mut lib = self.clone();
+        let mut report = ExportReport::default();
+        // Číslo definice v projektu → číslo prvku v knihovně.
+        // [en] Definition number in the project → item number in the library.
+        let mut map: BTreeMap<u32, u32> = BTreeMap::new();
+        for id in order {
+            let d = def_of(id).expect("definice je v pořadí jen, když existuje");
+            let mut circuit = d.circuit.clone();
+            for c in &mut circuit.components {
+                if let ComponentKind::Subcircuit { id, .. } = &mut c.kind
+                    && let Some(new) = map.get(id)
+                {
+                    *id = *new;
+                }
+            }
+            let is_root = id == root;
+            let linked = lib.linked_item(d).map(|i| i.uid.clone());
+            // Použitý podobvod beze změny se použije znovu.
+            // [en] An unchanged used subcircuit is reused.
+            if !is_root {
+                let same = linked
+                    .as_deref()
+                    .and_then(|uid| lib.item(uid))
+                    .filter(|i| i.circuit == circuit)
+                    .or_else(|| {
+                        lib.items
+                            .iter()
+                            .find(|i| i.name == d.name && i.circuit == circuit)
+                    });
+                if let Some(item) = same {
+                    map.insert(id, item.id);
+                    report.origins.push((id, lib.origin(item, source)));
+                    report.reused += 1;
+                    continue;
+                }
+            }
+            let target = match (mode, linked) {
+                (ExportMode::NewVersion, Some(uid)) => Some(uid),
+                _ => None,
+            };
+            let uid = if let Some(uid) = target {
+                let item = lib.item_mut(&uid).expect("propojený prvek existuje");
+                item.circuit = circuit;
+                if is_root {
+                    apply_meta(item, meta);
+                }
+                item.mark_modified(today);
+                report.updated += 1;
+                uid
+            } else {
+                let uid = new_uid();
+                let mut item_meta = if is_root {
+                    meta.clone()
+                } else {
+                    ExportMeta {
+                        name: d.name.clone(),
+                        category: meta.category.clone(),
+                        author: meta.author.clone(),
+                        license: meta.license.clone(),
+                        ..ExportMeta::default()
+                    }
+                };
+                if item_meta.name.trim().is_empty() {
+                    item_meta.name.clone_from(&d.name);
+                }
+                let mut item = LibraryItem {
+                    uid: uid.clone(),
+                    id: lib.next_item_id(),
+                    name: String::new(),
+                    category: String::new(),
+                    description: String::new(),
+                    translations: Translations::new(),
+                    author: String::new(),
+                    license: String::new(),
+                    version: 1,
+                    created: today.to_owned(),
+                    modified: today.to_owned(),
+                    inputs: Vec::new(),
+                    outputs: Vec::new(),
+                    circuit,
+                };
+                apply_meta(&mut item, &item_meta);
+                lib.items.push(item);
+                report.added += 1;
+                uid
+            };
+            let item = lib.item(&uid).expect("prvek byl právě zapsán");
+            map.insert(id, item.id);
+            report.origins.push((id, lib.origin(item, source)));
+            if is_root {
+                report.root_uid = uid;
+            }
+        }
+        lib.check()?;
+        lib.mark_modified(today);
+        *self = lib;
+        Ok(report)
+    }
+
     /// Zaznamená uložení knihovny: zvýší verzi a nastaví datum úpravy.
     ///
     /// [en] Records saving the library: increases the version and sets the modification date.
@@ -814,6 +1075,33 @@ impl Library {
         self.info.version += 1;
         self.info.modified = today.to_owned();
     }
+}
+
+/// Zapíše popis z exportu do prvku: názvy a texty bez mezer na okrajích, kategorie
+/// jako klíč, prázdné překlady vynechá.
+///
+/// [en] Writes the export description into the item: names and texts without
+/// surrounding spaces, the category as a key, empty translations left out.
+fn apply_meta(item: &mut LibraryItem, meta: &ExportMeta) {
+    item.name = meta.name.trim().to_owned();
+    item.category = normalize_category(meta.category.trim());
+    item.description = meta.description.trim().to_owned();
+    item.translations = meta
+        .translations
+        .iter()
+        .map(|(lang, t)| {
+            (
+                lang.clone(),
+                Translation {
+                    name: t.name.trim().to_owned(),
+                    description: t.description.trim().to_owned(),
+                },
+            )
+        })
+        .filter(|(_, t)| !t.name.is_empty() || !t.description.is_empty())
+        .collect();
+    item.author = meta.author.trim().to_owned();
+    item.license = meta.license.trim().to_owned();
 }
 
 /// Je text souboru knihovna (a ne projekt)? Rychlá zkouška bez úplného načtení.
@@ -1099,5 +1387,293 @@ mod tests {
         let mut item = sample.items[0].clone();
         item.mark_modified("2026-11-23");
         assert_eq!(item.version, 2);
+    }
+
+    /// Generátor identit pro testy: `00000000-0000-4000-8000-00000000000N`.
+    ///
+    /// [en] Identity generator for tests: `00000000-0000-4000-8000-00000000000N`.
+    fn counter() -> impl FnMut() -> String {
+        let mut n = 0u8;
+        move || {
+            n += 1;
+            let mut b = [0u8; 16];
+            b[15] = n;
+            uid_from_random(b)
+        }
+    }
+
+    /// Prázdná knihovna pro export.
+    ///
+    /// [en] An empty library for exports.
+    fn empty() -> Library {
+        Library::new(LibraryInfo::new(
+            uid_from_random([9; 16]),
+            "Moje",
+            "Autor",
+            "2026-11-01",
+        ))
+    }
+
+    /// Projekt se 2bitovou sčítačkou: definice ze vzoru bez záznamu původu
+    /// (čísla posunutá, jako by je projekt čísloval jinak).
+    ///
+    /// [en] A project with the 2-bit adder: definitions from the sample without an
+    /// origin record (numbers shifted, as if the project numbered them differently).
+    fn project_defs() -> Vec<SubcircuitDef> {
+        let lib = Library::from_json(VZOR).unwrap();
+        let mut defs = lib.item_with_dependencies(ADDER_2BIT).unwrap();
+        for d in &mut defs {
+            d.id += 10;
+            for c in &mut d.circuit.components {
+                if let ComponentKind::Subcircuit { id, .. } = &mut c.kind {
+                    *id += 10;
+                }
+            }
+        }
+        defs
+    }
+
+    /// Popis kořenového prvku pro export.
+    ///
+    /// [en] Root item description for an export.
+    fn meta() -> ExportMeta {
+        let mut translations = Translations::new();
+        translations.insert(
+            "en".into(),
+            Translation {
+                name: " 2-bit adder ".into(),
+                description: String::new(),
+            },
+        );
+        translations.insert("de".into(), Translation::default());
+        ExportMeta {
+            name: " Sčítačka 2b ".into(),
+            category: "Aritmetika".into(),
+            description: "Dvě úplné sčítačky.".into(),
+            translations,
+            author: "Autor".into(),
+            license: "CC0 1.0".into(),
+        }
+    }
+
+    /// Projektové definice s nastaveným původem podle výsledku exportu.
+    ///
+    /// [en] Project definitions with the origin set from the export result.
+    fn with_origins(mut defs: Vec<SubcircuitDef>, report: &ExportReport) -> Vec<SubcircuitDef> {
+        for (id, origin) in &report.origins {
+            defs.iter_mut().find(|d| d.id == *id).unwrap().origin = Some(origin.clone());
+        }
+        defs
+    }
+
+    #[test]
+    fn export_new_items_with_dependencies() {
+        let defs = project_defs();
+        let mut lib = empty();
+        let mut uid = counter();
+        let r = lib
+            .export(
+                &defs,
+                12,
+                &meta(),
+                ExportMode::NewItem,
+                "personal",
+                "2026-11-29",
+                &mut uid,
+            )
+            .unwrap();
+        assert_eq!((r.added, r.updated, r.reused), (2, 0, 0));
+        assert_eq!(lib.items.len(), 2);
+        assert_eq!(lib.info.version, 2);
+        assert_eq!(lib.info.modified, "2026-11-29");
+        // Použitý podobvod je první, kořen má popis z okna (bez mezer, kategorie jako klíč).
+        // [en] The used subcircuit comes first, the root has the description from the window.
+        let fa = &lib.items[0];
+        assert_eq!((fa.id, fa.name.as_str()), (1, "Úplná sčítačka 1 bit"));
+        assert_eq!(fa.category, "arithmetic");
+        assert!(fa.description.is_empty());
+        let root = lib.item(&r.root_uid).unwrap();
+        assert_eq!(root.id, 2);
+        assert_eq!(root.name, "Sčítačka 2b");
+        assert_eq!(root.category, "arithmetic");
+        assert_eq!(root.license, "CC0 1.0");
+        assert_eq!(root.display_name("en"), "2-bit adder");
+        assert!(!root.translations.contains_key("de"));
+        assert_eq!((root.version, root.created.as_str()), (1, "2026-11-29"));
+        // Instance uvnitř odkazují na čísla v knihovně a zapojení počítá stejně.
+        // [en] Instances inside refer to the numbers in the library and the circuit computes the same.
+        assert!(used_ids(&root.circuit).iter().all(|&id| id == 1));
+        let vzor = Library::from_json(VZOR).unwrap();
+        assert_eq!(
+            truth_table(&lib, &r.root_uid),
+            truth_table(&vzor, ADDER_2BIT)
+        );
+        // Záznamy původu pro oba podobvody projektu.
+        // [en] Origin records for both project subcircuits.
+        let ids: Vec<u32> = r.origins.iter().map(|(id, _)| *id).collect();
+        assert_eq!(ids, [11, 12]);
+        assert!(r.origins.iter().all(|(_, o)| o.library_uid == lib.info.uid
+            && o.source == "personal"
+            && o.version == 1));
+        // Knihovna jde uložit a znovu načíst.
+        // [en] The library can be saved and loaded again.
+        assert_eq!(Library::from_json(&lib.to_json()).unwrap().items, {
+            let mut items = lib.items.clone();
+            for i in &mut items {
+                (i.inputs, i.outputs) = i.def().pin_names();
+            }
+            items
+        });
+    }
+
+    #[test]
+    fn export_again_reuses_and_creates_versions() {
+        let mut lib = empty();
+        let mut uid = counter();
+        let first = lib
+            .export(
+                &project_defs(),
+                12,
+                &meta(),
+                ExportMode::NewItem,
+                "personal",
+                "2026-11-29",
+                &mut uid,
+            )
+            .unwrap();
+        let defs = with_origins(project_defs(), &first);
+        // Znovu jako nový prvek: nezměněná sčítačka 1 bit se použije znovu.
+        // [en] Again as a new item: the unchanged 1-bit adder is reused.
+        let mut copy = lib.clone();
+        let r = copy
+            .export(
+                &defs,
+                12,
+                &meta(),
+                ExportMode::NewItem,
+                "personal",
+                "2026-11-30",
+                &mut uid,
+            )
+            .unwrap();
+        assert_eq!((r.added, r.updated, r.reused), (1, 0, 1));
+        assert_eq!(copy.items.len(), 3);
+        assert_ne!(r.root_uid, first.root_uid);
+        // Nová verze po úpravě kořene: stejná identita, verze 2, nic nového.
+        // [en] A new version after editing the root: same identity, version 2, nothing new.
+        let mut edited = defs.clone();
+        let root = edited.iter_mut().find(|d| d.id == 12).unwrap();
+        root.circuit.add_component(
+            ComponentKind::Led {
+                color: Default::default(),
+            },
+            Point::new(40, 0),
+        );
+        let mut m = meta();
+        m.description = "Nový popis".into();
+        let r = lib
+            .export(
+                &edited,
+                12,
+                &m,
+                ExportMode::NewVersion,
+                "personal",
+                "2026-12-01",
+                &mut uid,
+            )
+            .unwrap();
+        assert_eq!((r.added, r.updated, r.reused), (0, 1, 1));
+        assert_eq!(r.root_uid, first.root_uid);
+        assert_eq!(lib.items.len(), 2);
+        let item = lib.item(&r.root_uid).unwrap();
+        assert_eq!((item.version, item.modified.as_str()), (2, "2026-12-01"));
+        assert_eq!(
+            (item.created.as_str(), item.description.as_str()),
+            ("2026-11-29", "Nový popis")
+        );
+        assert_eq!(r.origins.last().unwrap().1.version, 2);
+        // Změněný použitý podobvod v režimu nové verze dostane také novou verzi.
+        // [en] A changed used subcircuit in the new-version mode gets a new version too.
+        let mut edited = with_origins(edited, &r);
+        let fa = edited.iter_mut().find(|d| d.id == 11).unwrap();
+        fa.circuit.add_component(
+            ComponentKind::Led {
+                color: Default::default(),
+            },
+            Point::new(60, 0),
+        );
+        let r = lib
+            .export(
+                &edited,
+                12,
+                &m,
+                ExportMode::NewVersion,
+                "personal",
+                "2026-12-02",
+                &mut uid,
+            )
+            .unwrap();
+        assert_eq!((r.added, r.updated, r.reused), (0, 2, 0));
+        assert!(lib.items.iter().all(|i| i.version >= 2));
+    }
+
+    #[test]
+    fn export_from_another_library_creates_new_items() {
+        // Podobvody vložené ze vzorové knihovny: v jiné knihovně nejsou propojené,
+        // takže i režim nové verze vytvoří nové prvky.
+        // [en] Subcircuits inserted from the sample library are not linked in another
+        // library, so even the new-version mode creates new items.
+        let vzor = Library::from_json(VZOR).unwrap();
+        let defs = vzor.insertion_defs(ADDER_2BIT, "cs", "personal").unwrap();
+        let mut lib = empty();
+        let r = lib
+            .export(
+                &defs,
+                2,
+                &meta(),
+                ExportMode::NewVersion,
+                "shared",
+                "2026-11-29",
+                &mut counter(),
+            )
+            .unwrap();
+        assert_eq!((r.added, r.updated, r.reused), (2, 0, 0));
+        assert!(lib.items.iter().all(|i| vzor.item(&i.uid).is_none()));
+        assert!(r.origins.iter().all(|(_, o)| o.source == "shared"));
+    }
+
+    #[test]
+    fn export_errors_leave_library_unchanged() {
+        let mut lib = empty();
+        let before = lib.clone();
+        let defs = project_defs();
+        assert!(
+            lib.export(
+                &defs,
+                99,
+                &meta(),
+                ExportMode::NewItem,
+                "personal",
+                "2026-11-29",
+                &mut counter()
+            )
+            .is_err()
+        );
+        // Chybí použitý podobvod.
+        // [en] A used subcircuit is missing.
+        let only_root: Vec<SubcircuitDef> = defs.into_iter().filter(|d| d.id == 12).collect();
+        assert!(
+            lib.export(
+                &only_root,
+                12,
+                &meta(),
+                ExportMode::NewItem,
+                "personal",
+                "2026-11-29",
+                &mut counter()
+            )
+            .is_err()
+        );
+        assert_eq!(lib, before);
     }
 }

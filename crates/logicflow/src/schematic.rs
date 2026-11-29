@@ -1262,9 +1262,15 @@ impl SchematicView {
                     ui.close();
                 }
             }
-            ComponentKind::Subcircuit { .. } => {
+            ComponentKind::Subcircuit { id: sub, .. } => {
                 if commands::menu_item(ui, Command::Subcircuit, lang, project) {
                     project.toggle_subcircuit(lang);
+                    ui.close();
+                }
+                if project.viewed_block().is_none()
+                    && ui.button(tr(lang, T::LibExportCmd)).clicked()
+                {
+                    crate::library_export::request(ui.ctx(), sub);
                     ui.close();
                 }
             }
