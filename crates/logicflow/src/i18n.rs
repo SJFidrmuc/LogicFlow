@@ -61,6 +61,10 @@ pub enum T {
     Symbols,
     SymbolsIec,
     SymbolsAnsi,
+    Theme,
+    ThemeDark,
+    ThemeLight,
+    ThemeSystem,
     ResetLayout,
     Run,
     Pause,
@@ -384,6 +388,10 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
             Symbols => "Značky",
             SymbolsIec => "Evropské (ČSN EN 60617-12)",
             SymbolsAnsi => "Americké (ANSI/IEEE 91)",
+            Theme => "Motiv",
+            ThemeDark => "Tmavý",
+            ThemeLight => "Světlý",
+            ThemeSystem => "Podle systému",
             ResetLayout => "Obnovit rozložení oblastí",
             Run => "Spustit",
             Pause => "Pozastavit",
@@ -688,7 +696,7 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
             SettingsOpenFolder => "Otevřít složku s nastavením",
             SettingsReset => "Obnovit výchozí nastavení…",
             SettingsResetConfirm => {
-                "Opravdu? Jazyk a značky se nastaví podle systému, jméno autora, licence a složky knihoven se vrátí na výchozí."
+                "Opravdu? Jazyk a značky se nastaví podle systému, motiv, jméno autora, licence a složky knihoven se vrátí na výchozí."
             }
             SettingsResetYes => "Ano, obnovit",
             SettingsBroken => {
@@ -721,6 +729,10 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
             Symbols => "Symbols",
             SymbolsIec => "European (IEC 60617-12)",
             SymbolsAnsi => "American (ANSI/IEEE 91)",
+            Theme => "Theme",
+            ThemeDark => "Dark",
+            ThemeLight => "Light",
+            ThemeSystem => "Follow the system",
             ResetLayout => "Reset area layout",
             Run => "Run",
             Pause => "Pause",
@@ -1024,7 +1036,7 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
             SettingsOpenFolder => "Open settings folder",
             SettingsReset => "Restore default settings…",
             SettingsResetConfirm => {
-                "Really? Language and symbols follow the system again; author name, licence and library folders return to the defaults."
+                "Really? Language and symbols follow the system again; theme, author name, licence and library folders return to the defaults."
             }
             SettingsResetYes => "Yes, restore",
             SettingsBroken => {

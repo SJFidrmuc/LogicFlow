@@ -30,7 +30,7 @@ fn padded(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
 ///
 /// [en] Less prominent text (field captions).
 fn weak(text: &str) -> RichText {
-    RichText::new(text).color(colors::TEXT_WEAK)
+    RichText::new(text).color(colors::text_weak())
 }
 
 /// Logická hodnota obarvená jako vodič.
@@ -453,7 +453,7 @@ fn component_properties(
                     let name = project
                         .subcircuit(def_id)
                         .map_or_else(|| "?".to_owned(), |d| d.name.clone());
-                    ui.label(RichText::new(name).color(colors::ACCENT));
+                    ui.label(RichText::new(name).color(colors::accent()));
                     ui.end_row();
                     ui.label(weak(tr(lang, T::Pins)));
                     ui.label(format!(
@@ -662,7 +662,7 @@ fn block_view_notice(ui: &mut Ui, project: &mut Project, lang: Lang, block: Bloc
             tr(lang, T::BlockViewTitle)
         ))
         .strong()
-        .color(colors::ACCENT),
+        .color(colors::accent()),
     );
     if let Some(name) = project.sheet_name() {
         ui.label(weak(&name));
@@ -670,7 +670,7 @@ fn block_view_notice(ui: &mut Ui, project: &mut Project, lang: Lang, block: Bloc
     ui.label(
         RichText::new(tr(lang, T::BlockViewHint))
             .small()
-            .color(colors::TEXT_WEAK),
+            .color(colors::text_weak()),
     );
     ui.horizontal_wrapped(|ui| {
         // Bez zkratky: Tab vrací jen o úroveň výš, tlačítko rovnou do projektu.
@@ -784,7 +784,7 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
                 ui.label(
                     RichText::new(tr(lang, T::SubcircuitHint))
                         .small()
-                        .color(colors::TEXT_WEAK),
+                        .color(colors::text_weak()),
                 );
                 ui.horizontal_wrapped(|ui| {
                     if ui
@@ -833,7 +833,7 @@ fn circuit_info(ui: &mut Ui, project: &mut Project, lang: Lang) {
         text.append(
             tr(lang, T::InfoNone),
             0.0,
-            egui::TextFormat::simple(small, colors::TEXT_WEAK),
+            egui::TextFormat::simple(small, colors::text_weak()),
         );
     } else {
         if !info.title.is_empty() {
@@ -848,7 +848,7 @@ fn circuit_info(ui: &mut Ui, project: &mut Project, lang: Lang) {
             text.append(
                 &format!("{sep}{byline}"),
                 0.0,
-                egui::TextFormat::simple(small, colors::TEXT_WEAK),
+                egui::TextFormat::simple(small, colors::text_weak()),
             );
         }
     }
@@ -1034,7 +1034,7 @@ pub fn library(
         ui.label(
             RichText::new(tr(lang, T::LibraryHint))
                 .small()
-                .color(colors::TEXT_WEAK),
+                .color(colors::text_weak()),
         );
         ui.add_space(4.0);
         let q = search.to_lowercase();
@@ -1162,7 +1162,7 @@ fn element_libraries(
     ui.label(
         RichText::new(tr(lang, T::LibHint))
             .small()
-            .color(colors::TEXT_WEAK),
+            .color(colors::text_weak()),
     );
     let mut any = false;
     for loaded in &libs.list {
@@ -1231,7 +1231,7 @@ fn element_libraries(
                                     ui.label(
                                         RichText::new(item_details(item, lang))
                                             .small()
-                                            .color(colors::TEXT_WEAK),
+                                            .color(colors::text_weak()),
                                     );
                                 }
                             }
@@ -1272,7 +1272,7 @@ fn element_libraries(
                 ui.label(
                     RichText::new(tr(lang, T::LibEmpty))
                         .small()
-                        .color(colors::TEXT_WEAK),
+                        .color(colors::text_weak()),
                 );
             }
         }
@@ -1450,17 +1450,20 @@ pub fn truth_table(ui: &mut Ui, project: &Project, cache: &mut TruthCache, lang:
                     let cell = |t: String, color| {
                         let mut r = RichText::new(t).monospace().color(color);
                         if hl {
-                            r = r.strong().background_color(colors::ACCENT);
+                            r = r.strong().background_color(colors::accent());
                         }
                         r
                     };
                     for b in bits {
-                        ui.label(cell(if *b { "1".into() } else { "0".into() }, colors::TEXT));
+                        ui.label(cell(
+                            if *b { "1".into() } else { "0".into() },
+                            colors::text(),
+                        ));
                     }
                     ui.label(weak("|"));
                     for v in values {
                         let color = if *v == LogicValue::Zero {
-                            colors::TEXT
+                            colors::text()
                         } else {
                             crate::theme::signal_color(*v)
                         };
@@ -1481,7 +1484,7 @@ pub fn truth_table(ui: &mut Ui, project: &Project, cache: &mut TruthCache, lang:
         ui.label(
             RichText::new(tr(lang, T::TruthNote))
                 .small()
-                .color(colors::TEXT_WEAK),
+                .color(colors::text_weak()),
         );
     });
 }
@@ -1517,7 +1520,7 @@ pub fn memory(ui: &mut Ui, lang: Lang) {
                     ui.label(
                         RichText::new(format!("{addr:02X}"))
                             .monospace()
-                            .color(colors::TEXT_WEAK),
+                            .color(colors::text_weak()),
                     );
                     ui.label(RichText::new(format!("{byte:02X}")).monospace());
                     ui.label(RichText::new(format!("{byte:08b}")).monospace());

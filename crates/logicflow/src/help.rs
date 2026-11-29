@@ -186,6 +186,10 @@ const CS: &[Section] = &[
             P(
                 "V nabídce Zobrazit > Značky jde přepnout na americké tvarové značky podle ANSI/IEEE Std 91 (AND jako „D“, OR jako štít, negace kroužkem). Volba platí jen pro váš počítač – do souboru obvodu se neukládá, takže obvod otevřený jinde se zobrazí podle tamního nastavení. Při prvním spuštění se jazyk a značky nastaví podle systému: čeština pro české a slovenské prostředí, jinak angličtina, v americkém prostředí americké značky. Obojí jde kdykoli změnit v nabídce Zobrazit.",
             ),
+            H("Motiv: tmavý, světlý, podle systému"),
+            P(
+                "V nabídce Zobrazit > Motiv zvolíte tmavý (výchozí), světlý, nebo motiv podle nastavení systému. Světlý motiv se hodí pro projektor ve světlé třídě a pro snímky do pracovních listů: plátno je světlé, obrysy tmavé a logická 1 je sytě tmavě zelená, takže se od 0 liší i jasem. Volba platí jen pro váš počítač.",
+            ),
             Tip("Paměti ROM a RAM a obvody řady 74xx přibudou v dalších verzích."),
         ],
     },
@@ -592,6 +596,10 @@ const EN: &[Section] = &[
             P(
                 "View > Symbols switches to American distinctive-shape symbols (ANSI/IEEE Std 91: AND as a “D”, OR as a shield, negation as a bubble). The choice is stored on your computer only, not in the circuit file. On first start, language and symbols follow the system: Czech for Czech and Slovak systems, English otherwise, American symbols in a US environment. Both can be changed any time in the View menu.",
             ),
+            H("Theme: dark, light, follow the system"),
+            P(
+                "View > Theme chooses the dark theme (default), the light theme, or the theme of your system settings. The light theme suits a projector in a bright classroom and pictures for worksheets: the canvas is light, outlines are dark and logic 1 is a saturated dark green, so it differs from 0 in brightness too. The choice is stored on your computer only.",
+            ),
             Tip("ROM and RAM memories and 74xx chips arrive in later versions."),
         ],
     },
@@ -890,7 +898,7 @@ fn render(ui: &mut Ui, section: &Section) {
             List(items) => {
                 for t in *items {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new("•").color(colors::ACCENT));
+                        ui.label(RichText::new("•").color(colors::accent()));
                         ui.label(*t);
                     });
                 }
@@ -902,7 +910,7 @@ fn render(ui: &mut Ui, section: &Section) {
                         ui.label(
                             RichText::new(format!("{}.", i + 1))
                                 .strong()
-                                .color(colors::ACCENT),
+                                .color(colors::accent()),
                         );
                         ui.label(*t);
                     });
@@ -926,8 +934,8 @@ fn render(ui: &mut Ui, section: &Section) {
             Tip(t) => {
                 ui.add_space(4.0);
                 egui::Frame::new()
-                    .fill(colors::ACCENT.gamma_multiply(0.18))
-                    .stroke(egui::Stroke::new(1.0, colors::ACCENT))
+                    .fill(colors::accent().gamma_multiply(0.18))
+                    .stroke(egui::Stroke::new(1.0, colors::accent()))
                     .corner_radius(4)
                     .inner_margin(8)
                     .show(ui, |ui| {

@@ -12,7 +12,8 @@
 #
 # Výřez a popisky se dělají ručně; hotové obrázky patří do
 # docs/napoveda/<jazyk>/src/obrazky/. Jazyk rozhraní určuje LANG
-# (výchozí cs_CZ.UTF-8, pro anglickou nápovědu LANG=en_GB.UTF-8).
+# (výchozí cs_CZ.UTF-8, pro anglickou nápovědu LANG=en_GB.UTF-8). Motiv určuje
+# MOTIV (tmavy – výchozí, svetly); u světlého se snímek uloží jako <název>-svetly.png.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,6 +21,9 @@ BIN="$ROOT/target/release/logicflow"
 OUT="$ROOT/target/snimky"
 DISPLAY_NUM=":99"
 LANG_UI="${LANG_UI:-${LANG:-cs_CZ.UTF-8}}"
+MOTIV="${MOTIV:-tmavy}"
+SUFFIX=""
+[ "$MOTIV" = "tmavy" ] || SUFFIX="-$MOTIV"
 
 [ -x "$BIN" ] || { echo "Chybí $BIN – nejdřív spusťte cargo build --release" >&2; exit 1; }
 mkdir -p "$OUT"
@@ -42,15 +46,21 @@ fi
 for f in "${FILES[@]}"; do
   name="$(basename "$f" .logicflow)"
   home="$(mktemp -d)"   # čisté nastavení: výchozí rozložení a evropské značky
-  HOME="$home" LANG="$LANG_UI" LIBGL_ALWAYS_SOFTWARE=1 "$BIN" "$f" >/dev/null 2>&1 &
+  if [ "$MOTIV" != "tmavy" ]; then
+    mkdir -p "$home/.config/logicflow"
+    printf 'motiv = "%s"\n' "$MOTIV" > "$home/.config/logicflow/logicflow.toml"
+  fi
+  HOME="$home" XDG_CONFIG_HOME="$home/.config" LANG="$LANG_UI" LIBGL_ALWAYS_SOFTWARE=1 "$BIN" "$f" >/dev/null 2>&1 &
   pid=$!
   sleep 4
   wid="$(xdotool search --name LogicFlow | head -1)"
   xdotool windowsize "$wid" 1600 1000 windowmove "$wid" 0 0
+  # Ukazatel myši mimo schéma, aby nezvýraznil součástku pod sebou.
+  xdotool mousemove 1590 995
   sleep 1
-  import -window root "$OUT/$name.png"
+  import -window root "$OUT/$name$SUFFIX.png"
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   rm -rf "$home"
-  echo "$OUT/$name.png"
+  echo "$OUT/$name$SUFFIX.png"
 done

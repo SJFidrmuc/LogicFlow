@@ -180,11 +180,6 @@ impl SubInfo {
     }
 }
 
-/// Barva obrysu vybrané součástky.
-///
-/// [en] Outline colour of a selected component.
-pub const SELECTED: Color32 = Color32::from_rgb(0xff, 0xa0, 0x30);
-
 /// Barvy jedné barvy LED v různých stavech.
 ///
 /// [en] Colours of one LED colour in the different states.
@@ -299,11 +294,11 @@ fn text(
 pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, look: Look) {
     let lw = cam.line_width();
     let outline = if look.selected {
-        Stroke::new(lw + 1.0, SELECTED)
+        Stroke::new(lw + 1.0, colors::selected())
     } else if look.hovered {
-        Stroke::new(lw, Color32::WHITE)
+        Stroke::new(lw, colors::hover())
     } else {
-        Stroke::new(lw, fade(colors::SYMBOL, look))
+        Stroke::new(lw, fade(colors::symbol(), look))
     };
     let (x0, y0, x1, y1) = comp.kind.body_local();
     let (ins, outs) = comp.kind.pins_local();
@@ -311,7 +306,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
     // [en] A pin starts at the nearest point of the body's outline.
     let edge = |px: i32, py: i32| local(comp, (px as f32).clamp(x0, x1), (py as f32).clamp(y0, y1));
     let inverted = matches!(comp.kind, ComponentKind::Gate { gate, .. } if gate.is_inverted());
-    let lead = Stroke::new(lw, fade(colors::SYMBOL, look));
+    let lead = Stroke::new(lw, fade(colors::symbol(), look));
 
     // Vývody: krátká čára od těla k bodu mřížky a tečka obarvená hodnotou.
     // [en] Pins: a short line from the body to the grid point and a dot coloured by the value.
@@ -332,7 +327,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
     }
 
     let body = cam.rect(comp.body());
-    let fill = fade(colors::SYMBOL_FILL, look);
+    let fill = fade(colors::symbol_fill(), look);
     match comp.kind {
         ComponentKind::Gate { gate, .. } if style(painter) == SymbolStyle::Ansi => {
             draw_ansi_gate(painter, cam, comp, gate, outline, look);
@@ -358,7 +353,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
                 gate.iec_label(),
                 1.4,
                 Align2::CENTER_CENTER,
-                fade(colors::TEXT, look),
+                fade(colors::text(), look),
             );
             if !comp.label.is_empty() {
                 let (_, y0, _, _) = comp.body();
@@ -369,7 +364,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
                     &comp.label,
                     0.9,
                     Align2::CENTER_BOTTOM,
-                    fade(colors::TEXT_WEAK, look),
+                    fade(colors::text_weak(), look),
                 );
             }
         }
@@ -394,7 +389,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
                 if on { "1" } else { "0" },
                 0.9,
                 Align2::CENTER_CENTER,
-                Color32::BLACK,
+                colors::on_signal(on.into()),
             );
             draw_label(painter, cam, comp, -1.8, look);
         }
@@ -406,13 +401,13 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
             let fill = if pressed {
                 signal_color(LogicValue::One)
             } else {
-                Color32::from_rgb(0x50, 0x50, 0x50)
+                colors::widget()
             };
             painter.circle_filled(c, cam.len(0.55), fade(fill, look));
             painter.circle_stroke(
                 c,
                 cam.len(0.55),
-                Stroke::new(1.0, fade(colors::SYMBOL, look)),
+                Stroke::new(1.0, fade(colors::symbol(), look)),
             );
             draw_label(painter, cam, comp, -1.8, look);
         }
@@ -471,7 +466,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
                 &format_hz(hz),
                 0.8,
                 Align2::CENTER_TOP,
-                fade(colors::TEXT_WEAK, look),
+                fade(colors::text_weak(), look),
             );
         }
         ComponentKind::Led { color } | ComponentKind::LedAk { color } => {
@@ -486,7 +481,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
                 }
                 LogicValue::Zero => pal.off,
                 LogicValue::X => pal.undefined,
-                LogicValue::Z => Color32::from_rgb(0x2a, 0x2a, 0x34),
+                LogicValue::Z => colors::empty(),
             };
             painter.circle_filled(c, cam.len(0.9), fade(fill, look));
             painter.circle_stroke(c, cam.len(0.9), outline);
@@ -498,7 +493,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
                     &v.to_string(),
                     0.9,
                     Align2::CENTER_CENTER,
-                    colors::TEXT,
+                    colors::text(),
                 );
             } else if two_pins {
                 // Značka diody uvnitř: trojúhelník od anody ke katodě a příčka.
@@ -506,7 +501,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
                 let ink = if v == LogicValue::One {
                     Color32::from_black_alpha(170)
                 } else {
-                    fade(colors::SYMBOL, look).gamma_multiply(0.8)
+                    fade(colors::symbol(), look).gamma_multiply(0.8)
                 };
                 let stroke = Stroke::new(lw.max(1.0), ink);
                 let tri: Vec<Pos2> = [(-0.4, -0.45), (-0.4, 0.45), (0.35, 0.0), (-0.4, -0.45)]
@@ -533,7 +528,7 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
                     &comp.label,
                     1.2,
                     align_dir(comp.rotation, 0.0, -1.0),
-                    fade(colors::TEXT, look),
+                    fade(colors::text(), look),
                 );
             } else {
                 draw_label(painter, cam, comp, 1.6, look);
@@ -636,7 +631,7 @@ fn draw_display_body(
             name,
             0.7,
             align_dir(comp.rotation, dx, dy),
-            fade(colors::TEXT_WEAK, look),
+            fade(colors::text_weak(), look),
         );
     }
     if side == PinSide::Top && !comp.label.is_empty() {
@@ -650,7 +645,7 @@ fn draw_display_body(
             &comp.label,
             0.9,
             Align2::CENTER_TOP,
-            fade(colors::TEXT_WEAK, look),
+            fade(colors::text_weak(), look),
         );
     } else {
         top_label(painter, cam, comp, look);
@@ -718,7 +713,7 @@ fn top_label(painter: &Painter, cam: Camera, comp: &Component, look: Look) {
         &comp.label,
         0.9,
         Align2::CENTER_BOTTOM,
-        fade(colors::TEXT_WEAK, look),
+        fade(colors::text_weak(), look),
     );
 }
 
@@ -752,7 +747,7 @@ fn draw_subcircuit(
     look: Look,
 ) {
     let body = cam.rect(comp.body());
-    painter.rect_filled(body, cam.len(0.15), fade(colors::SYMBOL_FILL, look));
+    painter.rect_filled(body, cam.len(0.15), fade(colors::symbol_fill(), look));
     painter.rect_stroke(body, cam.len(0.15), outline, egui::StrokeKind::Middle);
     let (x0, y0, x1, _) = comp.kind.body_local();
     painter.line_segment(
@@ -760,10 +755,10 @@ fn draw_subcircuit(
             cam.to_screen(local(comp, x0, y0 + 2.0)),
             cam.to_screen(local(comp, x1, y0 + 2.0)),
         ],
-        Stroke::new(1.0, fade(colors::SYMBOL, look)),
+        Stroke::new(1.0, fade(colors::symbol(), look)),
     );
     let (ins, outs) = comp.kind.pins_local();
-    let ink = fade(colors::TEXT, look);
+    let ink = fade(colors::text(), look);
     let name_of = |names: Option<&Vec<String>>, k: usize| {
         names.and_then(|n| n.get(k)).cloned().unwrap_or_default()
     };
@@ -790,7 +785,7 @@ fn draw_subcircuit(
         );
     }
     let name = info.map_or("?", |i| i.name.as_str());
-    let accent = fade(colors::ACCENT, look);
+    let accent = fade(colors::accent(), look);
     let lines = name_lines(name, 11);
     let (size, step) = if lines.len() == 1 {
         (0.85, 0.0)
@@ -853,11 +848,11 @@ fn draw_block(
     look: Look,
 ) {
     let body = cam.rect(comp.body());
-    painter.rect_filled(body, cam.len(0.15), fade(colors::SYMBOL_FILL, look));
+    painter.rect_filled(body, cam.len(0.15), fade(colors::symbol_fill(), look));
     painter.rect_stroke(body, cam.len(0.15), outline, egui::StrokeKind::Middle);
     let (x0, y0, x1, _) = block.body_local();
     let (ins, outs) = block.pins_local();
-    let ink = fade(colors::TEXT, look);
+    let ink = fade(colors::text(), look);
     let size = 0.75;
     let clock = block.clock_input();
     for (i, ((_, py), name)) in ins.iter().zip(block.input_names()).enumerate() {
@@ -899,7 +894,7 @@ fn draw_block(
         &block.qualifier(),
         0.95,
         Align2::CENTER_CENTER,
-        fade(colors::TEXT_WEAK, look),
+        fade(colors::text_weak(), look),
     );
     top_label(painter, cam, comp, look);
 }
@@ -918,7 +913,7 @@ fn draw_label(painter: &Painter, cam: Camera, comp: &Component, dx: f32, look: L
         &comp.label,
         1.2,
         align_for(comp.rotation, dx),
-        fade(colors::TEXT, look),
+        fade(colors::text(), look),
     );
 }
 
@@ -999,7 +994,7 @@ fn bubble(
     look: Look,
 ) {
     let c = cam.to_screen(local(comp, x, y));
-    painter.circle_filled(c, cam.len(0.35), fade(colors::SYMBOL_FILL, look));
+    painter.circle_filled(c, cam.len(0.35), fade(colors::symbol_fill(), look));
     painter.circle_stroke(c, cam.len(0.35), stroke);
 }
 
@@ -1061,7 +1056,7 @@ fn draw_ansi_gate(
 ) {
     use logicflow_core::GateKind as G;
     let (x0, y0, x1, y1) = comp.kind.body_local();
-    let fill = fade(colors::SYMBOL_FILL, look);
+    let fill = fade(colors::symbol_fill(), look);
     let inverted = gate.is_inverted();
     // U negovaných hradel zůstane vpravo místo na kroužek.
     // [en] Negated gates keep room for the circle on the right.
@@ -1072,7 +1067,7 @@ fn draw_ansi_gate(
         y1.min(-y0) - 0.2
     };
     let (ins, _) = comp.kind.pins_local();
-    let lead = Stroke::new(cam.line_width(), fade(colors::SYMBOL, look));
+    let lead = Stroke::new(cam.line_width(), fade(colors::symbol(), look));
     // Zadní oblouk OR/XOR: x podle y.
     // [en] Back arc of OR/XOR: x as a function of y.
     let depth = 0.55;
@@ -1164,11 +1159,11 @@ fn draw_flip_flop(
     look: Look,
 ) {
     let body = cam.rect(comp.body());
-    painter.rect_filled(body, cam.len(0.15), fade(colors::SYMBOL_FILL, look));
+    painter.rect_filled(body, cam.len(0.15), fade(colors::symbol_fill(), look));
     painter.rect_stroke(body, cam.len(0.15), outline, egui::StrokeKind::Middle);
     let (x0, _, x1, _) = comp.kind.body_local();
     let (ins, outs) = comp.kind.pins_local();
-    let ink = fade(colors::TEXT, look);
+    let ink = fade(colors::text(), look);
     let size = 0.85;
 
     for (i, ((_, py), name)) in ins.iter().zip(ff.input_names()).enumerate() {
@@ -1248,7 +1243,7 @@ fn draw_flip_flop(
         short,
         1.1,
         Align2::CENTER_CENTER,
-        fade(colors::TEXT_WEAK, look),
+        fade(colors::text_weak(), look),
     );
     if !comp.label.is_empty() {
         let (_, y0, _, _) = comp.body();
@@ -1259,7 +1254,7 @@ fn draw_flip_flop(
             &comp.label,
             0.9,
             Align2::CENTER_BOTTOM,
-            fade(colors::TEXT_WEAK, look),
+            fade(colors::text_weak(), look),
         );
     }
 }

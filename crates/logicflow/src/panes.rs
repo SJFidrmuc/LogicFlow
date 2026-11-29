@@ -193,7 +193,7 @@ impl Behavior<Pane> for AreaBehavior<'_> {
         // Záhlaví oblasti.
         // [en] Area header.
         egui::Frame::new()
-            .fill(colors::HEADER)
+            .fill(colors::header())
             .inner_margin(egui::Margin::symmetric(6, 2))
             .show(ui, |ui| {
                 ui.set_height(HEADER_H - 4.0);
@@ -219,7 +219,7 @@ impl Behavior<Pane> for AreaBehavior<'_> {
                         }
                         ui.label(
                             RichText::new(format!("{:.0} %", pane.view.zoom * 100.0))
-                                .color(colors::TEXT_WEAK),
+                                .color(colors::text_weak()),
                         );
                         // Kde právě jsme: Hlavní obvod / podobvod.
                         // [en] Where we are now: Main circuit / subcircuit.
@@ -228,13 +228,13 @@ impl Behavior<Pane> for AreaBehavior<'_> {
                             if ui.link(tr(lang, T::MainCircuit)).clicked() {
                                 self.project.open_sheet(None);
                             }
-                            ui.label(RichText::new(format!("/  {name}")).color(colors::ACCENT));
+                            ui.label(RichText::new(format!("/  {name}")).color(colors::accent()));
                             // Vnitřní zapojení bloku je jen pro čtení.
                             // [en] The internal circuit of a block is read-only.
                             if self.project.viewed_block().is_some() {
                                 ui.label(
                                     RichText::new(tr(lang, T::BlockViewTitle))
-                                        .color(colors::TEXT_WEAK),
+                                        .color(colors::text_weak()),
                                 );
                             }
                         }
@@ -293,7 +293,7 @@ impl Behavior<Pane> for AreaBehavior<'_> {
     }
 
     fn tab_bar_color(&self, _visuals: &egui::Visuals) -> egui::Color32 {
-        colors::GAP
+        colors::gap()
     }
 }
 

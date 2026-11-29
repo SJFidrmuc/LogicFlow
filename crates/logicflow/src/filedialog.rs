@@ -279,7 +279,7 @@ impl FileDialog {
             });
 
             egui::Frame::new()
-                .fill(colors::PANEL)
+                .fill(colors::panel())
                 .corner_radius(4)
                 .inner_margin(4)
                 .show(ui, |ui| {
@@ -311,7 +311,7 @@ impl FileDialog {
                             if self.entries.is_empty() {
                                 ui.label(
                                     RichText::new(tr(lang, T::EmptyFolder))
-                                        .color(colors::TEXT_WEAK),
+                                        .color(colors::text_weak()),
                                 );
                             }
                             if let Some(p) = go {
@@ -342,13 +342,10 @@ impl FileDialog {
                 && let Some(p) = self.target()
                 && p.exists()
             {
-                ui.label(
-                    RichText::new(tr(lang, T::Overwrite))
-                        .color(egui::Color32::from_rgb(0xff, 0x90, 0x60)),
-                );
+                ui.label(RichText::new(tr(lang, T::Overwrite)).color(colors::warn()));
             }
             if let Some(err) = &self.error {
-                ui.label(RichText::new(err).color(egui::Color32::from_rgb(0xff, 0x70, 0x60)));
+                ui.label(RichText::new(err).color(colors::error()));
             }
 
             ui.add_space(4.0);
@@ -405,9 +402,9 @@ impl FileDialog {
         let Some((_, info)) = &self.preview else {
             return;
         };
-        let weak = |t: &str| RichText::new(t).small().color(colors::TEXT_WEAK);
+        let weak = |t: &str| RichText::new(t).small().color(colors::text_weak());
         egui::Frame::new()
-            .fill(colors::PANEL)
+            .fill(colors::panel())
             .corner_radius(4)
             .inner_margin(6)
             .show(ui, |ui| {

@@ -33,6 +33,7 @@ use serde::Deserialize;
 
 use crate::i18n::Lang;
 use crate::symbols::SymbolStyle;
+use crate::theme::ThemeChoice;
 
 /// Název souboru s nastavením.
 ///
@@ -67,6 +68,10 @@ pub struct Settings {
     ///
     /// [en] Symbol style.
     pub symbols: SymbolStyle,
+    /// Motiv rozhraní (tmavý, světlý, podle systému).
+    ///
+    /// [en] Interface theme (dark, light, according to the system).
+    pub theme: ThemeChoice,
     /// Povolit úpravy schématu i v režimu simulace (pro pokročilé, výchozí vypnuto).
     ///
     /// [en] Allow editing the schematic in simulation mode too (advanced, off by default).
@@ -118,6 +123,7 @@ impl Settings {
             } else {
                 SymbolStyle::Iec
             },
+            theme: ThemeChoice::default(),
             edit_while_simulating: false,
             author: String::new(),
             license: DEFAULT_LICENSE.to_owned(),
@@ -141,6 +147,9 @@ impl Settings {
             Some("iec") => s.symbols = SymbolStyle::Iec,
             Some("ansi") => s.symbols = SymbolStyle::Ansi,
             _ => {}
+        }
+        if let Some(t) = raw.motiv.as_deref().and_then(ThemeChoice::from_key) {
+            s.theme = t;
         }
         if let Some(v) = raw.upravy_za_behu_simulace {
             s.edit_while_simulating = v;
@@ -203,6 +212,11 @@ impl Settings {
             SymbolStyle::Ansi => "ansi",
         };
         line(format!("znacky = {}", quote(sym)));
+        line(c(
+            "# Motiv: \"tmavy\", \"svetly\" (projektor, tisk), \"system\" (podle systému)",
+            "# Theme: \"tmavy\" (dark), \"svetly\" (light – projector, printing), \"system\" (follow the system)",
+        ));
+        line(format!("motiv = {}", quote(self.theme.key())));
         line(c(
             "# Povolit úpravy schématu i za běhu simulace (pro pokročilé)",
             "# Allow editing the schematic while the simulation runs (advanced)",
@@ -303,6 +317,10 @@ struct Raw {
     ///
     /// [en] Symbol style ("iec", "ansi").
     znacky: Option<String>,
+    /// Motiv („tmavy“, „svetly“, „system“).
+    ///
+    /// [en] Theme ("tmavy", "svetly", "system").
+    motiv: Option<String>,
     /// Úpravy za běhu simulace.
     ///
     /// [en] Editing while simulating.
@@ -431,6 +449,7 @@ mod tests {
         Settings {
             lang: Lang::En,
             symbols: SymbolStyle::Ansi,
+            theme: ThemeChoice::Light,
             edit_while_simulating: true,
             author: "Jan \"Honza\" Novák".to_owned(),
             license: "CC BY-SA 4.0".to_owned(),
@@ -467,6 +486,27 @@ mod tests {
         let s = Settings::for_locale(None);
         assert_eq!((s.lang, s.symbols), (Lang::Cs, SymbolStyle::Iec));
         assert_eq!(s.license, DEFAULT_LICENSE);
+        assert_eq!(s.theme, ThemeChoice::Dark);
+    }
+
+    #[test]
+    fn theme_values() {
+        let defaults = Settings::for_locale(Some("cs-CZ"));
+        for (text, theme) in [
+            ("motiv = \"svetly\"", ThemeChoice::Light),
+            ("motiv = \"system\"", ThemeChoice::System),
+            ("motiv = \"tmavy\"", ThemeChoice::Dark),
+            // Neznámá hodnota → výchozí tmavý.
+            // [en] Unknown value → default dark.
+            ("motiv = \"modry\"", ThemeChoice::Dark),
+        ] {
+            assert_eq!(Settings::from_toml(text, &defaults).unwrap().theme, theme);
+        }
+        let mut s = defaults.clone();
+        for t in ThemeChoice::ALL {
+            s.theme = t;
+            assert_eq!(Settings::from_toml(&s.to_toml(), &defaults).unwrap(), s);
+        }
     }
 
     #[test]

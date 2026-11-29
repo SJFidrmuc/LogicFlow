@@ -59,17 +59,20 @@ V nabídce **Soubor → Příklady** je 9 hotových obvodů. Příklad se otevř
 | Dekadický čítač se sedmisegmentovkou | čítač, převodník BCD/7SEG a nulování při stavu 10 |
 | Úplná sčítačka ze dvou podobvodů | podobvody a jejich vnoření |
 
-## Jazyk a značky
+## Jazyk, značky a motiv
 
 - **Jazyk** přepnete tlačítky CS / EN vpravo nahoře nebo v nabídce **Zobrazit → Jazyk**. Změna platí hned, bez restartu.
 - **Styl značek** (evropské podle ČSN EN 60617-12, nebo americké ANSI/IEEE) zvolíte v **Zobrazit → Značky**.
+- **Motiv** – tmavý (výchozí), světlý, nebo podle nastavení systému – zvolíte v **Zobrazit → Motiv**. Světlý motiv se hodí pro projektor ve světlé třídě a pro snímky do pracovních listů: plátno je světlé, obrysy tmavé a logická 1 je sytě tmavě zelená, takže se od 0 liší i jasem. Volba **Podle systému** se řídí tmavým nebo světlým režimem operačního systému a přepne se sama, když ho změníte.
+
+![Obvod ve světlém motivu](obrazky/motiv-svetly.png)
 - Při prvním spuštění se obojí nastaví podle systému: čeština v českém a slovenském prostředí, jinak angličtina; americké značky v americkém prostředí. Vaši ruční volbu si program pamatuje v souboru s nastavením.
 
 ## Nastavení
 
 Okno **Úpravy → Nastavení…** sdružuje osobní nastavení. Program si ho pamatuje v souboru s nastavením.
 
-- **Obecné:** jazyk, styl značek a povolení úprav za běhu simulace (stejné volby jako v nabídkách).
+- **Obecné:** jazyk, styl značek, motiv a povolení úprav za běhu simulace (stejné volby jako v nabídkách).
 - **Autor a licence:** vaše jméno a výchozí licence (CC BY 4.0). Použijí se u prvků exportovaných do knihovny a v informacích o obvodu.
 - **Knihovny:** složka osobních knihoven (výchozí `Dokumenty/LogicFlow/Knihovny`) a **sdílené složky** – složky na síti, na OneDrivu nebo kroužku, jejichž knihovny uvidíte v Knihovně součástek. U sdílené složky volba **jen pro čtení** znamená, že do ní program nic nezapíše. Nedostupná složka (odpojená síť) se v knihovně ukáže jako upozornění.
 - **Soubor s nastavením** je čitelný text `logicflow.toml`: ve Windows `%APPDATA%\LogicFlow` (s cestovním profilem se přenáší na další počítače), v macOS `~/Library/Application Support/LogicFlow`, v Linuxu a na Raspberry Pi `~/.config/logicflow`. Tlačítko **Otevřít složku s nastavením** ho ukáže ve správci souborů.

@@ -345,7 +345,7 @@ impl SchematicView {
         // [en]
         //
         // --- Drawing ---
-        painter.rect_filled(rect, 0.0, colors::CANVAS);
+        painter.rect_filled(rect, 0.0, colors::canvas());
         draw_grid(&painter, rect, cam);
         self.draw_circuit(&painter, cam, project, mouse);
         self.draw_tool(&painter, cam, mouse_pt, project);
@@ -356,7 +356,7 @@ impl SchematicView {
                 Align2::CENTER_CENTER,
                 tr(lang, T::EmptySchematic),
                 FontId::proportional(15.0),
-                colors::TEXT_WEAK,
+                colors::text_weak(),
             );
         }
         // Varování vlevo nahoře pod sebou: kmitání, zkrat napájení.
@@ -371,7 +371,7 @@ impl SchematicView {
                 Align2::LEFT_TOP,
                 tr(lang, *key),
                 FontId::proportional(13.0),
-                Color32::from_rgb(0xff, 0x70, 0x60),
+                colors::error(),
             );
         }
         self.draw_mode(ui, &painter, rect, project, lang);
@@ -389,7 +389,7 @@ impl SchematicView {
             Align2::LEFT_BOTTOM,
             tr(lang, hint),
             FontId::proportional(12.0),
-            colors::TEXT_WEAK,
+            colors::text_weak(),
         );
 
         self.add_menu_ui(ui, lang, catalog::subcircuit_items(project));
@@ -542,7 +542,7 @@ impl SchematicView {
             painter.rect_stroke(
                 rect.shrink(1.5),
                 0.0,
-                Stroke::new(3.0, colors::SIMULATION),
+                Stroke::new(3.0, colors::simulation()),
                 egui::StrokeKind::Inside,
             );
             let badge = tr(
@@ -556,15 +556,15 @@ impl SchematicView {
             let galley = painter.layout_no_wrap(
                 badge.to_owned(),
                 FontId::proportional(12.0),
-                Color32::BLACK,
+                colors::on_badge(),
             );
             let pos = rect.right_top() + vec2(-12.0 - galley.size().x, 10.0);
             painter.rect_filled(
                 Rect::from_min_size(pos, galley.size()).expand2(vec2(7.0, 3.0)),
                 4.0,
-                colors::SIMULATION,
+                colors::simulation(),
             );
-            painter.galley(pos, galley, Color32::BLACK);
+            painter.galley(pos, galley, colors::on_badge());
             // Ruka nad přepínači a tlačítky – na ně se v simulaci kliká.
             // [en] A hand over switches and buttons – they are clicked in simulation.
             if let Some(m) = ui
@@ -587,34 +587,35 @@ impl SchematicView {
                 crate::catalog::block_name(block, lang),
                 tr(lang, T::BlockViewTitle)
             );
-            let galley = painter.layout_no_wrap(text, FontId::proportional(12.0), Color32::BLACK);
+            let galley =
+                painter.layout_no_wrap(text, FontId::proportional(12.0), colors::on_badge());
             let pos = rect.left_top() + vec2(12.0, 10.0);
             painter.rect_filled(
                 Rect::from_min_size(pos, galley.size()).expand2(vec2(7.0, 3.0)),
                 4.0,
-                colors::ACCENT,
+                colors::accent(),
             );
-            painter.galley(pos, galley, Color32::BLACK);
+            painter.galley(pos, galley, colors::on_badge());
         }
         if ui.input(|i| i.time) < self.locked_hint_until {
             let galley = painter.layout_no_wrap(
                 tr(lang, project.locked_hint()).to_owned(),
                 FontId::proportional(14.0),
-                colors::TEXT,
+                colors::text(),
             );
             let pos = pos2(rect.center().x - galley.size().x / 2.0, rect.top() + 40.0);
             painter.rect_filled(
                 Rect::from_min_size(pos, galley.size()).expand2(vec2(12.0, 7.0)),
                 6.0,
-                colors::HEADER,
+                colors::header(),
             );
             painter.rect_stroke(
                 Rect::from_min_size(pos, galley.size()).expand2(vec2(12.0, 7.0)),
                 6.0,
-                Stroke::new(1.0, colors::SIMULATION),
+                Stroke::new(1.0, colors::simulation()),
                 egui::StrokeKind::Outside,
             );
-            painter.galley(pos, galley, colors::TEXT);
+            painter.galley(pos, galley, colors::text());
         }
     }
 
@@ -911,7 +912,7 @@ impl SchematicView {
             if project.selection.wires.contains(&w.id) {
                 painter.line_segment(
                     [a, b],
-                    Stroke::new(lw + 4.0, symbols::SELECTED.gamma_multiply(0.6)),
+                    Stroke::new(lw + 4.0, colors::selected().gamma_multiply(0.6)),
                 );
             }
             // Zkrat napájení: síť výrazně podbarvená červeně.
@@ -965,7 +966,7 @@ impl SchematicView {
             painter.circle_stroke(
                 cam.to_screen(point(pin)),
                 cam.len(0.45).max(5.0),
-                Stroke::new(1.5, Color32::WHITE),
+                Stroke::new(1.5, colors::hover()),
             );
         }
     }
@@ -1017,17 +1018,17 @@ impl SchematicView {
                     for (a, b) in segs {
                         painter.line_segment(
                             [cam.to_screen(point(a)), cam.to_screen(point(b))],
-                            Stroke::new(lw, Color32::WHITE.gamma_multiply(0.8)),
+                            Stroke::new(lw, colors::hover().gamma_multiply(0.8)),
                         );
                     }
-                    painter.circle_filled(cam.to_screen(point(end)), 3.5, Color32::WHITE);
+                    painter.circle_filled(cam.to_screen(point(end)), 3.5, colors::hover());
                     // Místa, kde by se vodič napojil i jinde než na začátku a konci.
                     // [en] Places where the wire would connect other than at its start and end.
                     for p in warn {
                         painter.circle_stroke(
                             cam.to_screen(point(p)),
                             cam.len(0.5).max(6.0),
-                            Stroke::new(2.0, WARN),
+                            Stroke::new(2.0, colors::warn()),
                         );
                     }
                 }
@@ -1035,11 +1036,11 @@ impl SchematicView {
             Tool::BoxSelect { start, .. } => {
                 if let Some(m) = mouse_pt.map(point) {
                     let r = Rect::from_two_pos(cam.to_screen(*start), cam.to_screen(m));
-                    painter.rect_filled(r, 0.0, colors::ACCENT.gamma_multiply(0.15));
+                    painter.rect_filled(r, 0.0, colors::accent().gamma_multiply(0.15));
                     painter.rect_stroke(
                         r,
                         0.0,
-                        Stroke::new(1.0, colors::ACCENT),
+                        Stroke::new(1.0, colors::accent()),
                         egui::StrokeKind::Middle,
                     );
                 }
@@ -1593,11 +1594,6 @@ fn click(project: &mut Project, m: Pos2, shift: bool) {
     }
 }
 
-/// Barva varování: vodič by se napojil i mimo své konce.
-///
-/// [en] Warning colour: the wire would also connect outside its ends.
-const WARN: Color32 = Color32::from_rgb(0xff, 0x8c, 0x1a);
-
 /// Cesta nového vodiče a místa, kde by se nechtěně napojil (mimo začátek a konec).
 /// Má-li zvolené lomení taková místa a opačné ne (nebo méně), použije se opačné.
 ///
@@ -1694,9 +1690,9 @@ fn draw_grid(painter: &Painter, rect: Rect, cam: Camera) {
         }
         let sx = cam.to_screen(pos2(x as f32, 0.0)).x;
         let c = if major {
-            colors::GRID_MAJOR
+            colors::grid_major()
         } else {
-            colors::GRID_MINOR
+            colors::grid_minor()
         };
         painter.line_segment(
             [pos2(sx, rect.top()), pos2(sx, rect.bottom())],
@@ -1710,9 +1706,9 @@ fn draw_grid(painter: &Painter, rect: Rect, cam: Camera) {
         }
         let sy = cam.to_screen(pos2(0.0, y as f32)).y;
         let c = if major {
-            colors::GRID_MAJOR
+            colors::grid_major()
         } else {
-            colors::GRID_MINOR
+            colors::grid_minor()
         };
         painter.line_segment(
             [pos2(rect.left(), sy), pos2(rect.right(), sy)],

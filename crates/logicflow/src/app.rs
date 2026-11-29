@@ -14,7 +14,7 @@ use crate::panes::{self, AreaBehavior, Pane, Workspace};
 use crate::project::{ImportError, Project};
 use crate::settings::{self, Settings, SharedFolder};
 use crate::symbols::SymbolStyle;
-use crate::theme::{self, colors};
+use crate::theme::{self, ThemeChoice, colors};
 use egui::{Key, RichText};
 use egui_tiles::Tree;
 use logicflow_core::CircuitInfo;
@@ -126,6 +126,10 @@ pub struct LogicFlowApp {
     ///
     /// [en] Symbol style.
     symbols: SymbolStyle,
+    /// Motiv rozhraní.
+    ///
+    /// [en] Interface theme.
+    theme: ThemeChoice,
     /// Povolit úpravy za běhu simulace (osobní nastavení).
     ///
     /// [en] Allow editing while simulating (personal setting).
@@ -291,6 +295,7 @@ impl LogicFlowApp {
         Self {
             lang: settings.lang,
             symbols: settings.symbols,
+            theme: settings.theme,
             edit_while_simulating: settings.edit_while_simulating,
             speed: 1.0,
             workspace: 0,
@@ -572,16 +577,12 @@ impl LogicFlowApp {
         egui::Panel::top("top_bar")
             .frame(
                 egui::Frame::new()
-                    .fill(colors::HEADER)
+                    .fill(colors::header())
                     .inner_margin(egui::Margin::symmetric(8, 4)),
             )
             .show(ui, |ui| {
                 egui::MenuBar::new().ui(ui, |ui| {
-                    ui.label(
-                        RichText::new("LogicFlow")
-                            .strong()
-                            .color(egui::Color32::from_rgb(0x7e, 0xe0, 0x7e)),
-                    );
+                    ui.label(RichText::new("LogicFlow").strong().color(colors::brand()));
                     ui.add_space(8.0);
                     ui.menu_button(tr(lang, T::MenuFile), |ui| {
                         self.menu_commands(ui, &[Some(Command::New), Some(Command::Open)]);
@@ -662,6 +663,11 @@ impl LogicFlowApp {
                                 SymbolStyle::Ansi,
                                 tr(lang, T::SymbolsAnsi),
                             );
+                        });
+                        ui.menu_button(tr(lang, T::Theme), |ui| {
+                            for t in ThemeChoice::ALL {
+                                ui.radio_value(&mut self.theme, t, theme_name(t, lang));
+                            }
                         });
                     });
                     ui.menu_button(tr(lang, T::MenuSimulation), |ui| {
@@ -755,25 +761,22 @@ impl LogicFlowApp {
         egui::Panel::bottom("status_bar")
             .frame(
                 egui::Frame::new()
-                    .fill(colors::HEADER)
+                    .fill(colors::header())
                     .inner_margin(egui::Margin::symmetric(8, 3)),
             )
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let (text, color) = match (self.project.is_simulating(), self.project.running) {
-                        (false, _) => (tr(lang, T::EditMode), colors::TEXT),
-                        (true, true) => (tr(lang, T::Running), colors::SIMULATION),
-                        (true, false) => (
-                            tr(lang, T::Paused),
-                            egui::Color32::from_rgb(0xff, 0xa0, 0x30),
-                        ),
+                        (false, _) => (tr(lang, T::EditMode), colors::text()),
+                        (true, true) => (tr(lang, T::Running), colors::simulation()),
+                        (true, false) => (tr(lang, T::Paused), colors::warn()),
                     };
                     ui.label(RichText::new(text).color(color).small());
                     ui.label(
                         RichText::new(format!("{} {}", tr(lang, T::Tick), self.project.sim.time()))
                             .monospace()
                             .small()
-                            .color(colors::TEXT_WEAK),
+                            .color(colors::text_weak()),
                     );
                     if self.project.has_clocks() || self.project.time > 0.0 {
                         ui.label(
@@ -784,7 +787,7 @@ impl LogicFlowApp {
                             ))
                             .monospace()
                             .small()
-                            .color(colors::TEXT_WEAK),
+                            .color(colors::text_weak()),
                         );
                     }
                     // Rychlost simulace – kliknutím jde změnit.
@@ -804,25 +807,21 @@ impl LogicFlowApp {
                         (self.project.sim.has_power_short(), T::PowerShort),
                     ] {
                         if on {
-                            ui.label(
-                                RichText::new(tr(lang, key))
-                                    .small()
-                                    .color(egui::Color32::from_rgb(0xff, 0x70, 0x60)),
-                            );
+                            ui.label(RichText::new(tr(lang, key)).small().color(colors::error()));
                         }
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
                             RichText::new(format!("LogicFlow {}", env!("CARGO_PKG_VERSION")))
                                 .small()
-                                .color(colors::TEXT_WEAK),
+                                .color(colors::text_weak()),
                         );
                         ui.separator();
                         let mut name = self.project.display_name();
                         if self.project.modified {
                             name = format!("{name} ({})", tr(lang, T::Unsaved));
                         }
-                        ui.label(RichText::new(name).small().color(colors::TEXT_WEAK));
+                        ui.label(RichText::new(name).small().color(colors::text_weak()));
                     });
                 });
             });
@@ -834,6 +833,7 @@ impl LogicFlowApp {
     fn save_settings_if_changed(&mut self) {
         self.settings.lang = self.lang;
         self.settings.symbols = self.symbols;
+        self.settings.theme = self.theme;
         self.settings.edit_while_simulating = self.edit_while_simulating;
         if self.saved_settings.as_ref() == Some(&self.settings) {
             return;
@@ -850,6 +850,7 @@ impl LogicFlowApp {
     fn apply_settings(&mut self, s: Settings) {
         self.lang = s.lang;
         self.symbols = s.symbols;
+        self.theme = s.theme;
         self.edit_while_simulating = s.edit_while_simulating;
         self.settings = s;
         self.libraries.configure(&self.settings);
@@ -905,7 +906,7 @@ impl LogicFlowApp {
             return;
         };
         let lang = self.lang;
-        let weak = |t: &str| RichText::new(t).small().color(colors::TEXT_WEAK);
+        let weak = |t: &str| RichText::new(t).small().color(colors::text_weak());
         let me = self.settings.author.trim().to_owned();
         let mut open = true;
         let mut done: Option<bool> = None;
@@ -1035,7 +1036,7 @@ impl LogicFlowApp {
             return;
         }
         let lang = self.lang;
-        let weak = |t: &str| RichText::new(t).small().color(colors::TEXT_WEAK);
+        let weak = |t: &str| RichText::new(t).small().color(colors::text_weak());
         let before_libs = (
             self.settings.personal_libraries.clone(),
             self.settings.shared_libraries.clone(),
@@ -1073,6 +1074,13 @@ impl LogicFlowApp {
                                 SymbolStyle::Ansi,
                                 tr(lang, T::SymbolsAnsi),
                             );
+                        });
+                        ui.end_row();
+                        ui.label(tr(lang, T::Theme));
+                        ui.horizontal(|ui| {
+                            for t in ThemeChoice::ALL {
+                                ui.radio_value(&mut self.theme, t, theme_name(t, lang));
+                            }
                         });
                         ui.end_row();
                     });
@@ -1357,6 +1365,20 @@ impl LogicFlowApp {
     }
 }
 
+/// Název volby motivu v nabídce.
+///
+/// [en] Name of a theme choice in the menu.
+fn theme_name(t: ThemeChoice, lang: Lang) -> &'static str {
+    tr(
+        lang,
+        match t {
+            ThemeChoice::Dark => T::ThemeDark,
+            ThemeChoice::Light => T::ThemeLight,
+            ThemeChoice::System => T::ThemeSystem,
+        },
+    )
+}
+
 /// Text rychlosti simulace, např. „×0,25“.
 ///
 /// [en] Simulation speed text, e.g. "×0.25".
@@ -1523,6 +1545,7 @@ impl eframe::App for LogicFlowApp {
     /// [en] One frame: simulation time, shortcuts, bars, areas and dialogs.
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         crate::symbols::set_style(ui.ctx(), self.symbols);
+        theme::sync(ui.ctx(), self.theme);
         let ctx = ui.ctx().clone();
 
         // Zavírání okna s neuloženými změnami.
@@ -1576,7 +1599,7 @@ impl eframe::App for LogicFlowApp {
         self.top_bar(ui);
         self.status_bar(ui);
         egui::CentralPanel::no_frame()
-            .frame(egui::Frame::new().fill(colors::GAP).inner_margin(3))
+            .frame(egui::Frame::new().fill(colors::gap()).inner_margin(3))
             .show(ui, |ui| {
                 let tree = &mut self.trees[self.workspace];
                 let mut behavior = AreaBehavior {
