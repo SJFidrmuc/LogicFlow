@@ -901,62 +901,27 @@ impl SchematicView {
         }
     }
 
-    /// Nakreslí vodiče, spojovací tečky a součástky s hodnotami ze simulace.
+    /// Nakreslí vodiče, body spojů a součástky s hodnotami ze simulace; zvýrazní
+    /// součástku a vývod pod myší.
     ///
-    /// [en] Draws wires, junction dots and components with values from the simulation.
+    /// [en] Draws wires, junction dots and components with values from the simulation;
+    /// highlights the component and pin under the mouse.
     fn draw_circuit(&self, painter: &Painter, cam: Camera, project: &Project, mouse: Option<Pos2>) {
         let c = &project.circuit;
-        let lw = cam.len(0.16).clamp(1.5, 4.0);
-        for w in &c.wires {
-            let (a, b) = (cam.to_screen(point(w.a)), cam.to_screen(point(w.b)));
-            if project.selection.wires.contains(&w.id) {
-                painter.line_segment(
-                    [a, b],
-                    Stroke::new(lw + 4.0, colors::selected().gamma_multiply(0.6)),
-                );
-            }
-            // Zkrat napájení: síť výrazně podbarvená červeně.
-            // [en] Power short: the net strongly highlighted in red.
-            if project.sim.wire_in_power_short(w.id) {
-                painter.line_segment([a, b], Stroke::new(lw + 7.0, POWER_SHORT));
-            }
-            painter.line_segment(
-                [a, b],
-                Stroke::new(lw, signal_color(project.sim.wire_value(w.id))),
-            );
-        }
-        for j in c.junctions() {
-            let v = c
-                .wires
-                .iter()
-                .find(|w| w.contains(j))
-                .map_or(logicflow_core::LogicValue::Z, |w| {
-                    project.sim.wire_value(w.id)
-                });
-            painter.circle_filled(
-                cam.to_screen(point(j)),
-                cam.len(0.3).max(3.0),
-                signal_color(v),
-            );
-        }
         let hovered = if matches!(self.tool, Tool::Idle) {
             mouse.and_then(|m| component_at(c, m))
         } else {
             None
         };
-        for comp in &c.components {
-            let values = Values {
-                inputs: project.sim.inputs(comp.id),
-                outputs: project.sim.output_net_values(comp.id),
-                sub: symbols::SubInfo::of(project, comp.kind),
-            };
-            let look = Look {
-                selected: project.selection.comps.contains(&comp.id),
-                hovered: hovered == Some(comp.id),
-                ghost: false,
-            };
-            symbols::draw(painter, cam, comp, &values, look);
-        }
+        draw_circuit(
+            painter,
+            cam,
+            project,
+            &DrawOptions {
+                hovered,
+                ..DrawOptions::default()
+            },
+        );
         // Zvýraznění vývodu pod myší – odtud jde táhnout vodič.
         // [en] Highlighting the pin under the mouse – a wire can be dragged from it.
         if matches!(self.tool, Tool::Idle)
@@ -1146,6 +1111,10 @@ impl SchematicView {
                 ] {
                     self.menu_command(ui, cmd, rect, project, lang);
                 }
+                if ui.button(tr(lang, T::CtxExportSelection)).clicked() {
+                    crate::export::request(ui.ctx(), crate::export::Scope::Selection);
+                    ui.close();
+                }
             }
             MenuTarget::Wire(w) => {
                 ui.label(egui::RichText::new(tr(lang, T::Wire)).strong());
@@ -1191,6 +1160,10 @@ impl SchematicView {
                 ] {
                     self.menu_command(ui, cmd, rect, project, lang);
                 }
+                if ui.button(tr(lang, T::CtxExportSelection)).clicked() {
+                    crate::export::request(ui.ctx(), crate::export::Scope::Selection);
+                    ui.close();
+                }
             }
             MenuTarget::Empty => {
                 // Přidat součástku přímo na místo kliknutí (stejné kategorie jako Shift+A).
@@ -1229,6 +1202,12 @@ impl SchematicView {
                 ui.separator();
                 for cmd in [Command::SelectAll, Command::FitView] {
                     self.menu_command(ui, cmd, rect, project, lang);
+                }
+                // Export obrázku celého schématu (příkaz okna – vyřídí ho aplikace).
+                // [en] Exporting an image of the whole schematic (a window command – the application handles it).
+                if commands::menu_item(ui, Command::ExportImage, lang, project) {
+                    crate::export::request(ui.ctx(), crate::export::Scope::Whole);
+                    ui.close();
                 }
                 if project.sheet.is_some() {
                     let text = commands::with_shortcut(
@@ -1672,6 +1651,88 @@ fn wire_at(c: &Circuit, p: Pos2) -> Option<WireId> {
         .iter()
         .find(|w| dist_to_segment(p, point(w.a), point(w.b)) < 0.35)
         .map(|w| w.id)
+}
+
+/// Volby kreslení obvodu (pro editor a pro export obrázku).
+///
+/// [en] Circuit drawing options (for the editor and for image export).
+#[derive(Default)]
+pub struct DrawOptions<'a> {
+    /// Součástka pod myší (zvýrazní se).
+    ///
+    /// [en] Component under the mouse (highlighted).
+    pub hovered: Option<CompId>,
+    /// Nekreslit výběr (export obrázku).
+    ///
+    /// [en] Do not draw the selection (image export).
+    pub hide_selection: bool,
+    /// Kreslit jen tyto součástky a vodiče (export výběru); `None` = vše.
+    ///
+    /// [en] Draw only these components and wires (exporting the selection); `None` = all.
+    pub only: Option<&'a crate::project::Selection>,
+}
+
+/// Nakreslí vodiče, body spojů a součástky s hodnotami ze simulace.
+///
+/// [en] Draws wires, junction dots and components with values from the simulation.
+pub fn draw_circuit(painter: &Painter, cam: Camera, project: &Project, opts: &DrawOptions) {
+    let c = &project.circuit;
+    let lw = cam.len(0.16).clamp(1.5, 4.0);
+    let wire_shown = |id: WireId| opts.only.is_none_or(|s| s.wires.contains(&id));
+    for w in c.wires.iter().filter(|w| wire_shown(w.id)) {
+        let (a, b) = (cam.to_screen(point(w.a)), cam.to_screen(point(w.b)));
+        if !opts.hide_selection && project.selection.wires.contains(&w.id) {
+            painter.line_segment(
+                [a, b],
+                Stroke::new(lw + 4.0, colors::selected().gamma_multiply(0.6)),
+            );
+        }
+        // Zkrat napájení: síť výrazně podbarvená červeně.
+        // [en] Power short: the net strongly highlighted in red.
+        if project.sim.wire_in_power_short(w.id) {
+            painter.line_segment([a, b], Stroke::new(lw + 7.0, POWER_SHORT));
+        }
+        painter.line_segment(
+            [a, b],
+            Stroke::new(lw, signal_color(project.sim.wire_value(w.id))),
+        );
+    }
+    for j in c.junctions() {
+        // Bod spoje jen tam, kde se potkají aspoň tři kreslené konce.
+        // [en] A junction dot only where at least three drawn ends meet.
+        let wires: Vec<_> = c
+            .wires
+            .iter()
+            .filter(|w| w.contains(j) && wire_shown(w.id))
+            .collect();
+        if opts.only.is_some() && wires.len() < 2 {
+            continue;
+        }
+        let v = wires.first().map_or(logicflow_core::LogicValue::Z, |w| {
+            project.sim.wire_value(w.id)
+        });
+        painter.circle_filled(
+            cam.to_screen(point(j)),
+            cam.len(0.3).max(3.0),
+            signal_color(v),
+        );
+    }
+    for comp in &c.components {
+        if opts.only.is_some_and(|s| !s.comps.contains(&comp.id)) {
+            continue;
+        }
+        let values = Values {
+            inputs: project.sim.inputs(comp.id),
+            outputs: project.sim.output_net_values(comp.id),
+            sub: symbols::SubInfo::of(project, comp.kind),
+        };
+        let look = Look {
+            selected: !opts.hide_selection && project.selection.comps.contains(&comp.id),
+            hovered: opts.hovered == Some(comp.id),
+            ghost: false,
+        };
+        symbols::draw(painter, cam, comp, &values, look);
+    }
 }
 
 /// Mřížka plátna (jemná a hrubá, při malém zvětšení jen hrubá).

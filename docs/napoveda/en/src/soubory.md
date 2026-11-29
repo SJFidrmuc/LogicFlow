@@ -39,6 +39,19 @@ The **File → Circuit properties…** window (or a click on the information at 
 
 > **Tip:** Version 0.3 does not know the circuit information – if you save the file in it, the information is lost.
 
+## Exporting a schematic image
+
+**File → Export image…** (**Ctrl+E**) saves the schematic as a picture for a worksheet, presentation or lab report. You can also export the selection by right-clicking the selected components → **Export image of the selection…**.
+
+- **Scope:** the whole schematic of the sheet currently open, or only the selected components and wires.
+- **Format:** **PNG** is an ordinary picture; **SVG** is a vector image – it stays sharp at any size, Word, PowerPoint and LibreOffice insert it directly and it can be edited in Inkscape.
+- **Resolution** (PNG only): screen (96 DPI), 150 DPI, or 300 DPI for printing. The resulting size in pixels is shown below the preview.
+- **Look:** **light** on a white background (for documents, even if you use the dark theme in the program), or the **program theme**.
+- **Colours:** **from the simulation** – wires and LEDs in the colours of 0 and 1 as you see them now (tasks like “what will the LED show”); or **shades of grey** for black-and-white printing – logic 1 stays darker than 0.
+- **Grid** and **transparent background** as needed.
+- **Save…** opens the file browser with the `.png` or `.svg` extension; **Copy to clipboard** pastes the PNG picture straight into Word or PowerPoint (Ctrl+V).
+- The selection, the highlight under the mouse and the grid (unless you turn it on) are not drawn into the picture. The options are remembered until the program closes.
+
 ## Examples
 
 **File → Examples** offers 9 ready-made circuits. An example opens as a new circuit, so you can change it freely and save it under your own name.

@@ -10,6 +10,7 @@ mod app;
 mod catalog;
 mod commands;
 mod examples;
+mod export;
 mod filedialog;
 mod help;
 mod i18n;

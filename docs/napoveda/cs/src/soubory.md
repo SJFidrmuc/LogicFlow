@@ -41,6 +41,21 @@ Okno **Soubor → Vlastnosti obvodu…** (nebo kliknutí na informace nahoře v 
 
 > **Tip:** Verze 0.3 informace o obvodu nezná – když v ní soubor uložíte, informace se ztratí.
 
+## Export obrázku schématu
+
+**Soubor → Exportovat obrázek…** (**Ctrl+E**) uloží schéma jako obrázek do pracovního listu, prezentace nebo protokolu. Obrázek výběru exportujete i pravým tlačítkem na vybraných součástkách → **Exportovat obrázek výběru…**.
+
+![Okno exportu obrázku s náhledem](obrazky/export-obrazku.png)
+
+- **Rozsah:** celé schéma právě otevřeného listu, nebo jen vybrané součástky a vodiče.
+- **Formát:** **PNG** je obyčejný obrázek; **SVG** je vektor – zůstane ostrý při jakémkoli zvětšení, Word, PowerPoint i LibreOffice ho vloží přímo a jde upravit v Inkscapu.
+- **Rozlišení** (jen PNG): obrazovka (96 DPI), 150 DPI, nebo 300 DPI pro tisk. Pod náhledem je výsledná velikost v pixelech.
+- **Vzhled:** **světlý** na bílém pozadí (pro dokumenty, i když v programu máte tmavý motiv), nebo **podle motivu** programu.
+- **Barvy:** **podle simulace** – vodiče a LED v barvách 0 a 1, jak je právě vidíte (úlohy typu „co ukáže LED“); nebo **odstíny šedi** pro černobílý tisk – logická 1 zůstane tmavší než 0.
+- **Mřížka** a **průhledné pozadí** podle potřeby.
+- **Uložit…** otevře okno pro soubory s příponou `.png` nebo `.svg`; **Kopírovat do schránky** vloží obrázek PNG rovnou do Wordu nebo PowerPointu (Ctrl+V).
+- Výběr, zvýraznění pod myší ani mřížka (pokud ji nezapnete) se do obrázku nekreslí. Volby si program pamatuje do zavření.
+
 ## Příklady
 
 V nabídce **Soubor → Příklady** je 9 hotových obvodů. Příklad se otevře jako nový obvod, takže ho můžete libovolně upravit a uložit pod vlastním názvem.

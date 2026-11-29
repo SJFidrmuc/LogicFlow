@@ -15,6 +15,9 @@ logicflow-core = { path = "crates/logicflow-core" }
 eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "wayland", "x11", "clipboard", "accesskit", "links", "persistence"] }
 egui = "0.37"
 egui_tiles = "0.18"
+# Vykreslení SVG do PNG pro export obrázku (čistý Rust, i pro WebAssembly).
+# [en] Rendering SVG to PNG for image export (pure Rust, also for WebAssembly).
+resvg = { version = "0.50", default-features = false, features = ["text"] }
 serde = { version = "1", features = ["derive"] }
 sys-locale = "0.3"
 web-time = "1"

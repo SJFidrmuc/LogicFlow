@@ -101,6 +101,10 @@ pub enum Command {
     ///
     /// [en] Import a finished circuit from a file as a subcircuit.
     ImportSubcircuit,
+    /// Exportovat obrázek schématu (PNG / SVG, schránka).
+    ///
+    /// [en] Export a schematic image (PNG / SVG, clipboard).
+    ExportImage,
     /// Ukončit program.
     ///
     /// [en] Quit the program.
@@ -231,12 +235,13 @@ impl Command {
     /// Všechny příkazy (pořadí = pořadí v nápovědě).
     ///
     /// [en] All commands (order = order in the help).
-    pub const ALL: [Command; 32] = [
+    pub const ALL: [Command; 33] = [
         Command::New,
         Command::Open,
         Command::Save,
         Command::SaveAs,
         Command::ImportSubcircuit,
+        Command::ExportImage,
         Command::Quit,
         Command::Undo,
         Command::Redo,
@@ -287,6 +292,7 @@ impl Command {
             Save => &[s!(CMD, S)],
             SaveAs => &[s!(CMD_SHIFT, S)],
             ImportSubcircuit => &[s!(CMD, I)],
+            ExportImage => &[s!(CMD, E)],
             Quit => &[s!(CMD, Q)],
             Undo => &[s!(CMD, Z)],
             Redo => &[s!(CMD_SHIFT, Z), s!(CMD, Y)],
@@ -371,6 +377,7 @@ impl Command {
                 Save => T::Save,
                 SaveAs => T::SaveAs,
                 ImportSubcircuit => T::CmdImportSubcircuit,
+                ExportImage => T::CmdExportImage,
                 Quit => T::Quit,
                 Undo => T::Undo,
                 Redo => T::Redo,
@@ -449,6 +456,9 @@ impl Command {
             }
             GroupSelection => !project.selection.comps.is_empty(),
             SelectAll => !project.circuit.components.is_empty(),
+            ExportImage => {
+                !project.circuit.components.is_empty() || !project.circuit.wires.is_empty()
+            }
             Subcircuit => {
                 project.selected_subcircuit().is_some()
                     || project.selected_block().is_some()

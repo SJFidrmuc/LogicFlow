@@ -13,6 +13,7 @@ logicflow-core.workspace = true
 eframe.workspace = true
 egui.workspace = true
 egui_tiles.workspace = true
+resvg.workspace = true
 serde.workspace = true
 sys-locale.workspace = true
 web-time.workspace = true
