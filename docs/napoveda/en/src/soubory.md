@@ -90,4 +90,17 @@ The **Edit → Settings…** window gathers the personal settings. The program k
 
 - **Help** (F1) opens this help in the program.
 - **Project website** opens www.logicflow-sim.cz.
+- **Check for updates…** finds out right away whether a newer version is available (see below).
 - **About** shows the program version, licence and links to the website and source code. Please state the version when reporting a bug.
+
+## Update check
+
+Once a day at start, the program finds out whether a newer version is available. If so, a discreet bar appears below the top bar after the splash screen – no pop-up window:
+
+- **What's new** shows the main news of the version.
+- **Download** opens the package for your system (or the release page) in the browser. The program does not overwrite itself – extract the new package as on first installation.
+- **Remind me later** hides the bar; it appears again at a start on another day.
+- **Skip this version** – the program will not offer this version again, only a newer one.
+- Turn the check off in **Edit → Settings…** (Check for updates), where the date of the last check is shown too. Start it manually with **Help → Check for updates…**.
+- **Privacy:** the program only downloads the small file `latest.json` from the release on GitHub (just as a browser downloads a file). Nothing is sent – no data about you, the computer or how you use the program. Without an internet connection nothing happens.
+- It works through a school proxy too: the program uses the proxy from the Windows settings or the environment variables and the certificates of the system.

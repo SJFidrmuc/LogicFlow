@@ -16,6 +16,7 @@ use crate::project::{ImportError, Project};
 use crate::settings::{self, Settings, SharedFolder};
 use crate::symbols::SymbolStyle;
 use crate::theme::{self, ThemeChoice, colors};
+use crate::update;
 use egui::{Key, RichText};
 use egui_tiles::Tree;
 use logicflow_core::CircuitInfo;
@@ -205,6 +206,22 @@ pub struct LogicFlowApp {
     ///
     /// [en] Splash screen.
     splash: crate::splash::Splash,
+    /// Probíhající kontrola aktualizací.
+    ///
+    /// [en] Update check in progress.
+    update_pending: Option<update::Pending>,
+    /// Nalezená novější verze (ukazuje se pruh s oznámením).
+    ///
+    /// [en] A newer version found (a notification bar is shown).
+    update_found: Option<update::Latest>,
+    /// Je otevřené okno Co je nového?
+    ///
+    /// [en] Is the What's new window open?
+    update_notes: bool,
+    /// Hláška ruční kontroly (zjišťuji / aktuální / chyba).
+    ///
+    /// [en] Message of a manual check (checking / up to date / error).
+    update_message: Option<String>,
     /// Čeká obnovení výchozího nastavení na potvrzení?
     ///
     /// [en] Is restoring the default settings waiting for confirmation?
@@ -330,6 +347,14 @@ impl LogicFlowApp {
             export_window: None,
             export_opts: export::Options::default(),
             splash: crate::splash::Splash::new(settings.splash && open.is_none()),
+            // Nejvýš jednou denně, na pozadí – start programu nezdrží.
+            // [en] At most once a day, in the background – it does not delay the start.
+            update_pending: (settings.updates.check
+                && settings.updates.last_check != update::today())
+            .then(|| update::Pending::start(false)),
+            update_found: None,
+            update_notes: false,
+            update_message: None,
             settings_reset: false,
             folder_target: None,
             settings,
@@ -756,6 +781,9 @@ impl LogicFlowApp {
                         {
                             ui.ctx().open_url(egui::OpenUrl::new_tab(WEBSITE));
                         }
+                        if ui.button(tr(lang, T::CheckUpdates)).clicked() {
+                            self.check_updates();
+                        }
                         if ui.button(tr(lang, T::About)).clicked() {
                             self.about_open = true;
                         }
@@ -931,6 +959,156 @@ impl LogicFlowApp {
             None => return,
         }
         self.libraries.configure(&self.settings);
+    }
+
+    /// Ruční kontrola aktualizací (Nápověda → Zkontrolovat aktualizace…).
+    ///
+    /// [en] Manual update check (Help → Check for updates…).
+    fn check_updates(&mut self) {
+        self.update_pending = Some(update::Pending::start(true));
+        self.update_message = Some(tr(self.lang, T::UpdateChecking).to_owned());
+    }
+
+    /// Převezme výsledek kontroly aktualizací, pokud už je hotový. Automatická kontrola
+    /// ukáže jen novější verzi (ne přeskočenou), ruční i výsledek „aktuální“ a chybu.
+    ///
+    /// [en] Takes the update check result if it is finished. The automatic check shows
+    /// only a newer version (not a skipped one), a manual one also "up to date" and errors.
+    fn poll_updates(&mut self, ctx: &egui::Context) {
+        let Some(pending) = &self.update_pending else {
+            return;
+        };
+        let Some(outcome) = pending.poll() else {
+            ctx.request_repaint_after(Duration::from_millis(250));
+            return;
+        };
+        let manual = pending.manual;
+        self.update_pending = None;
+        let lang = self.lang;
+        match outcome {
+            update::Outcome::Newer(latest) => {
+                self.settings.updates.last_check = update::today();
+                if manual || latest.version != self.settings.updates.skipped {
+                    self.update_found = Some(latest);
+                }
+                if manual {
+                    self.update_message = None;
+                }
+            }
+            update::Outcome::UpToDate => {
+                self.settings.updates.last_check = update::today();
+                if manual {
+                    self.update_message =
+                        Some(tr(lang, T::UpdateUpToDate).replace("{v}", update::CURRENT));
+                }
+            }
+            update::Outcome::NotPublished => {
+                if manual {
+                    self.update_message = Some(tr(lang, T::UpdateNotPublished).to_owned());
+                }
+            }
+            update::Outcome::Failed(e) => {
+                if manual {
+                    self.update_message = Some(format!("{}\n({e})", tr(lang, T::UpdateFailed)));
+                }
+            }
+        }
+    }
+
+    /// Pruh s oznámením o nové verzi pod horní lištou (až po úvodní obrazovce).
+    ///
+    /// [en] The new version notification bar below the top bar (only after the splash screen).
+    fn update_bar(&mut self, ui: &mut egui::Ui) {
+        if self.splash.is_open() {
+            return;
+        }
+        let Some(latest) = self.update_found.clone() else {
+            return;
+        };
+        let lang = self.lang;
+        egui::Panel::top("update_bar")
+            .frame(
+                egui::Frame::new()
+                    .fill(colors::panel())
+                    .stroke(egui::Stroke::new(1.0, colors::accent()))
+                    .inner_margin(egui::Margin::symmetric(10, 4)),
+            )
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let (rect, _) =
+                        ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
+                    crate::splash::draw_icon(ui.painter(), rect, 1.0);
+                    let mut text = tr(lang, T::UpdateAvailable).replace("{v}", &latest.version);
+                    if let Some(d) = &latest.date {
+                        let d = update::date_text(d, lang);
+                        text = format!(
+                            "{text} ({})",
+                            tr(lang, T::UpdateReleased).replace("{d}", &d)
+                        );
+                    }
+                    ui.label(RichText::new(text).strong());
+                    ui.add_space(8.0);
+                    if ui.button(tr(lang, T::UpdateWhatsNew)).clicked() {
+                        self.update_notes = true;
+                    }
+                    if ui
+                        .button(tr(lang, T::UpdateDownload))
+                        .on_hover_text(latest.download_url())
+                        .clicked()
+                    {
+                        ui.ctx()
+                            .open_url(egui::OpenUrl::new_tab(latest.download_url()));
+                    }
+                    if ui.button(tr(lang, T::UpdateLater)).clicked() {
+                        self.update_found = None;
+                        self.update_notes = false;
+                    }
+                    if ui.button(tr(lang, T::UpdateSkip)).clicked() {
+                        self.settings.updates.skipped = latest.version.clone();
+                        self.update_found = None;
+                        self.update_notes = false;
+                    }
+                });
+            });
+    }
+
+    /// Okno Co je nového a hláška ruční kontroly aktualizací.
+    ///
+    /// [en] The What's new window and the message of a manual update check.
+    fn update_windows(&mut self, ctx: &egui::Context) {
+        let lang = self.lang;
+        if let Some(latest) = self.update_found.clone().filter(|_| self.update_notes) {
+            let mut open = true;
+            egui::Window::new(tr(lang, T::UpdateNotesTitle).replace("{v}", &latest.version))
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.set_max_width(460.0);
+                    for note in latest.notes(lang) {
+                        ui.label(format!("• {note}"));
+                    }
+                    ui.add_space(6.0);
+                    ui.horizontal(|ui| {
+                        ui.hyperlink_to(tr(lang, T::UpdateDownload), latest.download_url());
+                        ui.label("·");
+                        ui.hyperlink_to(tr(lang, T::UpdateReleasePage), latest.page_url());
+                    });
+                });
+            self.update_notes = open;
+        }
+        if let Some(text) = self.update_message.clone() {
+            egui::Modal::new(egui::Id::unique("logicflow-update-message")).show(ctx, |ui| {
+                ui.set_width(380.0);
+                ui.heading(tr(lang, T::UpdateTitle));
+                ui.label(text);
+                ui.add_space(8.0);
+                if ui.button("OK").clicked() {
+                    self.update_message = None;
+                }
+            });
+        }
     }
 
     /// Okno Vlastnosti obvodu: název, autoři, popis, licence, škola a data – ukládají
@@ -1126,6 +1304,20 @@ impl LogicFlowApp {
                     tr(lang, T::EditWhileSimulating),
                 );
                 ui.checkbox(&mut self.settings.splash, tr(lang, T::ShowSplash));
+                ui.checkbox(
+                    &mut self.settings.updates.check,
+                    tr(lang, T::SettingsCheckUpdates),
+                );
+                let last = if self.settings.updates.last_check.is_empty() {
+                    tr(lang, T::UpdateNever).to_owned()
+                } else {
+                    update::date_text(&self.settings.updates.last_check, lang)
+                };
+                ui.label(
+                    RichText::new(tr(lang, T::UpdateLastCheck).replace("{d}", &last))
+                        .small()
+                        .color(colors::text_weak()),
+                );
 
                 ui.add_space(8.0);
                 ui.heading(tr(lang, T::SettingsAuthorSection));
@@ -1668,7 +1860,9 @@ impl eframe::App for LogicFlowApp {
             ctx.request_repaint();
         }
 
+        self.poll_updates(ui.ctx());
         self.top_bar(ui);
+        self.update_bar(ui);
         self.status_bar(ui);
         egui::CentralPanel::no_frame()
             .frame(egui::Frame::new().fill(colors::gap()).inner_margin(3))
@@ -1702,6 +1896,7 @@ impl eframe::App for LogicFlowApp {
             self.settings_open = true;
         }
         self.dialogs(&ctx);
+        self.update_windows(&ctx);
         self.splash.show(&ctx, self.lang);
         self.update_title(&ctx);
         self.save_settings_if_changed();

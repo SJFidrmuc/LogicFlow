@@ -8,6 +8,8 @@ Příkazy:
                             odpovídá verzi programu (spouští CI a workflow Vydání)
   poznamky X.Y.Z            vypíše poznámky k vydání (česká a anglická sekce)
   poznamky nevydano         totéž pro sekci Nevydáno / Unreleased (průběžné sestavení)
+  latest X.Y.Z              vypíše latest.json pro kontrolu aktualizací v programu
+                            (verze, datum, hlavní novinky cs/en, odkazy na balíčky)
 
 [en] Changelog CHANGELOG.md (Czech) and CHANGELOG.en.md (English).
 
@@ -19,8 +21,11 @@ Commands:
                             CI and the release workflow)
   poznamky X.Y.Z            prints the release notes (Czech and English section)
   poznamky nevydano         the same for the Unreleased section (rolling build)
+  latest X.Y.Z              prints latest.json for the update check in the program
+                            (version, date, main news cs/en, links to the packages)
 """
 
+import json
 import os
 import re
 import sys
@@ -156,6 +161,68 @@ def poznamky(verze):
     return "\n\n".join(casti) + "\n"
 
 
+# Repozitář a balíčky vydání (stejné názvy jako ve workflow Vydání).
+# [en] Repository and release packages (the same names as in the release workflow).
+REPOZITAR = "https://github.com/SJFidrmuc/LogicFlow"
+BALICKY = {
+    "windows-x64": "zip",
+    "windows-arm64": "zip",
+    "macos-arm64": "tar.gz",
+    "macos-x64": "tar.gz",
+    "linux-x64": "tar.gz",
+    "raspberry-pi-arm64": "tar.gz",
+}
+# Nejvíc novinek v latest.json (program je ukáže v okně Co je nového).
+# [en] Most news items in latest.json (the program shows them in the What's new window).
+NEJVIC_NOVINEK = 12
+
+
+def novinky(obsah):
+    """Krátké novinky ze sekce verze: tučný začátek každé odrážky (jinak celá
+    odrážka zkrácená), jen z částí Přidáno / Změněno (Added / Changed).
+
+    [en] Short news items from a version section: the bold start of each bullet
+    (otherwise the whole bullet shortened), only from Added / Changed.
+    """
+    vysledek = []
+    cast = None
+    for radek in obsah:
+        if radek.startswith("### "):
+            cast = radek[4:].strip()
+            continue
+        if cast not in ("Přidáno", "Změněno", "Added", "Changed") or not radek.startswith("- "):
+            continue
+        m = re.search(r"\*\*(.+?)\*\*", radek)
+        text = m.group(1) if m else radek[2:]
+        text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+        text = re.sub(r"[*`]", "", text).strip().rstrip(":")
+        if len(text) > 90:
+            text = text[:87].rstrip() + "…"
+        vysledek.append(text)
+    return vysledek[:NEJVIC_NOVINEK]
+
+
+def latest(verze):
+    """Obsah souboru latest.json pro kontrolu aktualizací.
+
+    [en] Content of the latest.json file for the update check.
+    """
+    data = {"format": 1, "version": verze, "date": None, "notes": {}}
+    for jazyk, (cesta, _) in SOUBORY.items():
+        nalez = next(((d, o) for n, d, o in sekce(cesta) if n == verze), None)
+        if nalez is None:
+            sys.exit(f"{cesta.name}: verze {verze} nenalezena / [en] version not found")
+        data["date"] = data["date"] or nalez[0]
+        data["notes"][jazyk] = novinky(nalez[1])
+    tag = f"v{verze}"
+    data["page"] = f"{REPOZITAR}/releases/tag/{tag}"
+    data["packages"] = {
+        platforma: f"{REPOZITAR}/releases/download/{tag}/LogicFlow-{verze}-{platforma}.{pripona}"
+        for platforma, pripona in BALICKY.items()
+    }
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
 def main():
     """Zpracuje příkazovou řádku.
 
@@ -172,6 +239,8 @@ def main():
         if chyby:
             sys.exit(1)
         print(f"Přehled změn: v pořádku (verze {verze_programu()}).")
+    elif argumenty[:1] == ["latest"] and len(argumenty) == 2:
+        sys.stdout.write(latest(argumenty[1].removeprefix("v")))
     elif argumenty[:1] == ["poznamky"] and len(argumenty) == 2:
         sys.stdout.write(poznamky(argumenty[1].removeprefix("v")))
     else:

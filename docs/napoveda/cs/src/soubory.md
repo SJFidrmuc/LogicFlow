@@ -98,4 +98,19 @@ Okno **Úpravy → Nastavení…** sdružuje osobní nastavení. Program si ho p
 
 - **Nápověda** (F1) otevře tuto nápovědu v programu.
 - **Webová stránka projektu** otevře www.logicflow-sim.cz.
+- **Zkontrolovat aktualizace…** hned zjistí, zda je k dispozici novější verze (viz níže).
 - **O aplikaci** ukazuje verzi programu, licenci a odkazy na web a zdrojový kód. Verzi uvádějte při hlášení chyby.
+
+## Kontrola aktualizací
+
+Program jednou denně při spuštění zjistí, zda je k dispozici novější verze. Když ano, ukáže se po úvodní obrazovce pod horní lištou nenápadný pruh – žádné vyskakovací okno:
+
+![Pruh s oznámením o nové verzi](obrazky/nova-verze.png)
+
+- **Co je nového** ukáže hlavní novinky verze.
+- **Stáhnout** otevře v prohlížeči balíček pro váš systém (nebo stránku vydání). Program se sám nepřepisuje – nový balíček rozbalte jako při první instalaci.
+- **Připomenout později** pruh skryje; znovu se ukáže při spuštění v některý další den.
+- **Přeskočit tuto verzi** – tuto verzi už program nenabídne, až další novější.
+- Kontrolu vypnete v **Úpravy → Nastavení…** (Kontrolovat aktualizace); tam je i datum poslední kontroly. Ručně ji spustíte v **Nápověda → Zkontrolovat aktualizace…**.
+- **Soukromí:** program jen stáhne malý soubor `latest.json` z vydání na GitHubu (stejně jako prohlížeč stahuje soubor). Nic se neodesílá – žádné údaje o vás, počítači ani používání programu. Bez připojení k internetu se nic nestane.
+- Ve škole funguje i přes proxy: program použije proxy z nastavení Windows nebo z proměnných prostředí a certifikáty ze systému.

@@ -24,6 +24,7 @@ mod splash;
 mod symbols;
 mod theme;
 mod timing;
+mod update;
 
 /// Spuštění aplikace: okno, ikona, uložené nastavení a soubor z příkazové řádky.
 ///

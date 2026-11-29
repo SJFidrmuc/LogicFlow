@@ -19,3 +19,9 @@ sys-locale.workspace = true
 web-time.workspace = true
 dirs.workspace = true
 toml.workspace = true
+serde_json.workspace = true
+
+# Síť jen v nativní verzi (webová verze kontrolu aktualizací nepotřebuje).
+# [en] Network only in the native version (the web version needs no update check).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq.workspace = true
