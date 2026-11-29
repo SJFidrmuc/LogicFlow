@@ -377,6 +377,7 @@ pub fn half_adder_subcircuit() -> Vec<SubcircuitDef> {
         id: 1,
         name: "Poloviční sčítačka".to_owned(),
         circuit: c,
+        origin: None,
     }]
 }
 

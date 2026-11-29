@@ -247,10 +247,28 @@ Místní souřadnice pro `R0` (otočení viz kapitola 7). Vývody se počítají
 | `id` | celé číslo | ano | 0.3.0 | číslo definice – na něj odkazují instance; jedinečné v souboru |
 | `name` | text | ano | 0.3.0 | název na značce a v Hierarchii |
 | `circuit` | objekt | ano | 0.3.0 | zapojení podobvodu (kapitola 6) |
+| `origin` | objekt | ne | 0.4.0 | původ podobvodu vloženého z knihovny prvků (11.1); u vlastního podobvodu chybí |
 
 - **Rozhraní** podobvodu tvoří součástky uvnitř: **vstupy** = `switch` a `button`, **výstupy** = `led`. Každá skupina se seřadí **přirozeně** podle `label`: popisek se rozdělí před první číslicí na text a číslo, porovná se text (podle Unicode), pak číslo, nakonec celý popisek – takže `A2` < `A10` < `B`. První v pořadí je horní vývod značky. Platí nejvýš 32 vstupů a 32 výstupů; další se nepřipojí.
 - Popisky vývodů **měly by** být jedinečné a neprázdné.
 - Instance odkazuje jen na definice ve stejném souboru. Podobvod **nesmí** obsahovat (ani nepřímo) sám sebe. Simuluje se vnoření do hloubky **16**; hlubší instance zůstanou nezapojené.
+
+### 11.1 Původ z knihovny `origin` (od 0.4.0)
+
+Podobvod vložený z knihovny prvků ([lflib.md](lflib.md)) je vždy **kopie** – projekt jde otevřít i bez knihovny. Záznam `origin` říká, odkud kopie pochází; program ho ukazuje v Hierarchii a v Knihovně součástek a později podle něj nabídne aktualizaci prvku.
+
+| Klíč | Typ | Povinný | Od verze | Význam |
+| --- | --- | --- | --- | --- |
+| `library_uid` | text (UUID) | ano | 0.4.0 | identita knihovny (`uid` z hlavičky `.lflib`) |
+| `library_name` | text | ne | 0.4.0 | název knihovny při vložení – pro zobrazení, i když knihovna u uživatele není; prázdný se nezapisuje |
+| `item_uid` | text (UUID) | ano | 0.4.0 | identita prvku v knihovně (`uid` prvku) |
+| `version` | celé číslo ≥ 0 | ne (výchozí 0) | 0.4.0 | verze prvku v okamžiku vložení |
+| `source` | text | ne | 0.4.0 | druh zdroje knihovny: `builtin` (vestavěná), `personal` (osobní), `shared` (sdílená složka); později `school`, `online`. Neznámou hodnotu čtenář zachová. Cesta k souboru se nezapisuje. |
+
+- Záznam se zapíše u vloženého prvku i u všech prvků, které používá.
+- Zkopírováním do jiného projektu (schránka) se záznam přenese.
+- Když projekt už má stejný vlastní podobvod (stejný název i zapojení), vložení nepřidá kopii a vlastní podobvod převezme záznam původu.
+- Úprava zapojení záznam nemaže – říká, z čeho podobvod vznikl.
 
 ## 12. Pravidla pro zapisovatele
 
@@ -273,6 +291,7 @@ Jiný zapisovač **musí** dodržet povinná pole a rozsahy z kapitol 4–11; os
 | `vcc`, `gnd`, `led_ak` | odmítne | odmítne | odmítne | ano |
 | `color` u `led` | otevře, LED je červená, při uložení barvu zahodí | totéž | totéž | ano |
 | část `info` | otevře, při uložení zahodí | totéž | totéž | ano |
+| `origin` u podobvodu | – | – | otevře, při uložení zahodí | ano |
 | `format` vyšší než 1 | odmítne | odmítne | odmítne | odmítne |
 
 - **Nejnižší verze**, která soubor otevře = nejvyšší „Od verze“ ze všech `type`, `gate`, `ff`, `kind` bloku a `pins` použitých v souboru (`color` se nepočítá – starší verze ho přeskočí).

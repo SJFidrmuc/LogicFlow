@@ -69,6 +69,21 @@ pub enum Source {
     },
 }
 
+impl Source {
+    /// Druh zdroje pro záznam původu vloženého prvku (`builtin`, `personal`, `shared`).
+    /// Cesta k souboru se do projektu nezapisuje.
+    ///
+    /// [en] Kind of source for the origin record of an inserted item (`builtin`,
+    /// `personal`, `shared`). The file path is not written into the project.
+    pub fn key(&self) -> &'static str {
+        match self {
+            Self::Builtin => "builtin",
+            Self::Personal(_) => "personal",
+            Self::Shared { .. } => "shared",
+        }
+    }
+}
+
 /// Načtená knihovna a její zdroj.
 ///
 /// [en] A loaded library and its source.
@@ -235,7 +250,7 @@ pub fn block_equivalent(block: BlockKind, lang: Lang) -> Option<(Vec<SubcircuitD
 /// editable subcircuit (like an item from the library panel): item identity and text.
 pub fn block_insertion(block: BlockKind, lang: Lang) -> Option<(String, String)> {
     let uid = block.library_uid();
-    let text = block_library().insertion_text(&uid, lang.code())?;
+    let text = block_library().insertion_text(&uid, lang.code(), Source::Builtin.key())?;
     Some((uid, text))
 }
 

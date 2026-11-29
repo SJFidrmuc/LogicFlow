@@ -1632,6 +1632,48 @@ pub struct SubcircuitDef {
     ///
     /// [en] The subcircuit's circuit.
     pub circuit: Circuit,
+    /// Původ podobvodu vloženého z knihovny prvků (od verze 0.4; u vlastního
+    /// podobvodu chybí).
+    ///
+    /// [en] Origin of a subcircuit inserted from an element library (since version
+    /// 0.4; missing for the user's own subcircuit).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<SubcircuitOrigin>,
+}
+
+/// Odkud podobvod pochází: knihovna, prvek a jeho verze v okamžiku vložení. Podobvod
+/// je vždy kopie – záznam slouží k zobrazení původu a později k nabídce aktualizace.
+///
+/// [en] Where a subcircuit comes from: the library, the item and its version at the
+/// moment of insertion. The subcircuit is always a copy – the record is used to show
+/// the origin and later to offer an update.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SubcircuitOrigin {
+    /// Identita knihovny (UUID).
+    ///
+    /// [en] Identity of the library (UUID).
+    pub library_uid: String,
+    /// Název knihovny při vložení – pro zobrazení, i když knihovna u uživatele není.
+    ///
+    /// [en] Library name at insertion – for display even when the user does not have the library.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub library_name: String,
+    /// Identita prvku v knihovně (UUID).
+    ///
+    /// [en] Identity of the item in the library (UUID).
+    pub item_uid: String,
+    /// Verze prvku při vložení.
+    ///
+    /// [en] Item version at insertion.
+    #[serde(default)]
+    pub version: u32,
+    /// Druh zdroje knihovny: `builtin`, `personal`, `shared` (později `school`,
+    /// `online`); neznámou hodnotu čtenář zachová.
+    ///
+    /// [en] Kind of library source: `builtin`, `personal`, `shared` (later `school`,
+    /// `online`); a reader keeps an unknown value.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub source: String,
 }
 
 impl SubcircuitDef {

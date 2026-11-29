@@ -9,6 +9,7 @@ use crate::libraries::{self, Libraries, Source};
 use crate::project::{Project, natural_cmp};
 use crate::theme::{colors, signal_color};
 use egui::{RichText, Ui};
+use logicflow_core::SubcircuitOrigin;
 use logicflow_core::library::LibraryItem;
 use logicflow_core::{BlockKind, ComponentKind, FlipFlopKind, GateKind, LogicValue, PinSide};
 
@@ -716,16 +717,22 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
             {
                 open = Some(None);
             }
-            let list: Vec<(u32, String)> = project
+            let list: Vec<(u32, String, Option<String>)> = project
                 .subcircuits
                 .iter()
-                .map(|d| (d.id, d.name.clone()))
+                .map(|d| {
+                    let origin = d.origin.as_ref().map(|o| origin_text(o, lang));
+                    (d.id, d.name.clone(), origin)
+                })
                 .collect();
-            for (id, name) in list {
-                let r = ui.add(egui::Button::selectable(
+            for (id, name, origin) in list {
+                let mut r = ui.add(egui::Button::selectable(
                     project.sheet == Some(id),
                     format!("   {name}"),
                 ));
+                if let Some(origin) = origin {
+                    r = r.on_hover_text(origin);
+                }
                 if r.clicked() {
                     open = Some(Some(id));
                 }
@@ -781,6 +788,13 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
                         project.rename_subcircuit(id, name);
                     }
                 });
+                if let Some(origin) = project.subcircuit(id).and_then(|d| d.origin.as_ref()) {
+                    ui.label(
+                        RichText::new(origin_text(origin, lang))
+                            .small()
+                            .color(colors::text_weak()),
+                    );
+                }
                 ui.label(
                     RichText::new(tr(lang, T::SubcircuitHint))
                         .small()
@@ -1069,7 +1083,13 @@ pub fn library(
                 }
                 for (name, kind) in subs {
                     let active = project.pending_place == Some(kind);
-                    if ui.add(egui::Button::selectable(active, name)).clicked() {
+                    let mut r = ui.add(egui::Button::selectable(active, name));
+                    if let ComponentKind::Subcircuit { id, .. } = kind
+                        && let Some(origin) = project.subcircuit(id).and_then(|d| d.origin.as_ref())
+                    {
+                        r = r.on_hover_text(origin_text(origin, lang));
+                    }
+                    if r.clicked() {
                         project.pending_place = Some(kind);
                     }
                 }
@@ -1097,6 +1117,39 @@ pub fn library(
         }
         element_libraries(ui, &q, project, libs, lang);
     });
+}
+
+/// Text o původu podobvodu vloženého z knihovny: název knihovny, zdroj a verze prvku,
+/// např. „Z knihovny „Číslicová technika“ (vestavěná), verze prvku 1“.
+///
+/// [en] Text about the origin of a subcircuit inserted from a library: library name,
+/// source and item version, e.g. “From the library “Digital logic” (built-in), item version 1”.
+pub fn origin_text(origin: &SubcircuitOrigin, lang: Lang) -> String {
+    let source = match origin.source.as_str() {
+        "builtin" => tr(lang, T::LibSrcBuiltin),
+        "personal" => tr(lang, T::LibSrcPersonal),
+        "shared" => tr(lang, T::LibSrcShared),
+        other => other,
+    };
+    let name = if origin.library_name.is_empty() {
+        origin.library_uid.as_str()
+    } else {
+        origin.library_name.as_str()
+    };
+    let (open, close) = match lang {
+        Lang::Cs => ("„", "“"),
+        Lang::En => ("“", "”"),
+    };
+    let mut text = format!("{} {open}{name}{close}", tr(lang, T::LibOrigin));
+    if !source.is_empty() {
+        text.push_str(&format!(" ({source})"));
+    }
+    text.push_str(&format!(
+        ", {} {}",
+        tr(lang, T::LibItemVersion),
+        origin.version
+    ));
+    text
 }
 
 /// Popis prvku knihovny: popis, vývody, autor, licence a verze.
@@ -1221,7 +1274,8 @@ fn element_libraries(
                                     .add(egui::Button::selectable(active, item.display_name(code)))
                                     .on_hover_text(item_details(item, lang));
                                 if resp.clicked()
-                                    && let Some(text) = lib.insertion_text(&item.uid, code)
+                                    && let Some(text) =
+                                        lib.insertion_text(&item.uid, code, loaded.source.key())
                                 {
                                     project.pending_place = None;
                                     project.pending_paste = Some((item.uid.clone(), text));
@@ -1560,6 +1614,33 @@ mod tests {
                 vec![Zero, One],
                 vec![One, One]
             ]
+        );
+    }
+
+    #[test]
+    fn origin_text_in_both_languages() {
+        let mut o = SubcircuitOrigin {
+            library_uid: "22e3b7de-0000-4000-8000-000000000000".into(),
+            library_name: "Číslicová technika".into(),
+            item_uid: "ce146411-078a-4bdc-8ad0-5b80bbab6fa4".into(),
+            version: 3,
+            source: "builtin".into(),
+        };
+        assert_eq!(
+            origin_text(&o, Lang::Cs),
+            "Z knihovny „Číslicová technika“ (vestavěná), verze prvku 3"
+        );
+        assert_eq!(
+            origin_text(&o, Lang::En),
+            "From the library “Číslicová technika” (built-in), item version 3"
+        );
+        // Bez názvu knihovny její identita, neznámý zdroj beze změny.
+        // [en] Without a library name its identity, an unknown source unchanged.
+        o.library_name.clear();
+        o.source = "online".into();
+        assert_eq!(
+            origin_text(&o, Lang::Cs),
+            "Z knihovny „22e3b7de-0000-4000-8000-000000000000“ (online), verze prvku 3"
         );
     }
 

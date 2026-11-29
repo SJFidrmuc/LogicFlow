@@ -30,7 +30,9 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::circuit::{Circuit, ComponentKind, Point, ProjectFile, SubcircuitDef, sync_instances};
+use crate::circuit::{
+    Circuit, ComponentKind, Point, ProjectFile, SubcircuitDef, SubcircuitOrigin, sync_instances,
+};
 
 /// Výchozí licence nových prvků a knihoven (stejná jako v online knihovně obvodů).
 ///
@@ -252,6 +254,7 @@ impl LibraryItem {
             id: self.id,
             name: self.name.clone(),
             circuit: self.circuit.clone(),
+            origin: None,
         }
     }
 
@@ -745,25 +748,58 @@ impl Library {
         Some(needed)
     }
 
+    /// Záznam původu prvku `item` z této knihovny; `source` je druh zdroje
+    /// (`builtin`, `personal`, `shared` …), který zná jen aplikace.
+    ///
+    /// [en] Origin record of the item `item` from this library; `source` is the kind
+    /// of source (`builtin`, `personal`, `shared` …), which only the application knows.
+    pub fn origin(&self, item: &LibraryItem, source: &str) -> SubcircuitOrigin {
+        SubcircuitOrigin {
+            library_uid: self.info.uid.clone(),
+            library_name: self.info.name.clone(),
+            item_uid: item.uid.clone(),
+            version: item.version,
+            source: source.to_owned(),
+        }
+    }
+
+    /// Definice podobvodů pro vložení prvku `uid`: prvek a všechny prvky, které
+    /// používá, s názvy v jazyce `lang` (jinak hlavními) a se záznamem původu.
+    /// `None`, když prvek v knihovně není.
+    ///
+    /// [en] Subcircuit definitions for inserting the item `uid`: the item and all items
+    /// it uses, with names in the language `lang` (otherwise the main ones) and with
+    /// the origin record. `None` when the item is not in the library.
+    pub fn insertion_defs(
+        &self,
+        uid: &str,
+        lang: &str,
+        source: &str,
+    ) -> Option<Vec<SubcircuitDef>> {
+        let mut defs = self.item_with_dependencies(uid)?;
+        for d in &mut defs {
+            if let Some(i) = self.items.iter().find(|i| i.id == d.id) {
+                d.name = i.display_name(lang).to_owned();
+                d.origin = Some(self.origin(i, source));
+            }
+        }
+        Some(defs)
+    }
+
     /// Text pro vložení prvku do projektu: stejný tvar jako schránka (soubor
     /// `.logicflow` s jednou instancí prvku a definicemi všech potřebných prvků),
     /// takže se vloží stejně jako Ctrl+V – podobvody se sloučí s těmi, které
-    /// projekt už má. Podobvody dostanou názvy v jazyce `lang` (jinak hlavní).
-    /// `None`, když prvek v knihovně není.
+    /// projekt už má. Podobvody dostanou názvy v jazyce `lang` (jinak hlavní)
+    /// a záznam původu se zdrojem `source`. `None`, když prvek v knihovně není.
     ///
     /// [en] Text for inserting an item into a project: the same shape as the
     /// clipboard (a `.logicflow` file with one instance of the item and the
     /// definitions of all needed items), so it is inserted just like Ctrl+V –
     /// subcircuits are merged with those the project already has. The subcircuits
-    /// get their names in the language `lang` (otherwise the main ones). `None` when
-    /// the item is not in the library.
-    pub fn insertion_text(&self, uid: &str, lang: &str) -> Option<String> {
-        let mut defs = self.item_with_dependencies(uid)?;
-        for d in &mut defs {
-            if let Some(i) = self.items.iter().find(|i| i.id == d.id) {
-                d.name = i.display_name(lang).to_owned();
-            }
-        }
+    /// get their names in the language `lang` (otherwise the main ones) and an origin
+    /// record with the source `source`. `None` when the item is not in the library.
+    pub fn insertion_text(&self, uid: &str, lang: &str, source: &str) -> Option<String> {
+        let defs = self.insertion_defs(uid, lang, source)?;
         let item = self.item(uid)?;
         let mut circuit = Circuit::default();
         circuit.add_component(item.def().kind(), Point::new(0, 0));
@@ -918,7 +954,8 @@ mod tests {
         // Text pro vložení je obvod s jednou instancí a definicemi (jako schránka).
         // [en] The insertion text is a circuit with one instance and definitions (like the clipboard).
         let (c, defs) =
-            ProjectFile::from_json(&lib.insertion_text(ADDER_2BIT, "cs").unwrap()).unwrap();
+            ProjectFile::from_json(&lib.insertion_text(ADDER_2BIT, "cs", "personal").unwrap())
+                .unwrap();
         assert_eq!(c.components.len(), 1);
         assert_eq!(
             c.components[0].kind,
@@ -928,11 +965,31 @@ mod tests {
                 outputs: 3
             }
         );
-        assert_eq!(defs, deps);
+        // Definice jsou stejné jako prvky, navíc se záznamem původu.
+        // [en] The definitions are the same as the items, plus the origin record.
+        for (d, dep) in defs.iter().zip(&deps) {
+            assert_eq!(
+                (d.id, &d.name, &d.circuit),
+                (dep.id, &dep.name, &dep.circuit)
+            );
+            let origin = d.origin.as_ref().unwrap();
+            let item = lib.items.iter().find(|i| i.id == d.id).unwrap();
+            assert_eq!(origin.library_uid, lib.info.uid);
+            assert_eq!(origin.library_name, lib.info.name);
+            assert_eq!(origin.item_uid, item.uid);
+            assert_eq!(origin.version, item.version);
+            assert_eq!(origin.source, "personal");
+        }
+        assert_eq!(defs.len(), deps.len());
+        // Prvky v knihovně samotné záznam původu nemají.
+        // [en] The items in the library itself have no origin record.
+        assert!(deps.iter().all(|d| d.origin.is_none()));
+        assert!(!lib.to_json().contains("\"origin\""));
         // V angličtině dostanou podobvody anglické názvy.
         // [en] In English the subcircuits get English names.
         let (_, defs) =
-            ProjectFile::from_json(&lib.insertion_text(ADDER_2BIT, "en").unwrap()).unwrap();
+            ProjectFile::from_json(&lib.insertion_text(ADDER_2BIT, "en", "builtin").unwrap())
+                .unwrap();
         let names: Vec<&str> = defs.iter().map(|d| d.name.as_str()).collect();
         assert_eq!(names, ["1-bit full adder", "2-bit adder"]);
     }

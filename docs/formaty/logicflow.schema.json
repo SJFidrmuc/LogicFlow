@@ -279,7 +279,20 @@
       "properties": {
         "id": { "$ref": "#/$defs/uint" },
         "name": { "type": "string" },
-        "circuit": { "$ref": "#/$defs/circuit" }
+        "circuit": { "$ref": "#/$defs/circuit" },
+        "origin": { "$ref": "#/$defs/origin", "x-since": "0.4.0" }
+      },
+      "additionalProperties": false
+    },
+    "origin": {
+      "type": "object",
+      "required": ["library_uid", "item_uid"],
+      "properties": {
+        "library_uid": { "type": "string", "x-since": "0.4.0" },
+        "library_name": { "type": "string", "x-since": "0.4.0" },
+        "item_uid": { "type": "string", "x-since": "0.4.0" },
+        "version": { "$ref": "#/$defs/uint", "x-since": "0.4.0" },
+        "source": { "type": "string", "x-since": "0.4.0" }
       },
       "additionalProperties": false
     }
