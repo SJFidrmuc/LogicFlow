@@ -138,12 +138,14 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 - **Sběrnice 1–64 bitů:** rozdělovač, třístavový budič, vstup s číslem, hex klávesnice, logická sonda, funkční bloky se sběrnicovými vývody.
 - **Edice Škola:** nastavení pro učebnu se zamykáním, Správa učebny, školní knihovny (učitelská a výměnná složka třídy).
 - **Rozvinutí schématu:** pravé tlačítko na podobvodu nebo bloku → Rozvinout, nebo celé schéma najednou – o jednu úroveň nebo až po hradla a klopné obvody, v pohledu jen pro čtení s orámovanými instancemi; uložení rozvinutého obvodu jako nového projektu.
+- **Podepsané soubory z GitHubu:** informace o nové verzi, kontrolní součty balíčků a knihovny jsou elektronicky podepsané (Ed25519, Minisign) a program podpis ověřuje; ověřené knihovny mají značku „✓ LogicFlow“. Atestace balíčků GitHubu, upozornění na neoficiální sestavení.
 
 ### 0.6 (2027)
 - Paměti ROM, RAM, EEPROM s hex editorem.
 - Panel nástrojů s ikonami ve dvou podobách: kompaktní a velké ikony se záložkami (dotyk, projektor).
 - Plošky rozhraní podobvodu (vstupy a výstupy podobvodu s názvem a pořadím, i sběrnicové), LED uvnitř podobvodu jako indikátory na jeho značce (malá tečka u popisku) a návěští sítí – propojení podle názvu bez vodičů, i pro VCC a GND.
 - **Maticová zapojení:** maticová klávesnice 4×4 a 3×4, bodová matice LED 5×7 a 8×8 s dosvitem (skenování a multiplexování displejů).
+- **Podpisy učitelů (edice Škola):** učitel si v programu vytvoří klíč a pošle žádost o certifikát; podepsané knihovny a zadání úloh žák pozná podle značky „✓ jméno učitele, škola“ a upozornění na změnu po podpisu.
 
 ### 0.7 (2027)
 - Export do VHDL.
