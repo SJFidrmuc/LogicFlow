@@ -50,6 +50,7 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 - Klávesy nad schématem reagují jen na přesnou kombinaci (Shift+X už nemaže jako X).
 
 ### Změněno
+- Online knihovna obvodů obsahuje všechny příklady a prvky vestavěných knihoven programu; CI hlídá, že nový příklad nebo prvek knihovny má obvod i v knihovně LogicFlow-obvody (`scripts/obvody.py`).
 - **Plán verzí rozdělen:** 0.4 bez sběrnic a edice Škola, ty přijdou ve 0.5; další milníky se posunuly o jednu verzi. Připravované součástky v knihovně a panel Paměť ukazují nové verze (paměti 0.6, obvody 74xx 0.8).
 - Jméno autora se všude uvádí s titulem – Mgr. Stanislav Jan Fidrmuc (okno O aplikaci, licence, nápověda, knihovny, README); hlídá to test.
 - V režimu úprav se přepínač přepíná dvojklikem a tlačítko stiskne druhým stiskem dvojkliku – jedno kliknutí součástku jen vybere, takže ji při přesouvání nepřepnete omylem. Hodiny v režimu úprav stojí.

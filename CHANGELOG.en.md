@@ -50,6 +50,7 @@ Ready-made programs to download: [Releases](https://github.com/SJFidrmuc/LogicFl
 - Keys over the schematic react only to the exact combination (Shift+X no longer deletes like X).
 
 ### Changed
+- The online circuit library contains all examples and built-in library items of the program; CI checks that a new example or library item also has a circuit in the LogicFlow-obvody library (`scripts/obvody.py`).
 - **Version plan split:** 0.4 without buses and the School edition, which come in 0.5; the following milestones moved by one version. Upcoming components in the library and the Memory panel show the new versions (memories 0.6, 74xx chips 0.8).
 - The author's name is given with the title everywhere – Mgr. Stanislav Jan Fidrmuc (About window, licence, help, libraries, README); a test checks it.
 - In edit mode a switch is toggled by a double-click and a push button pressed by the second press of a double-click – a single click only selects the component, so it is not toggled by accident while moving. Clocks stand still in edit mode.

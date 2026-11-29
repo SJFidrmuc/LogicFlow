@@ -82,7 +82,8 @@ Změna je hotová, když jsou hotové **všechny** tyto části – ve stejném 
 - **přenositelnost** – jádro bez souborů a systémového času, čas v aplikaci přes `web_time` (viz Přenositelnost),
 - **přehled změn** – řádek v sekci Nevydáno v [CHANGELOG.md](CHANGELOG.md) i [CHANGELOG.en.md](CHANGELOG.en.md), pokud změna mění něco, čeho si všimne uživatel (nová funkce, oprava, změna chování), nebo něco důležitého pro vývoj,
 - **README** a plán vývoje u nových funkcí, případně diagram `docs/architektura.svg` při změně struktury,
-- **dokumentace formátů** v `docs/formaty`, pokud změna přidá nebo změní součástku, pole nebo hodnotu v souboru `.logicflow` či `.lflib` (viz Formáty souborů).
+- **dokumentace formátů** v `docs/formaty`, pokud změna přidá nebo změní součástku, pole nebo hodnotu v souboru `.logicflow` či `.lflib` (viz Formáty souborů),
+- **online knihovna obvodů** – nový příklad (`crates/logicflow/src/examples.rs`) nebo nový prvek vestavěné knihovny (`docs/knihovny/*.lflib`) má mít obvod i v [LogicFlow-obvody](https://github.com/SJFidrmuc/LogicFlow-obvody): nejdřív zkontrolujte, jestli tam stejné zapojení už není (pak k němu jen doplňte původ), jinak ho přidejte pull requestem tam, s původem v `info.toml` (`prvky = ["<uid>"]` nebo `priklad = "<název>"`). Kontrola `python3 scripts/obvody.py kontrola` běží v CI a chybějící obvody hlásí jako upozornění.
 
 Do verze 0.4 je nápověda ještě i přímo v kódu (`crates/logicflow/src/help.rs`). Od verze 0.4 (etapa J2) bude program zobrazovat přímo soubory z `docs/napoveda` a tento dvojí zápis odpadne.
 
@@ -128,6 +129,7 @@ cargo fmt
 python3 scripts/komentare.py kontrola  # komentáře česky i anglicky
 python3 scripts/zmeny.py kontrola      # přehled změn CHANGELOG.md / CHANGELOG.en.md
 python3 scripts/formaty.py kontrola    # dokumentace formátů souborů (pip install jsonschema)
+python3 scripts/obvody.py kontrola     # příklady a prvky knihoven programu v online knihovně obvodů
 python3 scripts/zmeny.py poznamky 0.3.1  # poznámky k vydání z přehledu změn
 mdbook serve docs/napoveda/cs --open   # náhled nápovědy (cargo install mdbook --locked)
 scripts/snimky-napovedy.sh             # snímky obrazovky pro nápovědu (Linux)
