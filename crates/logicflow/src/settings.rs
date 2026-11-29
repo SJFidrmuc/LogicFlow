@@ -55,6 +55,35 @@ pub struct SharedFolder {
     pub read_only: bool,
 }
 
+/// Nastavení kontroly aktualizací.
+///
+/// [en] Update check settings.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UpdateSettings {
+    /// Kontrolovat jednou denně při spuštění (výchozí ano).
+    ///
+    /// [en] Check once a day at start (default yes).
+    pub check: bool,
+    /// Datum poslední úspěšné kontroly (RRRR-MM-DD, prázdné = nikdy).
+    ///
+    /// [en] Date of the last successful check (YYYY-MM-DD, empty = never).
+    pub last_check: String,
+    /// Verze, kterou uživatel nechce nabízet (prázdné = žádná).
+    ///
+    /// [en] A version the user does not want to be offered (empty = none).
+    pub skipped: String,
+}
+
+impl Default for UpdateSettings {
+    fn default() -> Self {
+        Self {
+            check: true,
+            last_check: String::new(),
+            skipped: String::new(),
+        }
+    }
+}
+
 /// Osobní nastavení uživatele.
 ///
 /// [en] The user's personal settings.
@@ -76,6 +105,10 @@ pub struct Settings {
     ///
     /// [en] Show the splash screen at start (default yes).
     pub splash: bool,
+    /// Kontrola aktualizací.
+    ///
+    /// [en] Update check.
+    pub updates: UpdateSettings,
     /// Povolit úpravy schématu i v režimu simulace (pro pokročilé, výchozí vypnuto).
     ///
     /// [en] Allow editing the schematic in simulation mode too (advanced, off by default).
@@ -129,6 +162,7 @@ impl Settings {
             },
             theme: ThemeChoice::default(),
             splash: true,
+            updates: UpdateSettings::default(),
             edit_while_simulating: false,
             author: String::new(),
             license: DEFAULT_LICENSE.to_owned(),
@@ -159,6 +193,11 @@ impl Settings {
         if let Some(v) = raw.uvodni_obrazovka {
             s.splash = v;
         }
+        if let Some(v) = raw.aktualizace.kontrolovat {
+            s.updates.check = v;
+        }
+        s.updates.last_check = raw.aktualizace.posledni_kontrola.unwrap_or_default();
+        s.updates.skipped = raw.aktualizace.preskocena_verze.unwrap_or_default();
         if let Some(v) = raw.upravy_za_behu_simulace {
             s.edit_while_simulating = v;
         }
@@ -248,6 +287,25 @@ impl Settings {
             "# Default licence of new elements and circuits, e.g. \"CC BY 4.0\", \"not specified\"",
         ));
         line(format!("licence = {}", quote(&self.license)));
+        line(String::new());
+        line("[aktualizace]".to_owned());
+        line(c(
+            "# Jednou denně zjistit, zda je k dispozici nová verze (stáhne se jen malý soubor, nic se neodesílá)",
+            "# Check once a day whether a new version is available (only a small file is downloaded, nothing is sent)",
+        ));
+        line(format!("kontrolovat = {}", self.updates.check));
+        line(c(
+            "# Datum poslední kontroly a verze, kterou nechcete nabízet",
+            "# Date of the last check and a version you do not want to be offered",
+        ));
+        line(format!(
+            "posledni_kontrola = {}",
+            quote(&self.updates.last_check)
+        ));
+        line(format!(
+            "preskocena_verze = {}",
+            quote(&self.updates.skipped)
+        ));
         line(String::new());
         line("[knihovny]".to_owned());
         line(c(
@@ -354,6 +412,10 @@ struct Raw {
     ///
     /// [en] Libraries.
     knihovny: RawLibraries,
+    /// Kontrola aktualizací.
+    ///
+    /// [en] Update check.
+    aktualizace: RawUpdates,
 }
 
 /// Část `[knihovny]`.
@@ -370,6 +432,26 @@ struct RawLibraries {
     ///
     /// [en] Shared folders.
     sdilene: Vec<RawShared>,
+}
+
+/// Část `[aktualizace]`.
+///
+/// [en] The `[aktualizace]` section.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RawUpdates {
+    /// Kontrolovat aktualizace.
+    ///
+    /// [en] Check for updates.
+    kontrolovat: Option<bool>,
+    /// Datum poslední kontroly.
+    ///
+    /// [en] Date of the last check.
+    posledni_kontrola: Option<String>,
+    /// Přeskočená verze.
+    ///
+    /// [en] Skipped version.
+    preskocena_verze: Option<String>,
 }
 
 /// Jedna sdílená složka.
@@ -468,6 +550,11 @@ mod tests {
             symbols: SymbolStyle::Ansi,
             theme: ThemeChoice::Light,
             splash: false,
+            updates: UpdateSettings {
+                check: false,
+                last_check: "2026-11-29".to_owned(),
+                skipped: "0.4.0".to_owned(),
+            },
             edit_while_simulating: true,
             author: "Jan \"Honza\" Novák".to_owned(),
             license: "CC BY-SA 4.0".to_owned(),
@@ -506,6 +593,10 @@ mod tests {
         assert_eq!(s.license, DEFAULT_LICENSE);
         assert_eq!(s.theme, ThemeChoice::Dark);
         assert!(s.splash, "úvodní obrazovka je ve výchozím stavu zapnutá");
+        assert!(
+            s.updates.check,
+            "kontrola aktualizací je ve výchozím stavu zapnutá"
+        );
     }
 
     #[test]

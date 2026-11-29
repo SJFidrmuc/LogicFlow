@@ -18,6 +18,11 @@ egui_tiles = "0.18"
 # Vykreslení SVG do PNG pro export obrázku (čistý Rust, i pro WebAssembly).
 # [en] Rendering SVG to PNG for image export (pure Rust, also for WebAssembly).
 resvg = { version = "0.50", default-features = false, features = ["text"] }
+# Kontrola aktualizací (jen nativní verze): HTTPS přes rustls, certifikáty ze systému
+# (školní proxy s vlastním certifikátem), proxy z prostředí i z nastavení Windows.
+# [en] Update check (native version only): HTTPS via rustls, certificates from the system
+# (school proxy with its own certificate), proxy from the environment and the Windows settings.
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "win-system-proxy"] }
 serde = { version = "1", features = ["derive"] }
 sys-locale = "0.3"
 web-time = "1"

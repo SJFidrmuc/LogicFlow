@@ -240,6 +240,16 @@ jobs:
           else
             echo "Popis vydání už je vyplněný – ponechán."
           fi
+      # Soubor pro kontrolu aktualizací v programu (stahuje se přes releases/latest/download,
+      # ne přes API – to má limit 60 dotazů za hodinu z jedné adresy, ve škole sdílené).
+      # [en] File for the update check in the program (downloaded via releases/latest/download,
+      # not the API – that is limited to 60 requests per hour per address, shared at school).
+      - name: Soubor latest.json pro kontrolu aktualizací
+        run: |
+          if grep -q "def latest" zdroj/scripts/zmeny.py 2>/dev/null; then
+            python3 zdroj/scripts/zmeny.py latest "$TAG" > dist/latest.json
+            cat dist/latest.json
+          fi
       - name: Nahrát soubory
         env:
           GH_TOKEN: ${{ github.token }}

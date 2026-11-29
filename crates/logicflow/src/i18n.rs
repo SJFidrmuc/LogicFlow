@@ -218,6 +218,23 @@ pub enum T {
     ImportFile,
     Import,
     CmdImportSubcircuit,
+    CheckUpdates,
+    UpdateTitle,
+    UpdateAvailable,
+    UpdateReleased,
+    UpdateWhatsNew,
+    UpdateDownload,
+    UpdateLater,
+    UpdateSkip,
+    UpdateNotesTitle,
+    UpdateReleasePage,
+    UpdateChecking,
+    UpdateUpToDate,
+    UpdateFailed,
+    UpdateNotPublished,
+    SettingsCheckUpdates,
+    UpdateLastCheck,
+    UpdateNever,
     Version,
     ShowSplash,
     CmdExportImage,
@@ -579,6 +596,29 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
             ImportFile => "Importovat obvod jako podobvod",
             Import => "Importovat",
             CmdImportSubcircuit => "Importovat jako podobvod…",
+            CheckUpdates => "Zkontrolovat aktualizace…",
+            UpdateTitle => "Aktualizace",
+            UpdateAvailable => "Je k dispozici LogicFlow {v}",
+            UpdateReleased => "vydáno {d}",
+            UpdateWhatsNew => "Co je nového",
+            UpdateDownload => "Stáhnout",
+            UpdateLater => "Připomenout později",
+            UpdateSkip => "Přeskočit tuto verzi",
+            UpdateNotesTitle => "Novinky ve verzi {v}",
+            UpdateReleasePage => "Stránka vydání",
+            UpdateChecking => "Zjišťuji, zda je k dispozici nová verze…",
+            UpdateUpToDate => "Máte nejnovější verzi ({v}).",
+            UpdateNotPublished => {
+                "Na serveru zatím není informace o nejnovější verzi – kontrola aktualizací bude fungovat od vydání verze 0.4."
+            }
+            UpdateFailed => {
+                "Nepodařilo se zjistit, zda je k dispozici nová verze. Zkontrolujte připojení k internetu."
+            }
+            SettingsCheckUpdates => {
+                "Kontrolovat aktualizace (jednou denně; stáhne se jen malý soubor, nic se neodesílá)"
+            }
+            UpdateLastCheck => "Poslední kontrola: {d}",
+            UpdateNever => "zatím ne",
             Version => "verze",
             ShowSplash => "Zobrazovat úvodní obrazovku při spuštění",
             CmdExportImage => "Exportovat obrázek…",
@@ -948,6 +988,29 @@ pub fn tr(lang: Lang, key: T) -> &'static str {
             ImportFile => "Import circuit as a subcircuit",
             Import => "Import",
             CmdImportSubcircuit => "Import as subcircuit…",
+            CheckUpdates => "Check for updates…",
+            UpdateTitle => "Updates",
+            UpdateAvailable => "LogicFlow {v} is available",
+            UpdateReleased => "released {d}",
+            UpdateWhatsNew => "What's new",
+            UpdateDownload => "Download",
+            UpdateLater => "Remind me later",
+            UpdateSkip => "Skip this version",
+            UpdateNotesTitle => "What's new in {v}",
+            UpdateReleasePage => "Release page",
+            UpdateChecking => "Checking whether a new version is available…",
+            UpdateUpToDate => "You have the latest version ({v}).",
+            UpdateNotPublished => {
+                "The server has no information about the latest version yet – the update check works from the release of version 0.4."
+            }
+            UpdateFailed => {
+                "Could not find out whether a new version is available. Check the internet connection."
+            }
+            SettingsCheckUpdates => {
+                "Check for updates (once a day; only a small file is downloaded, nothing is sent)"
+            }
+            UpdateLastCheck => "Last check: {d}",
+            UpdateNever => "not yet",
             Version => "version",
             ShowSplash => "Show the splash screen at start",
             CmdExportImage => "Export image…",
