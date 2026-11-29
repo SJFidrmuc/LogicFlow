@@ -201,6 +201,10 @@ pub struct LogicFlowApp {
     ///
     /// [en] Last used image export options.
     export_opts: export::Options,
+    /// Úvodní obrazovka.
+    ///
+    /// [en] Splash screen.
+    splash: crate::splash::Splash,
     /// Čeká obnovení výchozího nastavení na potvrzení?
     ///
     /// [en] Is restoring the default settings waiting for confirmation?
@@ -325,6 +329,7 @@ impl LogicFlowApp {
             properties: None,
             export_window: None,
             export_opts: export::Options::default(),
+            splash: crate::splash::Splash::new(settings.splash && open.is_none()),
             settings_reset: false,
             folder_target: None,
             settings,
@@ -1120,6 +1125,7 @@ impl LogicFlowApp {
                     &mut self.edit_while_simulating,
                     tr(lang, T::EditWhileSimulating),
                 );
+                ui.checkbox(&mut self.settings.splash, tr(lang, T::ShowSplash));
 
                 ui.add_space(8.0);
                 ui.heading(tr(lang, T::SettingsAuthorSection));
@@ -1629,7 +1635,8 @@ impl eframe::App for LogicFlowApp {
         let no_dialog = self.file_dialog.is_none()
             && self.confirm.is_none()
             && self.error.is_none()
-            && self.export_window.is_none();
+            && self.export_window.is_none()
+            && !self.splash.is_open();
         if no_dialog {
             self.handle_shortcuts(&ctx);
         }
@@ -1695,6 +1702,7 @@ impl eframe::App for LogicFlowApp {
             self.settings_open = true;
         }
         self.dialogs(&ctx);
+        self.splash.show(&ctx, self.lang);
         self.update_title(&ctx);
         self.save_settings_if_changed();
     }

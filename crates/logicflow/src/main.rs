@@ -20,6 +20,7 @@ mod panes;
 mod project;
 mod schematic;
 mod settings;
+mod splash;
 mod symbols;
 mod theme;
 mod timing;

@@ -72,6 +72,10 @@ pub struct Settings {
     ///
     /// [en] Interface theme (dark, light, according to the system).
     pub theme: ThemeChoice,
+    /// Zobrazovat úvodní obrazovku při spuštění (výchozí ano).
+    ///
+    /// [en] Show the splash screen at start (default yes).
+    pub splash: bool,
     /// Povolit úpravy schématu i v režimu simulace (pro pokročilé, výchozí vypnuto).
     ///
     /// [en] Allow editing the schematic in simulation mode too (advanced, off by default).
@@ -124,6 +128,7 @@ impl Settings {
                 SymbolStyle::Iec
             },
             theme: ThemeChoice::default(),
+            splash: true,
             edit_while_simulating: false,
             author: String::new(),
             license: DEFAULT_LICENSE.to_owned(),
@@ -150,6 +155,9 @@ impl Settings {
         }
         if let Some(t) = raw.motiv.as_deref().and_then(ThemeChoice::from_key) {
             s.theme = t;
+        }
+        if let Some(v) = raw.uvodni_obrazovka {
+            s.splash = v;
         }
         if let Some(v) = raw.upravy_za_behu_simulace {
             s.edit_while_simulating = v;
@@ -217,6 +225,11 @@ impl Settings {
             "# Theme: \"tmavy\" (dark), \"svetly\" (light – projector, printing), \"system\" (follow the system)",
         ));
         line(format!("motiv = {}", quote(self.theme.key())));
+        line(c(
+            "# Zobrazovat úvodní obrazovku při spuštění",
+            "# Show the splash screen at start",
+        ));
+        line(format!("uvodni_obrazovka = {}", self.splash));
         line(c(
             "# Povolit úpravy schématu i za běhu simulace (pro pokročilé)",
             "# Allow editing the schematic while the simulation runs (advanced)",
@@ -321,6 +334,10 @@ struct Raw {
     ///
     /// [en] Theme ("tmavy", "svetly", "system").
     motiv: Option<String>,
+    /// Úvodní obrazovka.
+    ///
+    /// [en] Splash screen.
+    uvodni_obrazovka: Option<bool>,
     /// Úpravy za běhu simulace.
     ///
     /// [en] Editing while simulating.
@@ -450,6 +467,7 @@ mod tests {
             lang: Lang::En,
             symbols: SymbolStyle::Ansi,
             theme: ThemeChoice::Light,
+            splash: false,
             edit_while_simulating: true,
             author: "Jan \"Honza\" Novák".to_owned(),
             license: "CC BY-SA 4.0".to_owned(),
@@ -487,6 +505,7 @@ mod tests {
         assert_eq!((s.lang, s.symbols), (Lang::Cs, SymbolStyle::Iec));
         assert_eq!(s.license, DEFAULT_LICENSE);
         assert_eq!(s.theme, ThemeChoice::Dark);
+        assert!(s.splash, "úvodní obrazovka je ve výchozím stavu zapnutá");
     }
 
     #[test]
