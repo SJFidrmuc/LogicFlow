@@ -36,6 +36,14 @@ jobs:
       - run: python3 scripts/formaty.py kontrola
       # Archiv verzí a průběžné sestavení (CONTRIBUTING.md → Vydání nové verze).
       - run: python3 scripts/archiv.py test
+      # Online knihovna obvodů: každý příklad a prvek vestavěných knihoven programu
+      # má obvod v LogicFlow-obvody (CONTRIBUTING.md → Kdy je změna hotová).
+      # Chybějící obvody jsou jen upozornění – doplňují se pull requestem tam.
+      - uses: actions/checkout@v7
+        with:
+          repository: SJFidrmuc/LogicFlow-obvody
+          path: target/logicflow-obvody
+      - run: python3 scripts/obvody.py kontrola --obvody target/logicflow-obvody
       # Přenositelnost na web (CONTRIBUTING.md → Přenositelnost): aplikace používá
       # web_time místo std::time (std::time::Instant::now() ve WebAssembly spadne).
       - name: Přenositelnost – čas přes web_time
