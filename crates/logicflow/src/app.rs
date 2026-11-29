@@ -6,6 +6,7 @@
 
 use crate::commands::{self, Command, Scope};
 use crate::examples;
+use crate::export;
 use crate::filedialog::{self, FileDialog};
 use crate::help::{self, HelpWindow};
 use crate::i18n::{Lang, T, tr};
@@ -192,6 +193,14 @@ pub struct LogicFlowApp {
     ///
     /// [en] Information being edited in the Circuit properties window (`None` = the window is closed).
     properties: Option<CircuitInfo>,
+    /// Okno exportu obrázku (`None` = zavřené).
+    ///
+    /// [en] Image export window (`None` = closed).
+    export_window: Option<export::ExportWindow>,
+    /// Naposledy použité volby exportu obrázku.
+    ///
+    /// [en] Last used image export options.
+    export_opts: export::Options,
     /// Čeká obnovení výchozího nastavení na potvrzení?
     ///
     /// [en] Is restoring the default settings waiting for confirmation?
@@ -314,6 +323,8 @@ impl LogicFlowApp {
             settings_error: None,
             settings_open: false,
             properties: None,
+            export_window: None,
+            export_opts: export::Options::default(),
             settings_reset: false,
             folder_target: None,
             settings,
@@ -373,6 +384,23 @@ impl LogicFlowApp {
                 // Zavření se dokončí v příštím snímku (viz `ui`).
                 // [en] Closing completes in the next frame (see `ui`).
             }
+        }
+    }
+
+    /// Uloží obrázek schématu podle naposledy zvolených voleb exportu.
+    ///
+    /// [en] Saves the schematic image according to the last chosen export options.
+    fn export_image(&mut self, ctx: &egui::Context, path: &std::path::Path) {
+        let opts = self.export_opts;
+        let data = match export::render(ctx, &self.project, &opts) {
+            None => Err(tr(self.lang, T::ExportEmpty).to_owned()),
+            Some(p) => match opts.format {
+                export::Format::Svg => Ok(p.svg.into_bytes()),
+                export::Format::Png => export::png(&p, opts.dpi),
+            },
+        };
+        if let Err(e) = data.and_then(|d| std::fs::write(path, d).map_err(|e| e.to_string())) {
+            self.error = Some(format!("{}\n{e}", path.display()));
         }
     }
 
@@ -472,6 +500,9 @@ impl LogicFlowApp {
                     self.last_dir.clone(),
                     "",
                 ));
+            }
+            Command::ExportImage => {
+                self.export_window = Some(export::ExportWindow::new(self.export_opts));
             }
             Command::Quit => self.request(Pending::Quit),
             Command::Undo => self.project.undo(),
@@ -601,6 +632,7 @@ impl LogicFlowApp {
                                 Some(Command::SaveAs),
                                 None,
                                 Some(Command::ImportSubcircuit),
+                                Some(Command::ExportImage),
                                 None,
                             ],
                         );
@@ -1235,6 +1267,7 @@ impl LogicFlowApp {
                             Err(e) => self.error = Some(format!("{}\n{e}", path.display())),
                         },
                         filedialog::Mode::Import => self.import_subcircuit(&path),
+                        filedialog::Mode::Export(_) => self.export_image(ctx, &path),
                         filedialog::Mode::Save => match self.project.save(&path) {
                             Ok(()) => {
                                 if let Some(next) = self.after_save.take() {
@@ -1244,6 +1277,36 @@ impl LogicFlowApp {
                             Err(e) => self.error = Some(format!("{}\n{e}", path.display())),
                         },
                     }
+                }
+            }
+        }
+
+        if let Some(scope) = export::take_request(ctx) {
+            self.export_window = Some(export::ExportWindow::new(export::Options {
+                scope,
+                ..self.export_opts
+            }));
+        }
+        if let Some(window) = &mut self.export_window {
+            match window.show(ctx, &self.project, lang) {
+                export::Action::None => {}
+                export::Action::Close => {
+                    self.export_opts = window.opts;
+                    self.export_window = None;
+                }
+                export::Action::Save => {
+                    self.export_opts = window.opts;
+                    self.export_window = None;
+                    let ext = self.export_opts.format.extension();
+                    let name = format!(
+                        "{}.{ext}",
+                        self.project.display_name().trim_end_matches(".logicflow")
+                    );
+                    self.file_dialog = Some(FileDialog::new(
+                        filedialog::Mode::Export(ext),
+                        self.last_dir.clone(),
+                        &name,
+                    ));
                 }
             }
         }
@@ -1563,8 +1626,10 @@ impl eframe::App for LogicFlowApp {
 
         self.project.edit_while_simulating = self.edit_while_simulating;
         self.project.speed = self.speed;
-        let no_dialog =
-            self.file_dialog.is_none() && self.confirm.is_none() && self.error.is_none();
+        let no_dialog = self.file_dialog.is_none()
+            && self.confirm.is_none()
+            && self.error.is_none()
+            && self.export_window.is_none();
         if no_dialog {
             self.handle_shortcuts(&ctx);
         }

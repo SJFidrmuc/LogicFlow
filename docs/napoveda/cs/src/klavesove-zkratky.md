@@ -28,5 +28,6 @@
 | Ctrl+N, Ctrl+O, Ctrl+S | nový, otevřít, uložit |
 | Ctrl+Shift+S | uložit jako |
 | Ctrl+I | importovat obvod jako podobvod |
+| Ctrl+E | exportovat obrázek schématu |
 | Ctrl+PageUp, Ctrl+PageDown | předchozí, další pracovní plocha |
 | Ctrl+Q | ukončit |

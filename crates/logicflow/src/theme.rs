@@ -82,6 +82,15 @@ pub fn is_light() -> bool {
     LIGHT.load(Ordering::Relaxed)
 }
 
+/// Přepne barvy na světlý nebo tmavý motiv a vrátí, který platil předtím.
+/// Export obrázku tak kreslí ve světlém motivu i v tmavém programu.
+///
+/// [en] Switches the colours to the light or dark theme and returns which applied before.
+/// Image export thus draws in the light theme even in the dark program.
+pub fn set_light(light: bool) -> bool {
+    LIGHT.swap(light, Ordering::Relaxed)
+}
+
 /// Nastaví volbu motivu pro egui a zapamatuje si, který motiv skutečně platí
 /// (u volby „podle systému“ podle operačního systému). Volá se na začátku snímku.
 ///

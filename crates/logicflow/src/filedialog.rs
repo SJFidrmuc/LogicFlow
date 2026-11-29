@@ -35,6 +35,29 @@ pub enum Mode {
     ///
     /// [en] Choosing a folder (the folder the dialog is currently in is chosen).
     Folder,
+    /// Export obrázku s danou příponou („png“, „svg“).
+    ///
+    /// [en] Image export with the given extension ("png", "svg").
+    Export(&'static str),
+}
+
+impl Mode {
+    /// Přípona souborů, které okno ukazuje a doplňuje.
+    ///
+    /// [en] Extension of the files the dialog shows and adds.
+    fn extension(self) -> &'static str {
+        match self {
+            Mode::Export(ext) => ext,
+            _ => ProjectFile::EXTENSION,
+        }
+    }
+
+    /// Ukládá se soubor (doplnit příponu, upozornit na přepsání)?
+    ///
+    /// [en] Is a file being saved (add the extension, warn about overwriting)?
+    fn saves(self) -> bool {
+        matches!(self, Mode::Save | Mode::Export(_))
+    }
 }
 
 /// Výsledek jednoho snímku okna.
@@ -136,7 +159,7 @@ impl FileDialog {
                         let is_dir = e.file_type().ok()?.is_dir();
                         let ours = Path::new(&name)
                             .extension()
-                            .is_some_and(|x| x.eq_ignore_ascii_case(ProjectFile::EXTENSION));
+                            .is_some_and(|x| x.eq_ignore_ascii_case(self.mode.extension()));
                         let shown = is_dir || (ours && self.mode != Mode::Folder);
                         shown.then_some(Entry { name, is_dir })
                     })
@@ -172,21 +195,20 @@ impl FileDialog {
         Ok(())
     }
 
-    /// Cesta vybraného souboru; při ukládání doplní příponu .logicflow.
+    /// Cesta vybraného souboru; při ukládání doplní příponu (.logicflow, u exportu
+    /// .png nebo .svg).
     ///
-    /// [en] Path of the chosen file; when saving, adds the .logicflow extension.
+    /// [en] Path of the chosen file; when saving, adds the extension (.logicflow, for
+    /// export .png or .svg).
     fn target(&self) -> Option<PathBuf> {
         let name = self.file_name.trim();
         if name.is_empty() {
             return None;
         }
         let mut p = self.dir.join(name);
-        if self.mode == Mode::Save
-            && !p
-                .extension()
-                .is_some_and(|x| x.eq_ignore_ascii_case(ProjectFile::EXTENSION))
-        {
-            p.set_extension(ProjectFile::EXTENSION);
+        let ext = self.mode.extension();
+        if self.mode.saves() && !p.extension().is_some_and(|x| x.eq_ignore_ascii_case(ext)) {
+            p.set_extension(ext);
         }
         Some(p)
     }
@@ -203,6 +225,7 @@ impl FileDialog {
                 Mode::Import => T::ImportFile,
                 Mode::Save => T::SaveFile,
                 Mode::Folder => T::ChooseFolder,
+                Mode::Export(_) => T::ExportImageFile,
             },
         );
         let modal = egui::Modal::new(egui::Id::unique("logicflow-file-dialog")).show(ctx, |ui| {
@@ -310,8 +333,15 @@ impl FileDialog {
                             }
                             if self.entries.is_empty() {
                                 ui.label(
-                                    RichText::new(tr(lang, T::EmptyFolder))
-                                        .color(colors::text_weak()),
+                                    RichText::new(tr(
+                                        lang,
+                                        if matches!(self.mode, Mode::Export(_)) {
+                                            T::EmptyFolderImages
+                                        } else {
+                                            T::EmptyFolder
+                                        },
+                                    ))
+                                    .color(colors::text_weak()),
                                 );
                             }
                             if let Some(p) = go {
@@ -338,7 +368,7 @@ impl FileDialog {
             if matches!(self.mode, Mode::Open | Mode::Import) {
                 self.show_preview(ui, lang);
             }
-            if self.mode == Mode::Save
+            if self.mode.saves()
                 && let Some(p) = self.target()
                 && p.exists()
             {
@@ -357,6 +387,7 @@ impl FileDialog {
                         Mode::Import => T::Import,
                         Mode::Save => T::Save,
                         Mode::Folder => T::ChooseThisFolder,
+                        Mode::Export(_) => T::Export,
                     },
                 );
                 // Ve výběru složky se vybere složka, ve které okno právě je.
@@ -498,5 +529,22 @@ mod tests {
         assert_eq!(d.target(), Some(tmp.join("x.LOGICFLOW")));
         d.file_name = "  ".into();
         assert_eq!(d.target(), None);
+    }
+
+    #[test]
+    fn export_adds_image_extension_and_lists_images() {
+        let base = std::env::temp_dir().join(format!("lf-dialog-export-{}", std::process::id()));
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(base.join("obvod.logicflow"), "{}").unwrap();
+        std::fs::write(base.join("schema.png"), "").unwrap();
+        let mut d = FileDialog::new(Mode::Export("png"), Some(base.clone()), "obvod");
+        assert_eq!(d.target(), Some(base.join("obvod.png")));
+        d.file_name = "obvod.logicflow".into();
+        assert_eq!(d.target(), Some(base.join("obvod.png")));
+        let names: Vec<&str> = d.entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["schema.png"]);
+        let d = FileDialog::new(Mode::Export("svg"), Some(base.clone()), "a.SVG");
+        assert_eq!(d.target(), Some(base.join("a.SVG")));
+        std::fs::remove_dir_all(&base).ok();
     }
 }
