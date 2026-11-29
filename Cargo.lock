@@ -1806,6 +1806,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_tiles",
+ "getrandom 0.3.4",
  "logicflow-core",
  "resvg",
  "serde",

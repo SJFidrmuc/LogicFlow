@@ -59,7 +59,18 @@ Ready-made circuits are in the **Component library** area under **Element librar
 - **Personal libraries** are `.lflib` files in the folder `Documents/LogicFlow/Knihovny`. The **Open folder** button creates and opens it; after copying files there click **Reload**. Choose a different folder in **Edit → Settings…** (button **Library folders…**).
 - **Shared folders** (network, OneDrive, club) are added in **Edit → Settings… → Libraries**; their libraries are labelled **Shared folder**.
 
-> **Coming soon:** exporting a subcircuit into a library and school libraries.
+### Exporting a subcircuit into a library
+
+Save your own subcircuit into a library so that you can insert it into other projects, or so that others can use it from a shared folder.
+
+- Open the subcircuit and click **Export to library…** in the Hierarchy. The same item is in the right-click menu on the subcircuit in the Hierarchy and on its symbol in the schematic.
+- **Library:** personal libraries and shared folders that are not read-only are offered. **New personal library…** creates a new `.lflib` file in the personal libraries folder.
+- Fill in the **element name**, the **category** (from the menu or your own), the **description** and optionally the **Czech name and description**. **Author** and **licence** are pre-filled from the Settings (the default licence is CC BY 4.0).
+- The subcircuits the exported one uses are written with it as further elements. Those already in the library unchanged are not written again.
+- If the subcircuit comes from the chosen library (for example you inserted it from there and edited it), the window offers **Save as**: a **new version of the element** (the same element, version one higher – edited used subcircuits get a new version too), or a **new element** (the original stays unchanged).
+- After the export the subcircuit in the project has an origin record from this library; then save the project.
+
+> **Coming soon:** school libraries (School edition).
 
 > **Ready-made example:** File → Examples → Full adder from two subcircuits.
 

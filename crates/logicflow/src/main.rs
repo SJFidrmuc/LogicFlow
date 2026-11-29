@@ -15,6 +15,7 @@ mod filedialog;
 mod help;
 mod i18n;
 mod libraries;
+mod library_export;
 mod panels;
 mod panes;
 mod project;

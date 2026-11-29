@@ -36,7 +36,9 @@ pub use circuit::{
     ProjectFile, Rotation, SubcircuitDef, SubcircuitOrigin, Wire, WireId,
 };
 pub use gate::GateKind;
-pub use library::{Library, LibraryError, LibraryInfo, LibraryItem};
+pub use library::{
+    ExportMeta, ExportMode, ExportReport, Library, LibraryError, LibraryInfo, LibraryItem,
+};
 pub use sim::Simulator;
 pub use value::LogicValue;
 

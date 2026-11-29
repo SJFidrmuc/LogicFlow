@@ -25,3 +25,4 @@ serde_json.workspace = true
 # [en] Network only in the native version (the web version needs no update check).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq.workspace = true
+getrandom.workspace = true

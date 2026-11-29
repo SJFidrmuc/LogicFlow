@@ -198,6 +198,10 @@ pub struct LogicFlowApp {
     ///
     /// [en] Image export window (`None` = closed).
     export_window: Option<export::ExportWindow>,
+    /// Okno Exportovat do knihovny (podobvod do knihovny prvků).
+    ///
+    /// [en] The Export to library window (a subcircuit into an element library).
+    library_export: Option<crate::library_export::ExportWindow>,
     /// Naposledy použité volby exportu obrázku.
     ///
     /// [en] Last used image export options.
@@ -345,6 +349,7 @@ impl LogicFlowApp {
             settings_open: false,
             properties: None,
             export_window: None,
+            library_export: None,
             export_opts: export::Options::default(),
             splash: crate::splash::Splash::new(settings.splash && open.is_none()),
             // Nejvýš jednou denně, na pozadí – start programu nezdrží.
@@ -1509,6 +1514,35 @@ impl LogicFlowApp {
             }
         }
 
+        if let Some(sub) = crate::library_export::take_request(ctx)
+            && self.project.viewed_block().is_none()
+        {
+            self.library_export = crate::library_export::ExportWindow::new(
+                &self.project,
+                sub,
+                &self.libraries,
+                &self.settings,
+                lang,
+            );
+        }
+        if let Some(window) = &mut self.library_export {
+            match window.show(ctx, &self.project, lang) {
+                crate::library_export::Action::None => {}
+                crate::library_export::Action::Close => self.library_export = None,
+                crate::library_export::Action::Export => {
+                    match window.run(&mut self.project, &mut self.libraries, &self.settings, lang) {
+                        Ok(text) => {
+                            self.library_export = None;
+                            self.project.notice = Some(text);
+                        }
+                        Err(e) => {
+                            window.message = Some(format!("{}: {e}", tr(lang, T::ErrorTitle)))
+                        }
+                    }
+                }
+            }
+        }
+
         if let Some(action) = self.confirm {
             let mut choice = None;
             egui::Modal::new(egui::Id::unique("logicflow-unsaved")).show(ctx, |ui| {
@@ -1718,7 +1752,7 @@ fn workspace_rule(
 /// Pole pro licenci s rozbalovací nabídkou obvyklých licencí (CC BY 4.0…, neuvedeno).
 ///
 /// [en] Licence field with a drop-down of common licences (CC BY 4.0…, not specified).
-fn license_picker(ui: &mut egui::Ui, id: &str, license: &mut String, lang: Lang) {
+pub(crate) fn license_picker(ui: &mut egui::Ui, id: &str, license: &mut String, lang: Lang) {
     ui.horizontal(|ui| {
         ui.add(egui::TextEdit::singleline(license).desired_width(160.0));
         egui::ComboBox::from_id_salt(id)
@@ -1828,6 +1862,7 @@ impl eframe::App for LogicFlowApp {
             && self.confirm.is_none()
             && self.error.is_none()
             && self.export_window.is_none()
+            && self.library_export.is_none()
             && !self.splash.is_open();
         if no_dialog {
             self.handle_shortcuts(&ctx);

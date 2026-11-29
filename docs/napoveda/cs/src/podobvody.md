@@ -63,7 +63,20 @@ Hotová zapojení najdete v oblasti **Knihovna součástek** pod nadpisem **Knih
 - **Osobní knihovny** jsou soubory `.lflib` ve složce `Dokumenty/LogicFlow/Knihovny`. Tlačítko **Otevřít složku** ji vytvoří a otevře, po zkopírování souborů klikněte na **Načíst znovu**. Jinou složku zvolíte v **Úpravy → Nastavení…** (tlačítko **Složky knihoven…**).
 - **Sdílené složky** (síť, OneDrive, kroužek) přidáte v **Úpravy → Nastavení… → Knihovny**; jejich knihovny se ukážou s označením **Sdílená složka**.
 
-> **Připravuje se:** export podobvodu do knihovny a školní knihovny.
+### Export podobvodu do knihovny
+
+Vlastní podobvod uložíte do knihovny, aby šel vložit i do dalších projektů nebo ho mohli používat ostatní ve sdílené složce.
+
+![Okno exportu podobvodu do knihovny](obrazky/export-do-knihovny.png)
+
+- Otevřete podobvod a v Hierarchii klikněte na **Exportovat do knihovny…**. Stejná položka je v nabídce pravého tlačítka na podobvodu v Hierarchii a na jeho značce ve schématu.
+- **Knihovna:** nabízí se osobní knihovny a sdílené složky, které nejsou jen pro čtení. Volba **Nová osobní knihovna…** založí nový soubor `.lflib` ve složce osobních knihoven.
+- Vyplňte **název prvku**, **kategorii** (z nabídky nebo vlastní), **popis** a nepovinně **anglický název a popis**. **Autor** a **licence** se předvyplní z Nastavení (výchozí licence je CC BY 4.0).
+- Podobvody, které exportovaný podobvod používá, se zapíšou s ním jako další prvky. Ty, které v knihovně už jsou beze změny, se znovu nezapisují.
+- Pokud podobvod z vybrané knihovny pochází (třeba jste ho z ní vložili a upravili), okno nabídne **Uložit jako**: **novou verzi prvku** (stejný prvek, verze o jedna vyšší – upravené použité podobvody také dostanou novou verzi), nebo **nový prvek** (původní zůstane beze změny).
+- Po exportu má podobvod v projektu záznam původu z této knihovny; projekt pak uložte.
+
+> **Připravuje se:** školní knihovny (edice Škola).
 
 > **Hotový příklad:** Soubor → Příklady → Úplná sčítačka ze dvou podobvodů.
 
