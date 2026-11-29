@@ -6,6 +6,8 @@ LogicFlow is a logic circuit simulator for teaching digital electronics. Draw a 
 
 There is nothing to install. Download the package for your system from [www.logicflow-sim.cz](https://www.logicflow-sim.cz), extract it and run `logicflow` (`logicflow.exe` on Windows). On first start, language and symbol style follow your system; both can be changed in the View menu.
 
+At start a **splash screen** with the program version appears briefly. It disappears by itself within 1.5 seconds at most, or at once with a click or any key. It is not shown when you open a file (by double-click or from the command line). You can turn it off in **Edit → Settings…**.
+
 ## Your first circuit in a minute
 
 We will draw an AND gate with two switches and an LED. The LED lights only when both switches are on.

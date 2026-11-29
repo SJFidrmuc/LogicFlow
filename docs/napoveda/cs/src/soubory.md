@@ -87,7 +87,7 @@ V nabídce **Soubor → Příklady** je 9 hotových obvodů. Příklad se otevř
 
 Okno **Úpravy → Nastavení…** sdružuje osobní nastavení. Program si ho pamatuje v souboru s nastavením.
 
-- **Obecné:** jazyk, styl značek, motiv a povolení úprav za běhu simulace (stejné volby jako v nabídkách).
+- **Obecné:** jazyk, styl značek, motiv a povolení úprav za běhu simulace (stejné volby jako v nabídkách) a zobrazování úvodní obrazovky při spuštění.
 - **Autor a licence:** vaše jméno a výchozí licence (CC BY 4.0). Použijí se u prvků exportovaných do knihovny a v informacích o obvodu.
 - **Knihovny:** složka osobních knihoven (výchozí `Dokumenty/LogicFlow/Knihovny`) a **sdílené složky** – složky na síti, na OneDrivu nebo kroužku, jejichž knihovny uvidíte v Knihovně součástek. U sdílené složky volba **jen pro čtení** znamená, že do ní program nic nezapíše. Nedostupná složka (odpojená síť) se v knihovně ukáže jako upozornění.
 - **Soubor s nastavením** je čitelný text `logicflow.toml`: ve Windows `%APPDATA%\LogicFlow` (s cestovním profilem se přenáší na další počítače), v macOS `~/Library/Application Support/LogicFlow`, v Linuxu a na Raspberry Pi `~/.config/logicflow`. Tlačítko **Otevřít složku s nastavením** ho ukáže ve správci souborů.

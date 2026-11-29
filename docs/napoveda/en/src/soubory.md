@@ -79,7 +79,7 @@ The **File → Circuit properties…** window (or a click on the information at 
 
 The **Edit → Settings…** window gathers the personal settings. The program keeps them in the settings file.
 
-- **General:** language, symbol style, theme and allowing edits while simulating (the same options as in the menus).
+- **General:** language, symbol style, theme and allowing edits while simulating (the same options as in the menus), and showing the splash screen at start.
 - **Author and licence:** your name and the default licence (CC BY 4.0). They are used for elements exported to a library and in circuit information.
 - **Libraries:** the personal libraries folder (default `Documents/LogicFlow/Knihovny`) and **shared folders** – folders on the network, on OneDrive or of a club whose libraries appear in the Component library. For a shared folder, **read-only** means the program never writes into it. An unavailable folder (network disconnected) is shown as a warning in the library.
 - **The settings file** is readable text `logicflow.toml`: on Windows in `%APPDATA%\LogicFlow` (with a roaming profile it follows you to other computers), on macOS in `~/Library/Application Support/LogicFlow`, on Linux and Raspberry Pi in `~/.config/logicflow`. The **Open settings folder** button shows it in the file manager.

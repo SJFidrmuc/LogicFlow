@@ -62,6 +62,9 @@ const CS: &[Section] = &[
             P(
                 "LogicFlow je simulátor logických obvodů pro výuku číslicové techniky. Obvod nakreslíte ze součástek a vodičů a hned vidíte, jak pracuje: vodiče mění barvu podle logické hodnoty a LED svítí.",
             ),
+            P(
+                "Při spuštění se na chvíli ukáže úvodní obrazovka s verzí programu – zmizí sama nejvýš za 1,5 s, kliknutím nebo klávesou hned; při otevření souboru se neukáže. Vypnout ji jde v Úpravy > Nastavení….",
+            ),
             H("První obvod za minutu"),
             Steps(&[
                 "Soubor > Nový (Ctrl+N) otevře prázdné schéma.",
@@ -479,6 +482,9 @@ const EN: &[Section] = &[
         blocks: &[
             P(
                 "LogicFlow is a logic circuit simulator for teaching digital electronics. Draw a circuit from components and wires and watch it work right away: wires change colour with their logic value and LEDs light up.",
+            ),
+            P(
+                "At start a splash screen with the program version appears briefly – it disappears by itself within 1.5 s, or at once with a click or a key; it is not shown when a file is opened. Turn it off in Edit > Settings….",
             ),
             H("Your first circuit in a minute"),
             Steps(&[

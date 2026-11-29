@@ -6,6 +6,10 @@ LogicFlow je simulátor logických obvodů pro výuku číslicové techniky. Obv
 
 Program se neinstaluje. Stáhněte balíček pro svůj systém ze stránky [Stáhnout](https://www.logicflow-sim.cz), rozbalte ho a spusťte `logicflow` (ve Windows `logicflow.exe`). Při prvním spuštění se jazyk a styl značek nastaví podle systému, obojí jde změnit v nabídce Zobrazit.
 
+Při spuštění se na chvíli ukáže **úvodní obrazovka** s verzí programu. Zmizí sama nejvýš za 1,5 sekundy, kliknutím nebo libovolnou klávesou hned. Když otevíráte soubor (dvojklikem nebo z příkazové řádky), neukáže se. Vypnout ji jde v **Úpravy → Nastavení…**.
+
+![Úvodní obrazovka](obrazky/uvodni-obrazovka.png)
+
 ## První obvod za minutu
 
 Nakreslíme hradlo AND se dvěma přepínači a LED. LED se rozsvítí jen tehdy, když jsou zapnuté oba přepínače.
