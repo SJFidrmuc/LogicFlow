@@ -28,7 +28,7 @@ pub fn ui(ui: &mut Ui, project: &Project, lang: Lang) {
     let rect = ui.available_rect_before_wrap();
     ui.allocate_rect(rect, Sense::hover());
     let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, 0.0, colors::PANEL);
+    painter.rect_filled(rect, 0.0, colors::panel());
 
     if project.signals.is_empty() {
         painter.text(
@@ -36,7 +36,7 @@ pub fn ui(ui: &mut Ui, project: &Project, lang: Lang) {
             Align2::CENTER_CENTER,
             tr(lang, T::TimingEmpty),
             FontId::proportional(13.0),
-            colors::TEXT_WEAK,
+            colors::text_weak(),
         );
         return;
     }
@@ -59,9 +59,9 @@ pub fn ui(ui: &mut Ui, project: &Project, lang: Lang) {
         let x = x_of(s as f64);
         let major = s % 5 == 0;
         let c = if major {
-            colors::GRID_MAJOR
+            colors::grid_major()
         } else {
-            colors::GRID_MINOR
+            colors::grid_minor()
         };
         painter.line_segment(
             [pos2(x, plot.top()), pos2(x, plot.bottom())],
@@ -73,7 +73,7 @@ pub fn ui(ui: &mut Ui, project: &Project, lang: Lang) {
                 Align2::CENTER_TOP,
                 format!("{s}"),
                 FontId::proportional(11.0),
-                colors::TEXT_WEAK,
+                colors::text_weak(),
             );
         }
     }
@@ -82,7 +82,7 @@ pub fn ui(ui: &mut Ui, project: &Project, lang: Lang) {
         Align2::LEFT_BOTTOM,
         tr(lang, T::TimeAxis),
         FontId::proportional(11.0),
-        colors::TEXT_WEAK,
+        colors::text_weak(),
     );
 
     for (row, signal) in project.signals.iter().enumerate() {
@@ -97,7 +97,7 @@ pub fn ui(ui: &mut Ui, project: &Project, lang: Lang) {
             Align2::LEFT_CENTER,
             &signal.label,
             FontId::monospace(13.0),
-            colors::TEXT,
+            colors::text(),
         );
 
         let mut prev_y: Option<f32> = None;
@@ -117,7 +117,7 @@ pub fn ui(ui: &mut Ui, project: &Project, lang: Lang) {
             {
                 painter.line_segment(
                     [pos2(x0, py), pos2(x0, y)],
-                    Stroke::new(1.5, colors::TEXT_WEAK),
+                    Stroke::new(1.5, colors::text_weak()),
                 );
             }
             if matches!(v, LogicValue::One | LogicValue::X) {
@@ -139,7 +139,7 @@ pub fn ui(ui: &mut Ui, project: &Project, lang: Lang) {
                 pos2(plot.left(), top + ROW_H),
                 pos2(plot.right(), top + ROW_H),
             ],
-            Stroke::new(1.0, colors::GAP),
+            Stroke::new(1.0, colors::gap()),
         );
     }
 
@@ -148,6 +148,6 @@ pub fn ui(ui: &mut Ui, project: &Project, lang: Lang) {
     let x = x_of(now);
     painter.line_segment(
         [pos2(x, plot.top()), pos2(x, plot.bottom())],
-        Stroke::new(1.0, colors::ACCENT),
+        Stroke::new(1.0, colors::accent()),
     );
 }
