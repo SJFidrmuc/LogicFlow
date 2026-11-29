@@ -58,6 +58,7 @@ Hotová zapojení najdete v oblasti **Knihovna součástek** pod nadpisem **Knih
 - **Vestavěná knihovna „Funkční bloky – vnitřní zapojení“** obsahuje zapojení všech funkčních bloků z hradel (viz další část).
 - Prvek vložíte stejně jako součástku: klikněte na něj a pak do schématu. Objeví se u ukazatele myši a kliknutím ho položíte.
 - Vložený prvek je **podobvod projektu** (kopie). Tabem ho otevřete, upravíte a uloží se s projektem. Prvky, které používá (např. úplné sčítačky ve 4bitové sčítačce), se vloží s ním.
+- Vložený podobvod si **pamatuje, odkud pochází** – název knihovny, druh zdroje (vestavěná, osobní, sdílená složka) a verzi prvku. Uvidíte to v **Hierarchii** pod názvem otevřeného podobvodu a v bublině po najetí myší na podobvod v Hierarchii nebo v Knihovně součástek. Záznam se uloží s projektem a přenese se i při kopírování do jiného projektu; projekt jde otevřít i bez knihovny.
 - Pod vybraným prvkem uvidíte jeho popis, vývody, autora a licenci.
 - **Osobní knihovny** jsou soubory `.lflib` ve složce `Dokumenty/LogicFlow/Knihovny`. Tlačítko **Otevřít složku** ji vytvoří a otevře, po zkopírování souborů klikněte na **Načíst znovu**. Jinou složku zvolíte v **Úpravy → Nastavení…** (tlačítko **Složky knihoven…**).
 - **Sdílené složky** (síť, OneDrive, kroužek) přidáte v **Úpravy → Nastavení… → Knihovny**; jejich knihovny se ukážou s označením **Sdílená složka**.

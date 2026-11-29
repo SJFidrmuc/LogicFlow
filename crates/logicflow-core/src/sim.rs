@@ -1044,6 +1044,7 @@ mod tests {
             id,
             name: "Poloviční sčítačka".into(),
             circuit: c,
+            origin: None,
         }
     }
 
@@ -1132,6 +1133,7 @@ mod tests {
             id: 2,
             name: "Obal".into(),
             circuit: outer_c,
+            origin: None,
         };
         let defs = vec![inner.clone(), outer.clone()];
         assert!(outer.uses(1, &defs));
@@ -1170,6 +1172,7 @@ mod tests {
             id: 7,
             name: "Čítač".into(),
             circuit: c,
+            origin: None,
         };
         let mut top = Circuit::default();
         let inst = top.add_component(def.kind(), Point::new(10, 0));
@@ -1592,6 +1595,7 @@ mod tests {
             id: 1,
             name: "Zkrat".into(),
             circuit: inner,
+            origin: None,
         };
         let mut c = Circuit::default();
         c.add_component(

@@ -1196,6 +1196,7 @@ mod tests {
             id: 7,
             name: "P".into(),
             circuit: g.inner.clone(),
+            origin: None,
         };
         assert_eq!(truth(&g.outer, &[def]), truth(c, &[]));
         g

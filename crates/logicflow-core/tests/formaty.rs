@@ -36,7 +36,7 @@ use logicflow_core::circuit::MAX_SUBCIRCUIT_PINS;
 use logicflow_core::library::CATEGORIES;
 use logicflow_core::{
     BlockKind, Circuit, CircuitInfo, ComponentKind, FlipFlopKind, GateKind, LedColor, Library,
-    LogicValue, PinSide, Point, ProjectFile, Rotation, Simulator, SubcircuitDef,
+    LogicValue, PinSide, Point, ProjectFile, Rotation, Simulator, SubcircuitDef, SubcircuitOrigin,
 };
 use serde_json::Value;
 
@@ -558,6 +558,13 @@ fn written_fields_documented() {
         id: 1,
         name: "P".into(),
         circuit: circuit.clone(),
+        origin: Some(SubcircuitOrigin {
+            library_uid: "u".into(),
+            library_name: "n".into(),
+            item_uid: "i".into(),
+            version: 1,
+            source: "builtin".into(),
+        }),
     }];
     let project: Value =
         serde_json::from_str(&ProjectFile::to_json_with_info(&info, &circuit, &defs)).unwrap();

@@ -77,6 +77,7 @@ fn grouping_keeps_truth_tables() {
                 id: new_id,
                 name: "P".into(),
                 circuit: g.inner.clone(),
+                origin: None,
             });
             if g.unconnected == 0 {
                 assert_eq!(truth(&g.outer, &all), before, "{}", d.name);

@@ -642,6 +642,7 @@ impl Project {
             id,
             name,
             circuit: Circuit::default(),
+            origin: None,
         });
         self.modified = true;
         self.enter_subcircuit(id);
@@ -993,6 +994,14 @@ impl Project {
             });
             if let Some(e) = same {
                 map.insert(d.id, e.id);
+                // Stejný vlastní podobvod převezme záznam původu z knihovny.
+                // [en] An identical own subcircuit takes over the origin record from the library.
+                if e.origin.is_none() && d.origin.is_some() {
+                    let id = e.id;
+                    if let Some(e) = self.subcircuits.iter_mut().find(|e| e.id == id) {
+                        e.origin.clone_from(&d.origin);
+                    }
+                }
                 continue;
             }
             let id = self
@@ -1008,6 +1017,7 @@ impl Project {
                 id,
                 name,
                 circuit: d.circuit.clone(),
+                origin: d.origin.clone(),
             });
         }
         for d in &mut added {
@@ -1053,6 +1063,7 @@ impl Project {
             id,
             name,
             circuit: main,
+            origin: None,
         });
         let defs = self.subcircuits.clone();
         for d in &mut self.subcircuits {
@@ -1099,6 +1110,7 @@ impl Project {
             id,
             name,
             circuit: g.inner,
+            origin: None,
         });
         self.circuit = g.outer;
         sync_instances(&mut self.circuit, &self.subcircuits);
@@ -1923,11 +1935,52 @@ mod tests {
         let (uid, text) = p.pending_paste.clone().unwrap();
         assert_eq!(uid, BlockKind::BcdTo7Seg.library_uid());
         assert!(p.paste_text(&text, Some(Point::new(30, 0))));
-        assert!(
-            p.subcircuits
-                .iter()
-                .any(|d| d.name == "Převodník BCD na 7 segmentů")
-        );
+        let def = p
+            .subcircuits
+            .iter()
+            .find(|d| d.name == "Převodník BCD na 7 segmentů")
+            .unwrap();
+        // Vložená kopie si pamatuje původ ve vestavěné knihovně funkčních bloků.
+        // [en] The inserted copy remembers its origin in the built-in block library.
+        let origin = def.origin.as_ref().unwrap();
+        assert_eq!(origin.item_uid, BlockKind::BcdTo7Seg.library_uid());
+        assert_eq!(origin.library_uid, logicflow_core::block::BLOCK_LIBRARY_UID);
+        assert_eq!(origin.source, "builtin");
+    }
+
+    #[test]
+    fn library_item_keeps_origin() {
+        let lib =
+            logicflow_core::Library::from_json(include_str!("../../../docs/knihovny/vzor.lflib"))
+                .unwrap();
+        let adder = "5f0c2a1e-8d3b-4e6a-9c71-2b4d8e0f6a13";
+        let mut p = small();
+        let text = lib.insertion_text(adder, "cs", "personal").unwrap();
+        assert!(p.paste_text(&text, Some(Point::new(0, 10))));
+        assert_eq!(p.subcircuits.len(), 2);
+        assert!(p.subcircuits.iter().all(|d| {
+            d.origin.as_ref().is_some_and(|o| {
+                o.library_uid == lib.info.uid && o.source == "personal" && o.version >= 1
+            })
+        }));
+        // Záznam přežije uložení a načtení i kopírování do jiného projektu.
+        // [en] The record survives saving and loading and copying into another project.
+        let q = Project::from_text(&p.to_text()).unwrap();
+        assert_eq!(q.subcircuits, p.subcircuits);
+        p.selection.comps = p.circuit.components.iter().map(|c| c.id).collect();
+        let clip = p.copy_selection().unwrap();
+        let mut r = small();
+        assert!(r.paste_text(&clip, None));
+        assert_eq!(r.subcircuits, p.subcircuits);
+        // Stejný vlastní podobvod (název i zapojení) převezme původ, nepřibude kopie.
+        // [en] An identical own subcircuit (name and circuit) takes over the origin, no copy is added.
+        let mut own = small();
+        let mut def = lib.item_with_dependencies(adder).unwrap();
+        def.retain(|d| d.origin.is_none() && d.name == "Úplná sčítačka 1 bit");
+        own.subcircuits = def;
+        assert!(own.paste_text(&text, None));
+        assert_eq!(own.subcircuits.len(), 2);
+        assert!(own.subcircuits.iter().all(|d| d.origin.is_some()));
     }
 
     #[test]

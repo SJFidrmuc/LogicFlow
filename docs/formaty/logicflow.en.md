@@ -247,10 +247,28 @@ Local coordinates for `R0` (rotation in chapter 7). Pins are counted from the to
 | `id` | integer | yes | 0.3.0 | definition number – instances refer to it; unique in the file |
 | `name` | string | yes | 0.3.0 | name on the symbol and in the Hierarchy |
 | `circuit` | object | yes | 0.3.0 | the subcircuit's circuit (chapter 6) |
+| `origin` | object | no | 0.4.0 | origin of a subcircuit inserted from an element library (11.1); missing for an own subcircuit |
 
 - The **interface** of a subcircuit is formed by components inside it: **inputs** = `switch` and `button`, **outputs** = `led`. Each group is sorted **naturally** by `label`: the label is split before its first digit into text and a number; the text is compared (by Unicode), then the number, finally the whole label – so `A2` < `A10` < `B`. The first one is the top pin of the symbol. At most 32 inputs and 32 outputs apply; further ones are not connected.
 - Pin labels **should** be unique and non-empty.
 - An instance refers only to definitions in the same file. A subcircuit **must not** contain itself (even indirectly). Nesting is simulated to a depth of **16**; deeper instances stay unconnected.
+
+### 11.1 Library origin `origin` (since 0.4.0)
+
+A subcircuit inserted from an element library ([lflib.en.md](lflib.en.md)) is always a **copy** – the project opens even without the library. The `origin` record tells where the copy comes from; the program shows it in the Hierarchy and in the Component library and will later use it to offer an update of the element.
+
+| Key | Type | Required | Since | Meaning |
+| --- | --- | --- | --- | --- |
+| `library_uid` | string (UUID) | yes | 0.4.0 | identity of the library (`uid` from the `.lflib` header) |
+| `library_name` | string | no | 0.4.0 | library name at insertion – for display even when the user does not have the library; empty is not written |
+| `item_uid` | string (UUID) | yes | 0.4.0 | identity of the item in the library (the item's `uid`) |
+| `version` | integer ≥ 0 | no (default 0) | 0.4.0 | item version at the moment of insertion |
+| `source` | string | no | 0.4.0 | kind of library source: `builtin`, `personal`, `shared` (shared folder); later `school`, `online`. A reader keeps an unknown value. The file path is not written. |
+
+- The record is written for the inserted element and for all elements it uses.
+- Copying into another project (clipboard) carries the record over.
+- When the project already has an identical own subcircuit (same name and circuit), insertion adds no copy and the own subcircuit takes over the origin record.
+- Editing the circuit does not remove the record – it says what the subcircuit was made from.
 
 ## 12. Rules for writers
 
@@ -273,6 +291,7 @@ Another writer **must** follow the required fields and ranges of chapters 4–11
 | `vcc`, `gnd`, `led_ak` | refuses | refuses | refuses | yes |
 | `color` on `led` | opens, the LED is red, drops the colour on saving | same | same | yes |
 | the `info` part | opens, drops it on saving | same | same | yes |
+| `origin` of a subcircuit | – | – | opens, drops it on saving | yes |
 | `format` higher than 1 | refuses | refuses | refuses | refuses |
 
 - The **lowest version** that opens a file = the highest “Since” of all `type`, `gate`, `ff`, block `kind` and `pins` values used in the file (`color` does not count – older versions skip it).

@@ -33,7 +33,7 @@ pub mod value;
 pub use block::BlockKind;
 pub use circuit::{
     Circuit, CircuitInfo, CompId, Component, ComponentKind, FlipFlopKind, LedColor, PinSide, Point,
-    ProjectFile, Rotation, SubcircuitDef, Wire, WireId,
+    ProjectFile, Rotation, SubcircuitDef, SubcircuitOrigin, Wire, WireId,
 };
 pub use gate::GateKind;
 pub use library::{Library, LibraryError, LibraryInfo, LibraryItem};
