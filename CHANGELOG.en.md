@@ -131,7 +131,7 @@ Approximate – the order and content may change. The detailed plan is kept by t
 - Settings file in the home folder.
 - Language packs, in-program help directly from Markdown.
 - Light theme (projector, printing), exporting a schematic image as PNG / SVG.
-- Update check, splash screen, Support development link.
+- Update check, splash screen.
 - **Component libraries:** built-in teaching library, internal circuits of function blocks (Tab on a block), personal libraries and shared folders, exporting a subcircuit to a library.
 
 ### 0.5 (2027)

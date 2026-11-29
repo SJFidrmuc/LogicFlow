@@ -131,7 +131,7 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 - Soubor s nastavením v domovské složce.
 - Jazykové balíčky, nápověda v programu přímo z Markdownu.
 - Světlý motiv (projektor, tisk), export obrázku schématu PNG / SVG.
-- Kontrola aktualizací, úvodní obrazovka, odkaz Podpořit vývoj.
+- Kontrola aktualizací, úvodní obrazovka.
 - **Knihovny prvků:** vestavěná výuková knihovna, vnitřní zapojení funkčních bloků (Tab na bloku), osobní knihovny a sdílené složky, export podobvodu do knihovny.
 
 ### 0.5 (2027)
