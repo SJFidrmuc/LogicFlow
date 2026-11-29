@@ -138,14 +138,14 @@ Approximate – the order and content may change. The detailed plan is kept by t
 - **Buses 1–64 bits wide:** splitter, tri-state buffer, number input, hex keypad, logic probe, function blocks with bus pins.
 - **School edition:** classroom settings with locking, Classroom administration, school libraries (teacher's and class exchange folder).
 - **Expanding the schematic:** right-click a subcircuit or block → Expand, or the whole schematic at once – one level or down to gates and flip-flops, in a read-only view with framed instances; saving the expanded circuit as a new project.
-- **Signed files from GitHub:** the new version information, package checksums and libraries are digitally signed (Ed25519, Minisign) and the program verifies the signature; verified libraries are marked "✓ LogicFlow". GitHub attestations of the packages, a warning about unofficial builds.
+- **Signed files from GitHub:** the new version information, package checksums and libraries are digitally signed (Ed25519, Minisign) and the program verifies the signature; verified libraries are marked "✓ LogicFlow". GitHub attestations of the packages, a warning about unofficial builds. The author manages the keys with a separate program, **LogicFlow Keys**, which looks the same as LogicFlow.
 
 ### 0.6 (2027)
 - ROM, RAM and EEPROM memories with a hex editor.
 - Toolbar with icons in two forms: compact, and large icons with tabs (touch, projector).
 - Subcircuit interface pads (subcircuit inputs and outputs with a name and order, also bus pads), LEDs inside a subcircuit as indicators on its symbol (a small dot next to the label) and net labels – connection by name without wires, also for VCC and GND.
 - **Matrix circuits:** 4×4 and 3×4 matrix keypad, 5×7 and 8×8 dot-matrix LED display with afterglow (scanning and display multiplexing).
-- **Teacher signatures (school edition):** a teacher creates a key in the program and sends a certificate request; students recognise signed libraries and exercise assignments by the mark "✓ teacher's name, school" and are warned about changes after signing.
+- **Teacher signatures (school edition):** a teacher creates a key in the program and sends a certificate request; students recognise signed libraries and exercise assignments by the mark "✓ teacher's name, school" and are warned about changes after signing. The author handles the requests in LogicFlow Keys.
 
 ### 0.7 (2027)
 - VHDL export.
