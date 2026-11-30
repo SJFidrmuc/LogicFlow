@@ -3,7 +3,7 @@
 Nápověda se píše v Markdownu a je **jediným zdrojem** pro nápovědu na webu i v programu:
 
 - **Web:** při vydání ji workflow *Vydání* sestaví nástrojem [mdBook](https://rust-lang.github.io/mdBook/), připojí k vydání jako ZIP s HTML a (je-li zapnuté) zveřejní na GitHub Pages.
-- **Program:** od verze 0.4 (etapa J2 plánu) se stejné soubory vloží do programu a zobrazí pod klávesou F1. Do té doby platí vestavěná nápověda v `crates/logicflow/src/help.rs` – při změně ji upravte také.
+- **Program:** od verze 0.4 se stejné soubory při sestavení vloží do programu (`crates/logicflow/build.rs`) a zobrazí pod klávesou F1 i v oblasti Nápověda (`crates/logicflow/src/help.rs`). Pořadí a názvy kapitol určuje `SUMMARY.md`, odkazy na kapitoly fungují i v programu. Anglická nápověda použije v programu české obrázky, dokud nemá vlastní.
 
 ## Struktura
 
@@ -26,6 +26,8 @@ Názvy souborů kapitol jsou ve všech jazycích stejné (české), liší se je
 - česká a anglická nápověda mají stejné kapitoly ve stejném pořadí,
 - každá kapitola existuje, začíná nadpisem `# …` a je uvedená v `SUMMARY.md`,
 - každý obrázek, na který text odkazuje, je v repozitáři.
+
+Test `help::tests` v programu navíc hlídá, že nápověda neobsahuje prvek, který program neumí zobrazit (např. HTML), že každý obrázek jde načíst a že odkazy na kapitoly vedou na existující kapitolu.
 
 ## Náhled
 

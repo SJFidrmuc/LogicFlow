@@ -990,7 +990,7 @@ pub fn color_image(picture: &Picture, dpi: u32) -> Result<egui::ColorImage, Stri
 /// Pixmapa jako obrázek egui.
 ///
 /// [en] A pixmap as an egui image.
-fn to_color_image(pixmap: &resvg::tiny_skia::Pixmap) -> Result<egui::ColorImage, String> {
+pub fn to_color_image(pixmap: &resvg::tiny_skia::Pixmap) -> Result<egui::ColorImage, String> {
     Ok(egui::ColorImage::from_rgba_premultiplied(
         [pixmap.width() as usize, pixmap.height() as usize],
         pixmap.data(),

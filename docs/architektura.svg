@@ -91,8 +91,9 @@
   <rect x="678" y="330" width="140" height="125" rx="8" class="ed"/>
   <text x="748" y="355" class="t" text-anchor="middle" font-weight="700">Nápověda</text>
   <text x="748" y="377" class="x m" text-anchor="middle">help.rs</text>
-  <text x="748" y="399" class="x" text-anchor="middle">(od 0.4 z Markdownu</text>
-  <text x="748" y="415" class="x" text-anchor="middle">docs/napoveda)</text>
+  <text x="748" y="399" class="x" text-anchor="middle">Markdown z</text>
+  <text x="748" y="415" class="x" text-anchor="middle">docs/napoveda</text>
+  <text x="748" y="431" class="x" text-anchor="middle">(vloží build.rs)</text>
 
   <!-- Project -->
   <rect x="60" y="510" width="770" height="230" rx="10" class="pr"/>

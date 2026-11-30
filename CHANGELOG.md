@@ -12,6 +12,7 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 ## [Nevydáno]
 
 ### Přidáno
+- **Nápověda v programu přímo z Markdownu:** okno F1 i oblast Nápověda zobrazují stejný text jako nápověda na webu (soubory `docs/napoveda` se vloží do programu při sestavení). Nově s obrázky, tabulkami a odkazy mezi kapitolami (odkaz na web se otevře v prohlížeči); položka Nápověda → Windows hlásí nebezpečnou aplikaci otevře rovnou odpověď v Častých otázkách. Ručně opisovaná nápověda v kódu zmizela, nápověda se píše jen jednou.
 - **Knihovna prvků jako dokument** (Soubor → Nová knihovna / Otevřít knihovnu…, v Knihovně součástek tlačítko Upravit knihovnu u osobní a zapisovatelné sdílené knihovny): prvky jsou listy v Hierarchii a upravují se stejně jako podobvody (Tab, simulace, pravdivostní tabulka); okna Vlastnosti prvku… (kategorie, popis, překlad, autor, licence, verze, identita) a Vlastnosti knihovny…; zkušební plocha pro vyzkoušení prvků (neukládá se). Ctrl+S uloží `.lflib` – změněný prvek dostane verzi o jedna vyšší, nezměněné si verzi nechají; uložená knihovna se hned ukáže v panelu.
 - **Export podobvodu do knihovny** (Hierarchie → Exportovat do knihovny…, také pravé tlačítko na podobvodu v Hierarchii a na značce ve schématu): do osobní knihovny, do sdílené složky, která není jen pro čtení, nebo do nové osobní knihovny. Název, kategorie (vestavěná nebo vlastní), popis, anglický překlad, autor a licence z Nastavení. Použité podobvody se zapíšou s ním (beze změny se nezdvojí). Podobvod, který z vybrané knihovny pochází, jde uložit jako **novou verzi prvku**, nebo jako nový prvek; v projektu pak dostane záznam původu z této knihovny. Knihovna se zapisuje bezpečně (dočasný soubor a přejmenování) a před zápisem se znovu načte ze souboru.
 - **Záznam původu prvku z knihovny:** vložený podobvod si pamatuje knihovnu, druh zdroje (vestavěná, osobní, sdílená složka) a verzi prvku; ukáže se v Hierarchii a v bublině nad podobvodem. Uloží se s projektem (pole `origin` u podobvodu) a přenese se i schránkou do jiného projektu; projekt jde otevřít i bez knihovny. Základ pro pozdější nabídku aktualizace prvku.
@@ -133,7 +134,7 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 - Autor, licence a popis přímo v souboru obvodu.
 - Barva LED a LED se dvěma vývody (anoda, katoda), import hotového obvodu jako podobvodu.
 - Soubor s nastavením v domovské složce.
-- Jazykové balíčky, nápověda v programu přímo z Markdownu.
+- Nápověda v programu přímo z Markdownu, jazykové balíčky.
 - Světlý motiv (projektor, tisk), export obrázku schématu PNG / SVG.
 - Kontrola aktualizací, úvodní obrazovka.
 - **Knihovny prvků:** vestavěná výuková knihovna, vnitřní zapojení funkčních bloků (Tab na bloku), osobní knihovny a sdílené složky, export podobvodu do knihovny.

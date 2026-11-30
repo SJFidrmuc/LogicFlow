@@ -8,7 +8,7 @@ use crate::commands::{self, Command, Scope};
 use crate::examples;
 use crate::export;
 use crate::filedialog::{self, FileDialog};
-use crate::help::{self, HelpWindow};
+use crate::help::HelpWindow;
 use crate::i18n::{Lang, T, tr};
 use crate::panels::TruthCache;
 use crate::panes::{self, AreaBehavior, Pane, Workspace};
@@ -645,7 +645,7 @@ impl LogicFlowApp {
             Command::ResetSim => self.project.reset_simulation(),
             Command::NextWorkspace => self.workspace = (self.workspace + 1) % n,
             Command::PrevWorkspace => self.workspace = (self.workspace + n - 1) % n,
-            Command::Help => self.help.show_section(0),
+            Command::Help => self.help.open = true,
             Command::Copy => {
                 if let Some(text) = self.project.copy_selection() {
                     commands::set_clipboard(ctx, text);
@@ -870,10 +870,11 @@ impl LogicFlowApp {
                     ui.menu_button(tr(lang, T::MenuHelp), |ui| {
                         self.menu_commands(ui, &[Some(Command::Help)]);
                         if ui.button(tr(lang, T::Shortcuts)).clicked() {
-                            self.help.show_section(help::SECTION_SHORTCUTS);
+                            self.help.show_chapter(lang, "klavesove-zkratky.md", None);
                         }
                         if ui.button(tr(lang, T::WindowsWarning)).clicked() {
-                            self.help.show_section(help::SECTION_WINDOWS);
+                            self.help
+                                .show_chapter(lang, "caste-otazky.md", Some("Windows"));
                         }
                         ui.separator();
                         if ui

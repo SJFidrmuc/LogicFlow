@@ -85,7 +85,7 @@ Změna je hotová, když jsou hotové **všechny** tyto části – ve stejném 
 - **dokumentace formátů** v `docs/formaty`, pokud změna přidá nebo změní součástku, pole nebo hodnotu v souboru `.logicflow` či `.lflib` (viz Formáty souborů),
 - **online knihovna obvodů** – nový příklad (`crates/logicflow/src/examples.rs`) nebo nový prvek vestavěné knihovny (`docs/knihovny/*.lflib`) má mít obvod i v [LogicFlow-obvody](https://github.com/SJFidrmuc/LogicFlow-obvody): nejdřív zkontrolujte, jestli tam stejné zapojení už není (pak k němu jen doplňte původ), jinak ho přidejte pull requestem tam, s původem v `info.toml` (`prvky = ["<uid>"]` nebo `priklad = "<název>"`). Kontrola `python3 scripts/obvody.py kontrola` běží v CI a chybějící obvody hlásí jako upozornění.
 
-Do verze 0.4 je nápověda ještě i přímo v kódu (`crates/logicflow/src/help.rs`). Od verze 0.4 (etapa J2) bude program zobrazovat přímo soubory z `docs/napoveda` a tento dvojí zápis odpadne.
+Program zobrazuje přímo soubory z `docs/napoveda` – `crates/logicflow/build.rs` je při sestavení vloží do programu a `crates/logicflow/src/help.rs` je vykreslí. Nápověda se proto píše jen jednou, v Markdownu; používejte jen prvky z tabulky v [docs/napoveda/README.md](docs/napoveda/README.md) (nepodporovaný prvek ohlásí test `help::tests`).
 
 Anglická nápověda může být při vývoji o krok pozadu, ale **kapitoly musí existovat** v obou jazycích – hlídá to test `crates/logicflow/tests/napoveda.rs`.
 
