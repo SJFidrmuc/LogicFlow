@@ -76,6 +76,18 @@ Vlastní podobvod uložíte do knihovny, aby šel vložit i do dalších projekt
 - Pokud podobvod z vybrané knihovny pochází (třeba jste ho z ní vložili a upravili), okno nabídne **Uložit jako**: **novou verzi prvku** (stejný prvek, verze o jedna vyšší – upravené použité podobvody také dostanou novou verzi), nebo **nový prvek** (původní zůstane beze změny).
 - Po exportu má podobvod v projektu záznam původu z této knihovny; projekt pak uložte.
 
+### Úprava knihovny jako dokumentu
+
+Knihovnu prvků můžete otevřít a upravovat jako samostatný dokument.
+
+![Knihovna otevřená jako dokument](obrazky/knihovna-dokument.png)
+
+- **Soubor → Nová knihovna** založí knihovnu s jedním prázdným prvkem. **Soubor → Otevřít knihovnu…** otevře soubor `.lflib` (okno začíná ve složce osobních knihoven). U osobní knihovny a u sdílené složky, která není jen pro čtení, je v Knihovně součástek tlačítko **Upravit knihovnu**.
+- V Hierarchii jsou místo listů projektu **Prvky knihovny**. Prvky upravujete stejně jako podobvody: kreslení, Tab, simulace, pravdivostní tabulka. **+ Nový prvek** přidá prázdný prvek, název změníte v poli **Název**.
+- **Vlastnosti prvku…** (pod otevřeným prvkem nebo pravým tlačítkem v Hierarchii): kategorie, popis, anglický název a popis, autor a licence; vidíte i verzi a identitu prvku. **Vlastnosti knihovny…** (Soubor nebo klik na název knihovny nahoře v Hierarchii): název, popis, překlad, autor a licence knihovny.
+- **Zkušební plocha** slouží k vyzkoušení prvků – vložte na ni prvek a simulujte. Do knihovny se neukládá.
+- **Ctrl+S** uloží soubor `.lflib`. Každý změněný prvek dostane verzi o jedna vyšší, nezměněné prvky si verzi nechají. Uložená knihovna se hned ukáže v Knihovně součástek.
+
 > **Připravuje se:** školní knihovny (edice Škola).
 
 > **Hotový příklad:** Soubor → Příklady → Úplná sčítačka ze dvou podobvodů.
