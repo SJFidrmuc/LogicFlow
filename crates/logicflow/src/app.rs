@@ -49,6 +49,18 @@ enum Pending {
     ///
     /// [en] Quit the application.
     Quit,
+    /// Nová knihovna prvků.
+    ///
+    /// [en] A new element library.
+    NewLibrary,
+    /// Otevřít knihovnu prvků (okno pro soubory).
+    ///
+    /// [en] Open an element library (the file dialog).
+    OpenLibrary,
+    /// Otevřít knihovnu prvků z panelu knihoven (soubor v `library_to_open`).
+    ///
+    /// [en] Open an element library from the library panel (the file in `library_to_open`).
+    OpenLibraryFile,
 }
 
 /// Nastavení ze starších verzí (do 0.3) uložené v úložišti eframe. Při prvním
@@ -202,6 +214,14 @@ pub struct LogicFlowApp {
     ///
     /// [en] The Export to library window (a subcircuit into an element library).
     library_export: Option<crate::library_export::ExportWindow>,
+    /// Okno Vlastnosti knihovny / Vlastnosti prvku (knihovna jako dokument).
+    ///
+    /// [en] The Library properties / Element properties window (library as a document).
+    library_props: Option<crate::library_doc::PropsWindow>,
+    /// Soubor knihovny, který se má otevřít z panelu knihoven.
+    ///
+    /// [en] The library file to open from the library panel.
+    library_to_open: Option<std::path::PathBuf>,
     /// Naposledy použité volby exportu obrázku.
     ///
     /// [en] Last used image export options.
@@ -350,6 +370,8 @@ impl LogicFlowApp {
             properties: None,
             export_window: None,
             library_export: None,
+            library_props: None,
+            library_to_open: None,
             export_opts: export::Options::default(),
             splash: crate::splash::Splash::new(settings.splash && open.is_none()),
             // Nejvýš jednou denně, na pozadí – start programu nezdrží.
@@ -414,6 +436,27 @@ impl LogicFlowApp {
                 ));
             }
             Pending::Example(i) => self.replace_project(example_project(i)),
+            Pending::NewLibrary => {
+                let p = Project::new_library(
+                    tr(self.lang, T::LibDocNewName),
+                    tr(self.lang, T::LibDocNewItem),
+                    &self.settings.author,
+                    &self.settings.license,
+                );
+                self.replace_project(p);
+            }
+            Pending::OpenLibrary => {
+                self.file_dialog = Some(FileDialog::new(
+                    filedialog::Mode::OpenLibrary,
+                    self.library_dir(),
+                    "",
+                ));
+            }
+            Pending::OpenLibraryFile => {
+                if let Some(path) = self.library_to_open.take() {
+                    self.open_library(&path);
+                }
+            }
             Pending::Quit => {
                 self.allow_close = true;
                 // Zavření se dokončí v příštím snímku (viz `ui`).
@@ -485,6 +528,19 @@ impl LogicFlowApp {
                     self.error = Some(e);
                 }
             }
+            _ if self.project.is_library() => {
+                let name = format!(
+                    "{}.lflib",
+                    self.project.display_name().trim_end_matches(".lflib")
+                );
+                let dir = self
+                    .project
+                    .path
+                    .as_ref()
+                    .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
+                    .or_else(|| self.library_dir());
+                self.file_dialog = Some(FileDialog::new(filedialog::Mode::SaveLibrary, dir, &name));
+            }
             _ => {
                 let name = format!(
                     "{}.logicflow",
@@ -496,6 +552,34 @@ impl LogicFlowApp {
                     &name,
                 ));
             }
+        }
+        // Uložená knihovna se hned ukáže v panelu knihoven.
+        // [en] A saved library shows up in the library panel right away.
+        if self.project.is_library() && !self.project.modified {
+            self.libraries.reload();
+        }
+    }
+
+    /// Složka pro otevírání a ukládání knihoven: osobní složka knihoven (vytvoří se),
+    /// jinak naposledy použitá.
+    ///
+    /// [en] Folder for opening and saving libraries: the personal library folder
+    /// (created), otherwise the last one used.
+    fn library_dir(&self) -> Option<std::path::PathBuf> {
+        self.libraries
+            .folder
+            .clone()
+            .filter(|d| std::fs::create_dir_all(d).is_ok())
+            .or_else(|| self.last_dir.clone())
+    }
+
+    /// Otevře soubor knihovny jako dokument; chyba se ukáže v okně.
+    ///
+    /// [en] Opens a library file as a document; an error is shown in a window.
+    fn open_library(&mut self, path: &std::path::Path) {
+        match Project::load_library(path, self.lang) {
+            Ok(p) => self.replace_project(p),
+            Err(e) => self.error = Some(format!("{}\n{e}", path.display())),
         }
     }
 
@@ -652,6 +736,12 @@ impl LogicFlowApp {
                     ui.add_space(8.0);
                     ui.menu_button(tr(lang, T::MenuFile), |ui| {
                         self.menu_commands(ui, &[Some(Command::New), Some(Command::Open)]);
+                        if ui.button(tr(lang, T::LibDocMenuNew)).clicked() {
+                            self.request(Pending::NewLibrary);
+                        }
+                        if ui.button(tr(lang, T::LibDocMenuOpen)).clicked() {
+                            self.request(Pending::OpenLibrary);
+                        }
                         ui.menu_button(tr(lang, T::Examples), |ui| {
                             for (i, ex) in examples::ALL.iter().enumerate() {
                                 if ui.button(ex.name).clicked() {
@@ -671,7 +761,14 @@ impl LogicFlowApp {
                                 None,
                             ],
                         );
-                        if ui.button(tr(lang, T::PropsMenu)).clicked() {
+                        if self.project.is_library() {
+                            if ui.button(tr(lang, T::LibDocLibraryPropsMenu)).clicked() {
+                                crate::library_doc::request(
+                                    ui.ctx(),
+                                    crate::library_doc::Request::LibraryProps,
+                                );
+                            }
+                        } else if ui.button(tr(lang, T::PropsMenu)).clicked() {
                             self.properties = Some(self.project.info.clone());
                         }
                         self.menu_commands(ui, &[None, Some(Command::Quit)]);
@@ -1471,14 +1568,20 @@ impl LogicFlowApp {
                         },
                         filedialog::Mode::Import => self.import_subcircuit(&path),
                         filedialog::Mode::Export(_) => self.export_image(ctx, &path),
-                        filedialog::Mode::Save => match self.project.save(&path) {
-                            Ok(()) => {
-                                if let Some(next) = self.after_save.take() {
-                                    self.perform(next);
+                        filedialog::Mode::OpenLibrary => self.open_library(&path),
+                        filedialog::Mode::Save | filedialog::Mode::SaveLibrary => {
+                            match self.project.save(&path) {
+                                Ok(()) => {
+                                    if self.project.is_library() {
+                                        self.libraries.reload();
+                                    }
+                                    if let Some(next) = self.after_save.take() {
+                                        self.perform(next);
+                                    }
                                 }
+                                Err(e) => self.error = Some(format!("{}\n{e}", path.display())),
                             }
-                            Err(e) => self.error = Some(format!("{}\n{e}", path.display())),
-                        },
+                        }
                     }
                 }
             }
@@ -1510,6 +1613,40 @@ impl LogicFlowApp {
                         self.last_dir.clone(),
                         &name,
                     ));
+                }
+            }
+        }
+
+        match crate::library_doc::take_request(ctx) {
+            Some(crate::library_doc::Request::LibraryProps) => {
+                if let Some(doc) = &self.project.library {
+                    self.library_props = Some(crate::library_doc::PropsWindow::new(
+                        crate::library_doc::Edited::Library(doc.info.clone()),
+                        lang,
+                    ));
+                }
+            }
+            Some(crate::library_doc::Request::ItemProps(id)) => {
+                if let Some(item) = self.project.library_item(id) {
+                    self.library_props = Some(crate::library_doc::PropsWindow::new(
+                        crate::library_doc::Edited::Item(item),
+                        lang,
+                    ));
+                }
+            }
+            Some(crate::library_doc::Request::Open(path)) => {
+                self.library_to_open = Some(path);
+                self.request(Pending::OpenLibraryFile);
+            }
+            None => {}
+        }
+        if let Some(window) = &mut self.library_props {
+            match window.show(ctx, lang) {
+                crate::library_doc::Outcome::Open => {}
+                crate::library_doc::Outcome::Cancel => self.library_props = None,
+                crate::library_doc::Outcome::Ok(edited) => {
+                    self.library_props = None;
+                    self.project.apply_library_props(*edited);
                 }
             }
         }
@@ -1610,7 +1747,14 @@ impl LogicFlowApp {
 
         self.settings_window(ctx);
         if std::mem::take(&mut self.project.properties_request) {
-            self.properties = Some(self.project.info.clone());
+            if let Some(doc) = &self.project.library {
+                self.library_props = Some(crate::library_doc::PropsWindow::new(
+                    crate::library_doc::Edited::Library(doc.info.clone()),
+                    lang,
+                ));
+            } else {
+                self.properties = Some(self.project.info.clone());
+            }
         }
         self.properties_window(ctx);
 
@@ -1863,6 +2007,7 @@ impl eframe::App for LogicFlowApp {
             && self.error.is_none()
             && self.export_window.is_none()
             && self.library_export.is_none()
+            && self.library_props.is_none()
             && !self.splash.is_open();
         if no_dialog {
             self.handle_shortcuts(&ctx);

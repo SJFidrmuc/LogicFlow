@@ -73,7 +73,7 @@
   <text x="292" y="403" class="x m" text-anchor="middle">panels.rs</text>
   <text x="292" y="418" class="x m" text-anchor="middle">catalog.rs</text>
   <text x="292" y="433" class="x m" text-anchor="middle">libraries.rs (.lflib)</text>
-  <text x="292" y="448" class="x m" text-anchor="middle">library_export.rs</text>
+  <text x="292" y="448" class="x m" text-anchor="middle">library_export/doc.rs</text>
 
   <rect x="374" y="330" width="140" height="125" rx="8" class="ed"/>
   <text x="444" y="355" class="t" text-anchor="middle" font-weight="700">Časový diagram</text>

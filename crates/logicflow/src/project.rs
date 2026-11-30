@@ -347,6 +347,13 @@ pub struct Project {
     /// [en] Internal circuit of a function block being viewed (read-only); the
     /// project is put aside here meanwhile.
     block_view: Option<Box<BlockView>>,
+    /// Otevřená knihovna prvků (dokument `.lflib`): podobvody jsou její prvky,
+    /// hlavní obvod je jen zkušební plocha a neukládá se. `None` = běžný projekt.
+    ///
+    /// [en] An open element library (a `.lflib` document): the subcircuits are its
+    /// items, the main circuit is only a test area and is not saved. `None` = an
+    /// ordinary project.
+    pub library: Option<crate::library_doc::LibraryDoc>,
 }
 
 impl Project {
@@ -391,6 +398,7 @@ impl Project {
             pending_paste: None,
             focus_request: None,
             block_view: None,
+            library: None,
         };
         p.record_signals();
         p
@@ -426,6 +434,132 @@ impl Project {
         Ok(p)
     }
 
+    /// Knihovna prvků jako dokument: prvky jsou podobvody, otevře se první z nich.
+    ///
+    /// [en] An element library as a document: the items are subcircuits, the first
+    /// of them is opened.
+    pub fn from_library(library: &logicflow_core::Library) -> Self {
+        let mut defs = library.defs();
+        let all = defs.clone();
+        for d in &mut defs {
+            sync_instances(&mut d.circuit, &all);
+        }
+        let mut p = Self::with_subcircuits(Circuit::default(), defs);
+        p.library = Some(crate::library_doc::LibraryDoc::from_library(library));
+        if let Some(first) = library.items.first() {
+            p.open_sheet(Some(first.id));
+        }
+        p.modified = false;
+        p
+    }
+
+    /// Načte knihovnu prvků ze souboru `.lflib` jako dokument.
+    ///
+    /// [en] Loads an element library from a `.lflib` file as a document.
+    pub fn load_library(path: &Path, lang: crate::i18n::Lang) -> Result<Self, String> {
+        let library = crate::libraries::read_library(path).map_err(|e| e.text(lang))?;
+        let mut p = Self::from_library(&library);
+        p.path = Some(path.to_path_buf());
+        Ok(p)
+    }
+
+    /// Nová knihovna `name` s jedním prázdným prvkem `item_name`; autor a licence
+    /// z nastavení (prázdná licence = CC BY 4.0).
+    ///
+    /// [en] A new library `name` with one empty item `item_name`; author and licence
+    /// from the settings (an empty licence = CC BY 4.0).
+    pub fn new_library(name: &str, item_name: &str, author: &str, license: &str) -> Self {
+        let today = today();
+        let mut info = logicflow_core::LibraryInfo::new(
+            crate::library_export::new_uid(),
+            name,
+            author.trim(),
+            &today,
+        );
+        if !license.trim().is_empty() {
+            info.license = license.trim().to_owned();
+        }
+        let mut library = logicflow_core::Library::new(info);
+        let mut doc = crate::library_doc::LibraryDoc::from_library(&library);
+        let item = doc
+            .item_mut(1, &today, &mut crate::library_export::new_uid)
+            .clone();
+        library.items.push(logicflow_core::LibraryItem {
+            name: item_name.to_owned(),
+            ..item
+        });
+        let mut p = Self::from_library(&library);
+        // Prvek ještě nebyl uložen – při prvním uložení vznikne jako nový.
+        // [en] The item has not been saved yet – on the first save it is created as new.
+        if let Some(doc) = &mut p.library {
+            doc.mark_saved(&logicflow_core::Library::new(doc.info.clone()));
+            doc.items = library.items.clone();
+        }
+        p.title = Some(name.to_owned());
+        p.modified = true;
+        p
+    }
+
+    /// Je otevřený dokument knihovna prvků?
+    ///
+    /// [en] Is the open document an element library?
+    pub fn is_library(&self) -> bool {
+        self.library.is_some()
+    }
+
+    /// Zapíše úpravu z okna vlastností knihovny nebo prvku.
+    ///
+    /// [en] Writes a change from the library or item properties window.
+    pub fn apply_library_props(&mut self, edited: crate::library_doc::Edited) {
+        let Some(doc) = &mut self.library else {
+            return;
+        };
+        match edited {
+            crate::library_doc::Edited::Library(info) => {
+                if doc.info != info {
+                    doc.info = info;
+                    self.modified = true;
+                }
+            }
+            crate::library_doc::Edited::Item(item) => {
+                if let Some(old) = doc.items.iter_mut().find(|i| i.id == item.id)
+                    && *old != item
+                {
+                    *old = item;
+                    self.modified = true;
+                }
+            }
+        }
+    }
+
+    /// Popis prvku pro podobvod `id` (vytvoří ho, když chybí). `None` mimo knihovnu.
+    ///
+    /// [en] Item description for subcircuit `id` (created when missing). `None` outside a library.
+    pub fn library_item(&mut self, id: u32) -> Option<logicflow_core::LibraryItem> {
+        let name = self.subcircuit(id)?.name.clone();
+        let doc = self.library.as_mut()?;
+        let mut item = doc
+            .item_mut(id, &today(), &mut crate::library_export::new_uid)
+            .clone();
+        item.name = name;
+        Some(item)
+    }
+
+    /// Uloží knihovnu do souboru `.lflib` (bezpečně, přes dočasný soubor).
+    ///
+    /// [en] Saves the library to a `.lflib` file (safely, through a temporary file).
+    fn save_library(&mut self, path: &Path) -> Result<(), String> {
+        let (_, defs) = self.snapshot();
+        let doc = self.library.as_mut().expect("ukládá se jen knihovna");
+        let library = doc.build(&defs, &today(), &mut crate::library_export::new_uid);
+        crate::libraries::write_library(path, &library)?;
+        doc.mark_saved(&library);
+        self.path = Some(path.to_path_buf());
+        self.title = None;
+        self.modified = false;
+        Ok(())
+    }
+
     /// Nový prázdný projekt: autor a licence z nastavení, dnešní datum vytvoření.
     ///
     /// [en] New empty project: author and licence from the settings, today's creation date.
@@ -442,6 +576,9 @@ impl Project {
     ///
     /// [en] Saves the project (main circuit and all subcircuits) to a file.
     pub fn save(&mut self, path: &Path) -> Result<(), String> {
+        if self.is_library() {
+            return self.save_library(path);
+        }
         self.info.stamp(&today());
         std::fs::write(path, self.to_text()).map_err(|e| e.to_string())?;
         self.path = Some(path.to_path_buf());
@@ -1962,6 +2099,58 @@ mod tests {
         assert_eq!(origin.item_uid, BlockKind::BcdTo7Seg.library_uid());
         assert_eq!(origin.library_uid, logicflow_core::block::BLOCK_LIBRARY_UID);
         assert_eq!(origin.source, "builtin");
+    }
+
+    #[test]
+    fn library_as_document() {
+        let dir = std::env::temp_dir().join(format!("logicflow-lib-doc-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("Moje.lflib");
+        // Nová knihovna: jeden prázdný prvek, otevřený k úpravám.
+        // [en] A new library: one empty item, open for editing.
+        let mut p = Project::new_library("Moje", "Prvek", "Autor", "");
+        assert!(p.is_library() && p.modified);
+        assert_eq!(p.subcircuits.len(), 1);
+        assert_eq!(p.sheet, Some(p.subcircuits[0].id));
+        p.add_component_at(
+            ComponentKind::Switch { on: false },
+            Point::new(0, 0),
+            Rotation::R0,
+        );
+        p.add_component_at(ComponentKind::LED, Point::new(6, 0), Rotation::R0);
+        // Zkušební plocha se neukládá.
+        // [en] The test area is not saved.
+        p.open_sheet(None);
+        p.add_component_at(ComponentKind::LED, Point::new(0, 0), Rotation::R0);
+        p.save(&path).unwrap();
+        assert!(!p.modified);
+        let lib = crate::libraries::read_library(&path).unwrap();
+        assert_eq!(lib.info.name, "Moje");
+        assert_eq!(lib.info.license, logicflow_core::library::DEFAULT_LICENSE);
+        assert_eq!(lib.items.len(), 1);
+        let item = &lib.items[0];
+        assert_eq!((item.name.as_str(), item.version), ("Prvek", 1));
+        assert_eq!(item.circuit.components.len(), 2);
+        // Znovu otevřená knihovna; úprava prvku a vlastností zvýší verze.
+        // [en] The library opened again; editing an item and properties raises the versions.
+        let mut q = Project::load_library(&path, crate::i18n::Lang::Cs).unwrap();
+        assert!(!q.modified);
+        assert_eq!(q.sheet, Some(item.id));
+        q.add_component_at(ComponentKind::LED, Point::new(6, 4), Rotation::R0);
+        let mut meta = q.library_item(item.id).unwrap();
+        meta.description = "Popis".into();
+        q.apply_library_props(crate::library_doc::Edited::Item(meta));
+        let id = q.new_subcircuit("Druhý");
+        q.save(&path).unwrap();
+        let lib2 = crate::libraries::read_library(&path).unwrap();
+        assert_eq!(lib2.info.version, lib.info.version + 1);
+        assert_eq!(lib2.items.len(), 2);
+        let first = lib2.item(&item.uid).unwrap();
+        assert_eq!((first.version, first.description.as_str()), (2, "Popis"));
+        assert_eq!(first.circuit.components.len(), 3);
+        let second = lib2.items.iter().find(|i| i.id == id).unwrap();
+        assert_eq!((second.name.as_str(), second.version), ("Druhý 1", 1));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

@@ -1268,6 +1268,7 @@ impl SchematicView {
                     ui.close();
                 }
                 if project.viewed_block().is_none()
+                    && !project.is_library()
                     && ui.button(tr(lang, T::LibExportCmd)).clicked()
                 {
                     crate::library_export::request(ui.ctx(), sub);

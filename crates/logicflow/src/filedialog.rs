@@ -39,6 +39,14 @@ pub enum Mode {
     ///
     /// [en] Image export with the given extension ("png", "svg").
     Export(&'static str),
+    /// Otevření knihovny prvků (`.lflib`) jako dokumentu.
+    ///
+    /// [en] Opening an element library (`.lflib`) as a document.
+    OpenLibrary,
+    /// Uložení knihovny prvků (`.lflib`).
+    ///
+    /// [en] Saving an element library (`.lflib`).
+    SaveLibrary,
 }
 
 impl Mode {
@@ -48,6 +56,7 @@ impl Mode {
     fn extension(self) -> &'static str {
         match self {
             Mode::Export(ext) => ext,
+            Mode::OpenLibrary | Mode::SaveLibrary => logicflow_core::Library::EXTENSION,
             _ => ProjectFile::EXTENSION,
         }
     }
@@ -56,7 +65,7 @@ impl Mode {
     ///
     /// [en] Is a file being saved (add the extension, warn about overwriting)?
     fn saves(self) -> bool {
-        matches!(self, Mode::Save | Mode::Export(_))
+        matches!(self, Mode::Save | Mode::Export(_) | Mode::SaveLibrary)
     }
 }
 
@@ -226,6 +235,8 @@ impl FileDialog {
                 Mode::Save => T::SaveFile,
                 Mode::Folder => T::ChooseFolder,
                 Mode::Export(_) => T::ExportImageFile,
+                Mode::OpenLibrary => T::LibDocOpenFile,
+                Mode::SaveLibrary => T::LibDocSaveFile,
             },
         );
         let modal = egui::Modal::new(egui::Id::unique("logicflow-file-dialog")).show(ctx, |ui| {
@@ -383,9 +394,9 @@ impl FileDialog {
                 let ok_text = tr(
                     lang,
                     match self.mode {
-                        Mode::Open => T::Open,
+                        Mode::Open | Mode::OpenLibrary => T::Open,
                         Mode::Import => T::Import,
-                        Mode::Save => T::Save,
+                        Mode::Save | Mode::SaveLibrary => T::Save,
                         Mode::Folder => T::ChooseThisFolder,
                         Mode::Export(_) => T::Export,
                     },

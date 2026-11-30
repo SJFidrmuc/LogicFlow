@@ -70,6 +70,16 @@ Save your own subcircuit into a library so that you can insert it into other pro
 - If the subcircuit comes from the chosen library (for example you inserted it from there and edited it), the window offers **Save as**: a **new version of the element** (the same element, version one higher – edited used subcircuits get a new version too), or a **new element** (the original stays unchanged).
 - After the export the subcircuit in the project has an origin record from this library; then save the project.
 
+### Editing a library as a document
+
+You can open and edit an element library as a separate document.
+
+- **File → New library** creates a library with one empty element. **File → Open library…** opens a `.lflib` file (the dialog starts in the personal libraries folder). A personal library and a shared folder that is not read-only have an **Edit library** button in the Component library.
+- Instead of the project sheets the Hierarchy shows **Library elements**. You edit elements like subcircuits: drawing, Tab, simulation, truth table. **+ New element** adds an empty element; change its name in the **Name** field.
+- **Element properties…** (below the open element or right-click in the Hierarchy): category, description, Czech name and description, author and licence; you also see the element's version and identity. **Library properties…** (File, or a click on the library name at the top of the Hierarchy): the library name, description, translation, author and licence.
+- The **test area** is for trying out the elements – insert an element there and simulate. It is not saved into the library.
+- **Ctrl+S** saves the `.lflib` file. Every changed element gets a version one higher; unchanged elements keep their version. The saved library shows up in the Component library right away.
+
 > **Coming soon:** school libraries (School edition).
 
 > **Ready-made example:** File → Examples → Full adder from two subcircuits.

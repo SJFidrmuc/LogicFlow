@@ -225,7 +225,12 @@ impl Behavior<Pane> for AreaBehavior<'_> {
                         // [en] Where we are now: Main circuit / subcircuit.
                         if let Some(name) = self.project.sheet_name() {
                             ui.separator();
-                            if ui.link(tr(lang, T::MainCircuit)).clicked() {
+                            let root = if self.project.is_library() {
+                                T::LibDocTestShort
+                            } else {
+                                T::MainCircuit
+                            };
+                            if ui.link(tr(lang, root)).clicked() {
                                 self.project.open_sheet(None);
                             }
                             ui.label(RichText::new(format!("/  {name}")).color(colors::accent()));

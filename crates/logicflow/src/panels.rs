@@ -697,7 +697,9 @@ fn block_view_notice(ui: &mut Ui, project: &mut Project, lang: Lang, block: Bloc
 ///
 /// [en] Project sheets: main circuit and subcircuits; switching, renaming and deleting.
 fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
-    egui::CollapsingHeader::new(tr(lang, T::Sheets))
+    let library = project.is_library();
+    let header = if library { T::LibDocItems } else { T::Sheets };
+    egui::CollapsingHeader::new(tr(lang, header))
         .id_salt("sheets")
         .default_open(true)
         .show(ui, |ui| {
@@ -711,7 +713,14 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
             if ui
                 .add(egui::Button::selectable(
                     project.sheet.is_none(),
-                    tr(lang, T::MainCircuit),
+                    tr(
+                        lang,
+                        if library {
+                            T::LibDocTestArea
+                        } else {
+                            T::MainCircuit
+                        },
+                    ),
                 ))
                 .clicked()
             {
@@ -757,7 +766,15 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
                         project.delete_subcircuit(id);
                         ui.close();
                     }
-                    if ui
+                    if library {
+                        if ui.button(tr(lang, T::LibDocItemPropsMenu)).clicked() {
+                            crate::library_doc::request(
+                                ui.ctx(),
+                                crate::library_doc::Request::ItemProps(id),
+                            );
+                            ui.close();
+                        }
+                    } else if ui
                         .add_enabled(
                             project.viewed_block().is_none(),
                             egui::Button::new(tr(lang, T::LibExportCmd)),
@@ -772,11 +789,35 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
             if ui
                 .add_enabled(
                     project.can_edit(),
-                    egui::Button::new(format!("+ {}", tr(lang, T::NewSubcircuit))),
+                    egui::Button::new(format!(
+                        "+ {}",
+                        tr(
+                            lang,
+                            if library {
+                                T::LibDocNewItem
+                            } else {
+                                T::NewSubcircuit
+                            }
+                        )
+                    )),
                 )
                 .clicked()
             {
-                project.new_subcircuit(tr(lang, T::Subcircuit));
+                project.new_subcircuit(tr(
+                    lang,
+                    if library {
+                        T::LibDocNewItem
+                    } else {
+                        T::Subcircuit
+                    },
+                ));
+            }
+            if library && project.sheet.is_none() {
+                ui.label(
+                    RichText::new(tr(lang, T::LibDocTestHint))
+                        .small()
+                        .color(colors::text_weak()),
+                );
             }
             if let Some(target) = open {
                 project.open_sheet(target);
@@ -831,7 +872,14 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
                     } else if r.clicked() {
                         project.delete_subcircuit(id);
                     }
-                    if project.viewed_block().is_none()
+                    if library {
+                        if ui.button(tr(lang, T::LibDocItemPropsMenu)).clicked() {
+                            crate::library_doc::request(
+                                ui.ctx(),
+                                crate::library_doc::Request::ItemProps(id),
+                            );
+                        }
+                    } else if project.viewed_block().is_none()
                         && ui.button(tr(lang, T::LibExportCmd)).clicked()
                     {
                         crate::library_export::request(ui.ctx(), id);
@@ -849,6 +897,35 @@ fn sheets(ui: &mut Ui, project: &mut Project, lang: Lang) {
 /// description in the tooltip. A click (also with the right button) opens the
 /// Circuit properties window.
 fn circuit_info(ui: &mut Ui, project: &mut Project, lang: Lang) {
+    if let Some(doc) = &project.library {
+        let i = &doc.info;
+        let byline = [
+            i.author.clone(),
+            i.license.clone(),
+            format!("{} {}", tr(lang, T::LibVersion), i.version),
+        ]
+        .into_iter()
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join("  ·  ");
+        let mut r = ui
+            .add(
+                egui::Button::new(RichText::new(i.display_name(lang.code())).strong())
+                    .frame(false)
+                    .wrap(),
+            )
+            .on_hover_text(tr(lang, T::LibDocLibraryPropsMenu));
+        let desc = i.display_description(lang.code());
+        if !desc.is_empty() {
+            r = r.on_hover_text(desc.to_owned());
+        }
+        ui.label(RichText::new(byline).small().color(colors::text_weak()));
+        if r.clicked() {
+            project.properties_request = true;
+        }
+        ui.add_space(4.0);
+        return;
+    }
     let info = &project.info;
     let byline = [info.authors_text(), info.license.clone()]
         .into_iter()
@@ -1274,6 +1351,27 @@ fn element_libraries(
             .show(ui, |ui| {
                 ui.label(weak(&source));
                 ui.label(weak(&format!("{} · {}", lib.info.author, lib.info.license)));
+                // Zapisovatelnou knihovnu jde otevřít jako dokument a upravit.
+                // [en] A writable library can be opened as a document and edited.
+                let file = match &loaded.source {
+                    Source::Personal(path) => Some(path),
+                    Source::Shared {
+                        file,
+                        read_only: false,
+                    } => Some(file),
+                    _ => None,
+                };
+                if let Some(file) = file
+                    && ui
+                        .small_button(tr(lang, T::LibDocEdit))
+                        .on_hover_text(tr(lang, T::LibDocEditHint))
+                        .clicked()
+                {
+                    crate::library_doc::request(
+                        ui.ctx(),
+                        crate::library_doc::Request::Open(file.clone()),
+                    );
+                }
                 for (cat, items) in groups {
                     egui::CollapsingHeader::new(cat.as_str())
                         .id_salt(("lib-ext-cat", &lib.info.uid, &loaded.source, &cat))
