@@ -12,6 +12,7 @@ Ready-made programs to download: [Releases](https://github.com/SJFidrmuc/LogicFl
 ## [Unreleased]
 
 ### Added
+- **In-program help straight from Markdown:** the F1 window and the Help area show the same text as the help on the web (the files in `docs/napoveda` are embedded into the program at build time). Now with images, tables and links between chapters (a web link opens in the browser); Help → Windows reports a dangerous app opens the answer in the FAQ right away. The hand-copied help in the code is gone, the help is written only once.
 - **Element library as a document** (File → New library / Open library…, an Edit library button in the Component library for a personal or writable shared library): the elements are sheets in the Hierarchy, edited just like subcircuits (Tab, simulation, truth table); Element properties… (category, description, translation, author, licence, version, identity) and Library properties… windows; a test area for trying out the elements (not saved). Ctrl+S saves the `.lflib` – a changed element gets a version one higher, unchanged ones keep theirs; the saved library shows up in the panel right away.
 - **Exporting a subcircuit into a library** (Hierarchy → Export to library…, also right-click on a subcircuit in the Hierarchy and on its symbol in the schematic): into a personal library, a shared folder that is not read-only, or a new personal library. Name, category (built-in or custom), description, Czech translation, author and licence from the Settings. The used subcircuits are written with it (unchanged ones are not duplicated). A subcircuit that comes from the chosen library can be saved as a **new version of the element** or as a new element; in the project it then gets an origin record from this library. The library is written safely (temporary file and rename) and read again from the file before writing.
 - **Origin record of a library element:** an inserted subcircuit remembers the library, the kind of source (built-in, personal, shared folder) and the element version; it is shown in the Hierarchy and in the tooltip over the subcircuit. It is saved with the project (the `origin` field of a subcircuit) and carried over to another project through the clipboard; the project opens even without the library. The basis for a later offer to update the element.
@@ -133,7 +134,7 @@ Approximate – the order and content may change. The detailed plan is kept by t
 - Author, licence and description stored in the circuit file.
 - LED colour and a two-pin LED (anode, cathode), importing a finished circuit as a subcircuit.
 - Settings file in the home folder.
-- Language packs, in-program help directly from Markdown.
+- In-program help directly from Markdown, language packs.
 - Light theme (projector, printing), exporting a schematic image as PNG / SVG.
 - Update check, splash screen.
 - **Component libraries:** built-in teaching library, internal circuits of function blocks (Tab on a block), personal libraries and shared folders, exporting a subcircuit to a library.

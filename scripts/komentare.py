@@ -252,6 +252,9 @@ def export(lang, target):
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(ROOT / "crates", dest / "crates", ignore=shutil.ignore_patterns("target"))
+    # Program vkládá soubory z docs (vestavěné knihovny, nápověda) – bez nich se nepřeloží.
+    # [en] The program embeds files from docs (built-in libraries, help) – it does not build without them.
+    shutil.copytree(ROOT / "docs", dest / "docs")
     for name in ("Cargo.toml", "Cargo.lock", "LICENSE", "README.md"):
         shutil.copy2(ROOT / name, dest / name)
     for path in source_files():

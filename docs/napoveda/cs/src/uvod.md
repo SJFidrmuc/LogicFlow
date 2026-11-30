@@ -10,4 +10,4 @@ Začínáte? Pokračujte kapitolou [Začínáme](zaciname.md), první obvod zvl�
 
 *English version: [Help in English](en/index.html)*
 
-Hledat v celé nápovědě můžete klávesou **S** nebo lupou nahoře. Ikona tiskárny vytiskne celou nápovědu najednou.
+Na webu nápovědy hledáte v celém textu klávesou **S** nebo lupou nahoře a ikona tiskárny vytiskne celou nápovědu najednou. V programu přepínáte kapitoly v obsahu vlevo.

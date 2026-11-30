@@ -10,6 +10,6 @@ New to LogicFlow? Continue with [Getting started](zaciname.md) – your first ci
 
 *Česká verze: [Nápověda v češtině](../index.html)*
 
-Press **S** or the magnifier at the top to search the whole help. The printer icon prints all chapters at once.
+On the help website, press **S** or the magnifier at the top to search the whole help; the printer icon prints all chapters at once. In the program, switch chapters in the contents on the left.
 
 > Screenshots in this English edition will follow; the Czech edition shows the program with the Czech user interface.
