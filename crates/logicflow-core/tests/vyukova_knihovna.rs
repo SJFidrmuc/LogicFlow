@@ -26,7 +26,9 @@
 mod sestavovac;
 
 use logicflow_core::library::{DEFAULT_LICENSE, Library, LibraryInfo, LibraryItem, Translation};
-use logicflow_core::{CompId, FlipFlopKind, GateKind, LogicValue, Simulator, SubcircuitDef};
+use logicflow_core::{
+    CompId, FlipFlopKind, GateKind, LedColor, LogicValue, Simulator, SubcircuitDef,
+};
 use sestavovac::{Sestavovac, Sig};
 
 use FlipFlopKind::{D as Dff, Jk, T as Tff};
@@ -1043,9 +1045,9 @@ fn knihovna() -> Library {
     b.spoj(f1, 1, c);
     let red = b.hradlo(Not, &[o1[0]]);
     let green = b.hradlo(And, &[o1[0], o0[1]]);
-    b.vystup("L1 červená", red);
-    b.vystup("L2 oranžová", o0[0]);
-    b.vystup("L3 zelená", green);
+    b.vystup_barva("L1 červená", red, LedColor::Red);
+    b.vystup_barva("L2 oranžová", o0[0], LedColor::Yellow);
+    b.vystup_barva("L3 zelená", green, LedColor::Green);
     k.pridej(
         Popis {
             uid: "2ca55177-224c-4e20-9642-421a553a8480",
