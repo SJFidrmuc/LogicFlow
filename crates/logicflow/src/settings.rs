@@ -590,7 +590,13 @@ mod tests {
         assert_eq!((s.lang, s.symbols), (Lang::En, SymbolStyle::Ansi));
         let s = Settings::for_locale(Some("en_GB.UTF-8"));
         assert_eq!((s.lang, s.symbols), (Lang::En, SymbolStyle::Iec));
+        // Systémový jazyk, pro který je vestavěný balíček (němčina), se použije;
+        // jazyk bez balíčku (japonština) dá angličtinu.
+        // [en] A system language with an embedded pack (German) is used; a language without
+        // a pack (Japanese) gives English.
         let s = Settings::for_locale(Some("de-DE"));
+        assert_eq!((s.lang.code(), s.symbols), ("de", SymbolStyle::Iec));
+        let s = Settings::for_locale(Some("ja-JP"));
         assert_eq!((s.lang, s.symbols), (Lang::En, SymbolStyle::Iec));
         let s = Settings::for_locale(Some("zh-Hans-US"));
         assert_eq!(s.symbols, SymbolStyle::Ansi);
@@ -649,7 +655,7 @@ mod tests {
         let s = Settings::from_toml("", &defaults).unwrap();
         assert_eq!(s, defaults);
         let s = Settings::from_toml(
-            "jazyk = \"de\"\nznacky = \"ansi\"\nautor = \"  Eva \"\nlicence = \"\"\n[knihovny]\nosobni = \"\"\n[[knihovny.sdilene]]\ncesta = \"/sit/knihovny\"\n",
+            "jazyk = \"xx\"\nznacky = \"ansi\"\nautor = \"  Eva \"\nlicence = \"\"\n[knihovny]\nosobni = \"\"\n[[knihovny.sdilene]]\ncesta = \"/sit/knihovny\"\n",
             &defaults,
         )
         .unwrap();

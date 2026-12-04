@@ -11,6 +11,9 @@ Ready-made programs to download: [Releases](https://github.com/SJFidrmuc/LogicFl
 
 ## [Unreleased]
 
+### Added
+- **Built-in German, French, Polish, Hungarian and Russian:** the packs `crates/logicflow/lang/<code>/logicflow.ftl` (all 410 interface texts) are embedded into the program at build time, so they ship in every release, and are offered in the Language menu and in Settings. The system language is used if it is one of them (e.g. a German system starts the program in German). A file `<code>.ftl` in the `lang` folder replaces the built-in translation. These are machine translations not reviewed by native speakers (author `Claude (Anthropic)`); the help and command names stay in Czech.
+
 ### Changed
 - **Interface themes and colours live in a separate library, `logicflow-vzhled`** (formerly `theme.rs` in the application): the look of the program does not change; the move prepares the LogicFlow Klíče program, which will share the same look. The library also carries the fallback-font test.
 - **Help screenshots from version 0.4:** the splash screen (it showed “version 0.3.1”), the window with labelled areas, simulation with the timing diagram, the truth table, function blocks, subcircuits and the flip-flop Properties match the 0.4 look (simulation mode, VCC/GND power in the library, new status bar).

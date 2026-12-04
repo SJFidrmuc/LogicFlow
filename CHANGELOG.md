@@ -11,6 +11,9 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 
 ## [Nevydáno]
 
+### Přidáno
+- **Vestavěné jazyky němčina, francouzština, polština, maďarština a ruština:** balíčky `crates/logicflow/lang/<kód>/logicflow.ftl` (všech 410 textů rozhraní) se vkládají do programu při sestavení, takže jsou ve všech vydáních, a nabízejí se v nabídce Jazyk i v Nastavení. Jazyk systému se použije, je-li mezi nimi (např. německý systém spustí program německy). Soubor `<kód>.ftl` ve složce `lang` vestavěný překlad nahradí. Jde o strojový překlad bez revize rodilým mluvčím (autor `Claude (Anthropic)`); nápověda a názvy příkazů zůstávají česky.
+
 ### Změněno
 - **Motivy a barvy rozhraní jsou v samostatné knihovně `logicflow-vzhled`** (dosud `theme.rs` v aplikaci): vzhled programu se nemění, přesun je příprava na program LogicFlow Klíče, který bude mít stejný vzhled. Součástí knihovny je i test záložního písma.
 - **Snímky v nápovědě z verze 0.4:** úvodní obrazovka (ukazovala „verze 0.3.1“), okno s popisky oblastí, simulace s časovým diagramem, pravdivostní tabulka, funkční bloky, podobvody a Vlastnosti klopného obvodu odpovídají vzhledu 0.4 (režim simulace, napájení VCC/GND v knihovně, nový stavový řádek).

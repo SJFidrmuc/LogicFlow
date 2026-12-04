@@ -7,9 +7,10 @@
 //! [en] Interface translations.
 //!
 //! Czech is the default language. For now a simple table; later it will be
-//! The texts are Fluent files (`lang/<language>/logicflow.ftl`); Czech and English are
-//! embedded in the program, other languages are loaded from the `lang` folder next to the
-//! settings file (`<language code>.ftl`).
+//! The texts are Fluent files (`lang/<language>/logicflow.ftl`); Czech, English, German,
+//! French, Polish, Hungarian and Russian are embedded in the program, other languages are
+//! loaded from the `lang` folder next to the settings file (`<language code>.ftl`); a file
+//! there with the code of an embedded language replaces it.
 
 /// Jazyk rozhraní.
 ///
@@ -25,10 +26,12 @@ pub enum Lang {
     ///
     /// [en] English.
     En,
-    /// Jazyk načtený ze souboru ve složce `lang` (pořadí v seznamu načtených balíčků).
+    /// Jazyk z jazykového balíčku – vestavěného (němčina, francouzština, polština, maďarština,
+    /// ruština) nebo načteného ze souboru ve složce `lang` (pořadí v seznamu balíčků).
     ///
-    /// [en] A language loaded from a file in the `lang` folder (position in the list of
-    /// loaded packs).
+    /// [en] A language from a language pack – an embedded one (German, French, Polish,
+    /// Hungarian, Russian) or one loaded from a file in the `lang` folder (position in the
+    /// list of packs).
     Ext(u8),
 }
 
@@ -45,10 +48,10 @@ impl Lang {
     }
 
     /// Čeština nebo angličtina pro texty, které zatím nejsou v souborech `.ftl` (nápověda,
-    /// názvy příkazů…): vestavěný jazyk sám sebe, načtený jazyk češtinu.
+    /// názvy příkazů…): čeština a angličtina samy sebe, jazyk z balíčku češtinu.
     ///
     /// [en] Czech or English for texts that are not in `.ftl` files yet (help, command
-    /// names…): a built-in language itself, a loaded language Czech.
+    /// names…): Czech and English themselves, a pack language Czech.
     pub fn base(self) -> Self {
         match self {
             Self::En => Self::En,
@@ -64,9 +67,7 @@ impl Lang {
         match code {
             "cs" => Some(Self::Cs),
             "en" => Some(Self::En),
-            _ => PACKS
-                .read()
-                .ok()?
+            _ => packs()
                 .iter()
                 .position(|p| p.code == code)
                 .map(|i| Self::Ext(i as u8)),
@@ -557,6 +558,20 @@ const FTL_CS: &str = include_str!("../lang/cs/logicflow.ftl");
 /// [en] English text source (Fluent), embedded into the program at build time.
 const FTL_EN: &str = include_str!("../lang/en/logicflow.ftl");
 
+/// Zdroje textů vestavěných jazykových balíčků (kód jazyka, Fluent), seřazené podle kódu;
+/// vložené do programu při sestavení. Soubor `<kód>.ftl` ve složce `lang` balíček nahradí.
+///
+/// [en] Text sources of the embedded language packs (language code, Fluent), sorted by code;
+/// embedded into the program at build time. A file `<code>.ftl` in the `lang` folder replaces
+/// the pack.
+const FTL_PACKS: &[(&str, &str)] = &[
+    ("de", include_str!("../lang/de/logicflow.ftl")),
+    ("fr", include_str!("../lang/fr/logicflow.ftl")),
+    ("hu", include_str!("../lang/hu/logicflow.ftl")),
+    ("pl", include_str!("../lang/pl/logicflow.ftl")),
+    ("ru", include_str!("../lang/ru/logicflow.ftl")),
+];
+
 /// Názvy klíčů v souborech `.ftl`: název varianty výčtu `T` malými písmeny s pomlčkami
 /// (`MenuFile` → `menu-file`).
 ///
@@ -664,16 +679,55 @@ struct Pack {
     catalog: Catalog,
 }
 
-/// Načtené jazykové balíčky; `Lang::Ext(i)` odkazuje na pozici `i`.
+/// Načtené jazykové balíčky; `Lang::Ext(i)` odkazuje na pozici `i`. Prázdný seznam znamená,
+/// že se balíčky ze složky ještě nenačetly – platí jen vestavěné.
 ///
-/// [en] Loaded language packs; `Lang::Ext(i)` refers to position `i`.
+/// [en] Loaded language packs; `Lang::Ext(i)` refers to position `i`. An empty list means
+/// the packs from the folder have not been loaded yet – only the embedded ones apply.
 static PACKS: std::sync::RwLock<Vec<&'static Pack>> = std::sync::RwLock::new(Vec::new());
+
+/// Vestavěné jazykové balíčky (vytvoří se při prvním použití), v pořadí `FTL_PACKS`.
+///
+/// [en] The embedded language packs (created on first use), in the order of `FTL_PACKS`.
+fn builtin_packs() -> &'static [&'static Pack] {
+    static LIST: std::sync::OnceLock<Vec<&'static Pack>> = std::sync::OnceLock::new();
+    LIST.get_or_init(|| {
+        FTL_PACKS
+            .iter()
+            .map(|&(code, text)| make_pack(code, text))
+            .collect()
+    })
+}
+
+/// Vytvoří balíček z kódu jazyka a textu `.ftl` (chybějící texty se berou z češtiny).
+///
+/// [en] Creates a pack from a language code and `.ftl` text (missing texts come from Czech).
+fn make_pack(code: &str, text: &str) -> &'static Pack {
+    let code: &'static str = Box::leak(code.to_owned().into_boxed_str());
+    Box::leak(Box::new(Pack {
+        code,
+        catalog: Catalog::load(code, text, Some(builtin(Lang::Cs))),
+    }))
+}
+
+/// Platné balíčky: načtené ze složky, dokud se nenačetly, vestavěné.
+///
+/// [en] The packs in effect: the loaded ones, the embedded ones until a load happens.
+fn packs() -> Vec<&'static Pack> {
+    match PACKS.read() {
+        Ok(list) if !list.is_empty() => list.clone(),
+        _ => builtin_packs().to_vec(),
+    }
+}
 
 /// Balíček na pozici `i` (nebo `None`, když takový není).
 ///
 /// [en] The pack at position `i` (or `None` if there is none).
 fn pack(i: u8) -> Option<&'static Pack> {
-    PACKS.read().ok()?.get(i as usize).copied()
+    match PACKS.read() {
+        Ok(list) if !list.is_empty() => list.get(i as usize).copied(),
+        _ => builtin_packs().get(i as usize).copied(),
+    }
 }
 
 /// Vestavěný katalog češtiny nebo angličtiny (vytvoří se při prvním použití).
@@ -763,19 +817,22 @@ fn code_from_file_name(stem: &str) -> Option<String> {
     (code != "cs" && code != "en").then(|| code.to_owned())
 }
 
-/// Načte jazykové balíčky `*.ftl` ze složky `dir` (chybějící složka = žádné balíčky) a nahradí
-/// jimi dosavadní seznam. Vrací nalezené problémy; chybný soubor ostatní nezastaví.
+/// Načte jazykové balíčky `*.ftl` ze složky `dir` (chybějící složka = žádné) a sestaví z nich
+/// a z vestavěných balíčků nový seznam; soubor s kódem vestavěného jazyka vestavěný balíček
+/// nahradí (na stejné pozici). Vrací nalezené problémy; chybný soubor ostatní nezastaví.
 ///
-/// [en] Loads the `*.ftl` language packs from the folder `dir` (a missing folder = no packs)
-/// and replaces the current list with them. Returns the problems found; a faulty file does
-/// not stop the others.
+/// [en] Loads the `*.ftl` language packs from the folder `dir` (a missing folder = none) and
+/// builds a new list from them and the embedded packs; a file with the code of an embedded
+/// language replaces the embedded pack (at the same position). Returns the problems found; a
+/// faulty file does not stop the others.
 pub fn load_packs(dir: &std::path::Path) -> Vec<PackProblem> {
     let mut problems = Vec::new();
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
         .map(|rd| rd.filter_map(|e| e.ok().map(|e| e.path())).collect())
         .unwrap_or_default();
     files.sort();
-    let mut packs: Vec<&'static Pack> = Vec::new();
+    let mut packs: Vec<&'static Pack> = builtin_packs().to_vec();
+    let mut from_files: Vec<String> = Vec::new();
     for path in files {
         if path.extension().and_then(|e| e.to_str()) != Some("ftl") {
             continue;
@@ -789,7 +846,7 @@ pub fn load_packs(dir: &std::path::Path) -> Vec<PackProblem> {
             problems.push(PackProblem::BadName(name));
             continue;
         };
-        if packs.iter().any(|p| p.code == code) {
+        if from_files.contains(&code) {
             problems.push(PackProblem::Duplicate(name));
             continue;
         }
@@ -804,14 +861,13 @@ pub fn load_packs(dir: &std::path::Path) -> Vec<PackProblem> {
         if let Err((_, errors)) = fluent_bundle::FluentResource::try_new(text.clone()) {
             problems.push(PackProblem::Syntax(name, errors.len()));
         }
-        if packs.len() >= u8::MAX as usize {
-            break;
+        let pack = make_pack(&code, &text);
+        match packs.iter().position(|p| p.code == code) {
+            Some(i) => packs[i] = pack,
+            None if packs.len() < u8::MAX as usize => packs.push(pack),
+            None => break,
         }
-        let code: &'static str = Box::leak(code.into_boxed_str());
-        packs.push(Box::leak(Box::new(Pack {
-            code,
-            catalog: Catalog::load(code, &text, Some(builtin(Lang::Cs))),
-        })));
+        from_files.push(code);
     }
     if let Ok(mut list) = PACKS.write() {
         *list = packs;
@@ -835,11 +891,11 @@ pub fn pack_problem_text(lang: Lang, problem: &PackProblem) -> String {
     }
 }
 
-/// Všechny dostupné jazyky: čeština, angličtina a načtené balíčky.
+/// Všechny dostupné jazyky: čeština, angličtina a jazykové balíčky (vestavěné i načtené).
 ///
-/// [en] All available languages: Czech, English and the loaded packs.
+/// [en] All available languages: Czech, English and the language packs (embedded and loaded).
 pub fn languages() -> Vec<Lang> {
-    let n = PACKS.read().map_or(0, |p| p.len());
+    let n = packs().len();
     [Lang::Cs, Lang::En]
         .into_iter()
         .chain((0..n).map(|i| Lang::Ext(i as u8)))
@@ -1031,7 +1087,12 @@ mod tests {
         write("preklad.ftl", "menu-file = x\n");
         write("tlh.ftl", "menu-file = Datei\nbroken = { $x\n");
         write("cs.ftl", "menu-file = Soubor\n");
+        write(
+            "ru.ftl",
+            "language-name = Rusky ze složky\nmenu-file = Файл (z lang)\n",
+        );
         write("poznamky.txt", "ignorováno");
+        let ru_before = Lang::from_code("ru").expect("ruština je vestavěná");
 
         let problems = load_packs(&dir);
         assert!(problems.contains(&PackProblem::Duplicate("uk-UA.ftl".into())));
@@ -1047,8 +1108,15 @@ mod tests {
         let de = Lang::from_code("tlh").expect("klingonština je načtena");
         assert_ne!(uk, de);
         assert_eq!(uk.code(), "uk");
-        assert_eq!(Lang::from_code("fr"), None);
-        assert_eq!(languages().len(), 4);
+        assert_eq!(Lang::from_code("xx"), None);
+        // Vestavěné balíčky zůstávají, načtené se přidají; soubor `ru.ftl` nahradí vestavěnou
+        // ruštinu na stejné pozici.
+        // [en] The embedded packs stay, the loaded ones are added; the file `ru.ftl` replaces
+        // the embedded Russian at the same position.
+        assert_eq!(languages().len(), 2 + FTL_PACKS.len() + 2);
+        assert_eq!(Lang::from_code("ru"), Some(ru_before));
+        assert_eq!(tr(ru_before, T::MenuFile), "Файл (z lang)");
+        assert_eq!(ru_before.info().0, "Rusky ze složky");
 
         // Vlastní text, vlastní hlavička a náhrada z češtiny.
         // [en] Own text, own header and the fallback from Czech.
@@ -1067,12 +1135,77 @@ mod tests {
         );
         assert_eq!(uk.base(), Lang::Cs);
 
-        // Nová nahrání nahradí seznam; po odstranění složky zbude čeština a angličtina.
-        // [en] A new load replaces the list; with the folder gone only Czech and English remain.
+        // Nová nahrání nahradí seznam; po odstranění složky zbydou vestavěné jazyky.
+        // [en] A new load replaces the list; with the folder gone only the embedded languages
+        // remain.
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(load_packs(&dir).is_empty());
-        assert_eq!(languages(), vec![Lang::Cs, Lang::En]);
+        assert_eq!(languages().len(), 2 + FTL_PACKS.len());
         assert_eq!(tr(uk, T::MenuFile), tr(Lang::Cs, T::MenuFile));
+        assert_eq!(tr(ru_before, T::MenuFile), "Файл");
+    }
+
+    /// Vestavěné balíčky (němčina, francouzština, polština, maďarština, ruština) jdou přečíst,
+    /// mají právě klíče výčtu `T` a stejné parametry `{ $x }` jako angličtina a vlastní hlavičku.
+    ///
+    /// [en] The embedded packs (German, French, Polish, Hungarian, Russian) parse, have exactly
+    /// the keys of the `T` enum and the same `{ $x }` parameters as English, and their own
+    /// header.
+    #[test]
+    fn embedded_packs_are_complete() {
+        // Klíče a parametry zpráv jednoho zdroje.
+        // [en] The keys and parameters of the messages of one source.
+        fn messages(src: &str) -> std::collections::BTreeMap<String, Vec<String>> {
+            src.lines()
+                .filter(|l| l.starts_with(|c: char| c.is_ascii_lowercase()))
+                .filter_map(|l| l.split_once(" = "))
+                .map(|(id, text)| {
+                    let mut params: Vec<String> = text
+                        .split("{ $")
+                        .skip(1)
+                        .filter_map(|t| t.split(" }").next().map(str::to_owned))
+                        .collect();
+                    params.sort();
+                    (id.to_owned(), params)
+                })
+                .collect()
+        }
+        let english = messages(FTL_EN);
+        let expected: BTreeSet<String> = T::ALL.iter().map(|&k| key_id(k)).collect();
+        for &(code, src) in FTL_PACKS {
+            let parsed = fluent_bundle::FluentResource::try_new(src.to_owned());
+            assert!(parsed.is_ok(), "chyba syntaxe v lang/{code}/logicflow.ftl");
+            let found = messages(src);
+            let keys: BTreeSet<String> = found.keys().cloned().collect();
+            assert_eq!(keys, expected, "klíče lang/{code}/logicflow.ftl");
+            for (id, params) in &found {
+                assert_eq!(params, &english[id], "parametry {id} v lang/{code}");
+            }
+            assert_eq!(code_from_file_name(code).as_deref(), Some(code));
+        }
+        let codes: Vec<&str> = FTL_PACKS.iter().map(|p| p.0).collect();
+        let mut sorted = codes.clone();
+        sorted.sort_unstable();
+        assert_eq!(codes, sorted, "FTL_PACKS je seřazeno podle kódu");
+        // Katalogy se berou přímo, aby test nezávisel na souběžném načítání ze složky.
+        // [en] The catalogs are taken directly so the test does not depend on a concurrent
+        // load from a folder.
+        for pack in builtin_packs() {
+            let name = pack.catalog.own(T::LanguageName);
+            assert!(
+                name.is_some_and(|n| n != pack.code),
+                "language-name v {}",
+                pack.code
+            );
+            assert!(
+                pack.catalog
+                    .own(T::LanguageAuthor)
+                    .is_some_and(|a| !a.is_empty())
+            );
+        }
+        let de = builtin_packs()[0];
+        assert_eq!(de.code, "de");
+        assert_eq!(de.catalog.own(T::MenuFile).as_deref(), Some("Datei"));
     }
 
     /// Šablona překladu obsahuje všechny klíče, vlastní hlavičku a jde načíst jako balíček.

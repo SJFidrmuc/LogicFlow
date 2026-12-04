@@ -45,7 +45,7 @@ Hotové programy jsou na stránce **[Releases → nejnovější verze](https://g
 - **Soubory** `.logicflow` (čitelný JSON), vlastní prohlížeč souborů, Zpět/Znovu, vestavěné příklady (hradla, poloviční sčítačka, klopný obvod RS z hradel, klopný obvod D s hodinami, čítač 0–7, posuvný registr, multiplexor 4:1, dekadický čítač se sedmisegmentovkou, úplná sčítačka ze dvou podobvodů).
 - Okno rozdělené na **oblasti** a **pracovní plochy** (Návrh, Simulace, Analýza, Paměť) jako v Blenderu. Oblasti jde rozdělovat a zavírat (nabídka **Oblast** v záhlaví nebo pravé tlačítko na záhlaví) a v každé zvolit typ editoru.
 - **Nápověda** v aplikaci (F1 nebo nabídka Nápověda) – postup pro první obvod, popis ovládání, součástek, simulace a klávesových zkratek. Nápovědu jde zobrazit i jako oblast vedle schématu.
-- Čeština a angličtina.
+- Čeština a angličtina; vestavěná je i němčina, francouzština, polština, maďarština a ruština (strojový překlad) a další jazyky jdou přidat souborem `.ftl`.
 
 | Návrh | Analýza |
 | --- | --- |
