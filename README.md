@@ -45,7 +45,7 @@ Hotové programy jsou na stránce **[Releases → nejnovější verze](https://g
 - **Soubory** `.logicflow` (čitelný JSON), vlastní prohlížeč souborů, Zpět/Znovu, vestavěné příklady (hradla, poloviční sčítačka, klopný obvod RS z hradel, klopný obvod D s hodinami, čítač 0–7, posuvný registr, multiplexor 4:1, dekadický čítač se sedmisegmentovkou, úplná sčítačka ze dvou podobvodů).
 - Okno rozdělené na **oblasti** a **pracovní plochy** (Návrh, Simulace, Analýza, Paměť) jako v Blenderu. Oblasti jde rozdělovat a zavírat (nabídka **Oblast** v záhlaví nebo pravé tlačítko na záhlaví) a v každé zvolit typ editoru.
 - **Nápověda** v aplikaci (F1 nebo nabídka Nápověda) – postup pro první obvod, popis ovládání, součástek, simulace a klávesových zkratek. Nápovědu jde zobrazit i jako oblast vedle schématu.
-- Čeština a angličtina.
+- Čeština a angličtina; vestavěná je i němčina, francouzština, polština, maďarština a ruština (strojový překlad) a další jazyky jdou přidat souborem `.ftl`.
 
 | Návrh | Analýza |
 | --- | --- |
@@ -99,7 +99,7 @@ Co přinesla která verze a co se chystá: **[přehled změn a plán vývoje](CH
 | ~~0.2~~ | klopné obvody, generátor hodin, nápověda – připraveno na pilot ve třídě | hotovo |
 | ~~0.3~~ | podobvody, funkční bloky (čítače, registry, MUX, dekodéry…), sedmisegmentovka, americké značky | hotovo |
 | ~~0.4~~ | režim simulace, kontextová nabídka a schránka, napájení VCC/GND, knihovny prvků a vnitřní zapojení funkčních bloků, barva LED, soubor s nastavením, jazykové balíčky, světlý motiv, export obrázku, nápověda v Markdownu i v programu | hotovo |
-| 0.5 | sběrnice 1–64 bitů, edice Škola pro učebny, rozvinutí schématu až na hradla a klopné obvody, podepsané aktualizace a knihovny z GitHubu, program LogicFlow Klíče pro správu klíčů | 2027 |
+| 0.5 | sběrnice 1–64 bitů, edice Škola pro učebny, rozvinutí schématu až na hradla a klopné obvody, podepsané aktualizace a knihovny z GitHubu, program LogicFlow Klíče pro správu klíčů, vestavěné jazyky němčina, francouzština, polština, maďarština a ruština (strojový překlad) | 2027 |
 | 0.6 | paměti ROM, RAM, EEPROM, hex editor, panel nástrojů, plošky rozhraní podobvodu s indikátory LED na značce a návěští sítí, maticová klávesnice a bodová matice LED, podpisy učitelů (edice Škola) | 2027 |
 | 0.7 | export do VHDL | 2027 |
 | 0.8 | obvody 74xx (TTL i CMOS 74HC/HCT) a řady 4000, tlačítko se dvěma vývody a pull-up, příručka, vzorové úlohy | 2027 |

@@ -11,6 +11,9 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 
 ## [Nevydáno]
 
+### Přidáno
+- **Vestavěné jazyky němčina, francouzština, polština, maďarština a ruština:** balíčky `crates/logicflow/lang/<kód>/logicflow.ftl` (všech 410 textů rozhraní) se vkládají do programu při sestavení, takže jsou ve všech vydáních, a nabízejí se v nabídce Jazyk i v Nastavení. Jazyk systému se použije, je-li mezi nimi (např. německý systém spustí program německy). Soubor `<kód>.ftl` ve složce `lang` vestavěný překlad nahradí. Jde o strojový překlad bez revize rodilým mluvčím (autor `Claude (Anthropic)`); nápověda a názvy příkazů zůstávají česky.
+
 ### Změněno
 - **Motivy a barvy rozhraní jsou v samostatné knihovně `logicflow-vzhled`** (dosud `theme.rs` v aplikaci): vzhled programu se nemění, přesun je příprava na program LogicFlow Klíče, který bude mít stejný vzhled. Součástí knihovny je i test záložního písma.
 - **Snímky v nápovědě z verze 0.4:** úvodní obrazovka (ukazovala „verze 0.3.1“), okno s popisky oblastí, simulace s časovým diagramem, pravdivostní tabulka, funkční bloky, podobvody a Vlastnosti klopného obvodu odpovídají vzhledu 0.4 (režim simulace, napájení VCC/GND v knihovně, nový stavový řádek).
@@ -141,6 +144,7 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 - **Sběrnice 1–64 bitů:** rozdělovač, třístavový budič, vstup s číslem, hex klávesnice, logická sonda, funkční bloky se sběrnicovými vývody.
 - **Edice Škola:** nastavení pro učebnu se zamykáním, Správa učebny, školní knihovny (učitelská a výměnná složka třídy).
 - **Rozvinutí schématu:** pravé tlačítko na podobvodu nebo bloku → Rozvinout, nebo celé schéma najednou – o jednu úroveň nebo až po hradla a klopné obvody, v pohledu jen pro čtení s orámovanými instancemi; uložení rozvinutého obvodu jako nového projektu.
+- **Vestavěné jazyky němčina, francouzština, polština, maďarština a ruština** (malá úprava schválená do 0.5): balíčky jsou součástí programu a vydání. Jde o **strojový překlad** bez revize rodilými mluvčími; opravy jsou vítány a po revizi se označení změní.
 - **Podepsané soubory z GitHubu:** informace o nové verzi, kontrolní součty balíčků a knihovny jsou elektronicky podepsané (Ed25519, Minisign) a program podpis ověřuje; ověřené knihovny mají značku „✓ LogicFlow“. Atestace balíčků GitHubu, upozornění na neoficiální sestavení. Klíče spravuje autor samostatným programem **LogicFlow Klíče** se stejným vzhledem jako LogicFlow.
 
 ### 0.6 (2027)

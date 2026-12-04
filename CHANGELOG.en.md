@@ -11,6 +11,9 @@ Ready-made programs to download: [Releases](https://github.com/SJFidrmuc/LogicFl
 
 ## [Unreleased]
 
+### Added
+- **Built-in German, French, Polish, Hungarian and Russian:** the packs `crates/logicflow/lang/<code>/logicflow.ftl` (all 410 interface texts) are embedded into the program at build time, so they ship in every release, and are offered in the Language menu and in Settings. The system language is used if it is one of them (e.g. a German system starts the program in German). A file `<code>.ftl` in the `lang` folder replaces the built-in translation. These are machine translations not reviewed by native speakers (author `Claude (Anthropic)`); the help and command names stay in Czech.
+
 ### Changed
 - **Interface themes and colours live in a separate library, `logicflow-vzhled`** (formerly `theme.rs` in the application): the look of the program does not change; the move prepares the LogicFlow Klíče program, which will share the same look. The library also carries the fallback-font test.
 - **Help screenshots from version 0.4:** the splash screen (it showed “version 0.3.1”), the window with labelled areas, simulation with the timing diagram, the truth table, function blocks, subcircuits and the flip-flop Properties match the 0.4 look (simulation mode, VCC/GND power in the library, new status bar).
@@ -141,6 +144,7 @@ Approximate – the order and content may change. The detailed plan is kept by t
 - **Buses 1–64 bits wide:** splitter, tri-state buffer, number input, hex keypad, logic probe, function blocks with bus pins.
 - **School edition:** classroom settings with locking, Classroom administration, school libraries (teacher's and class exchange folder).
 - **Expanding the schematic:** right-click a subcircuit or block → Expand, or the whole schematic at once – one level or down to gates and flip-flops, in a read-only view with framed instances; saving the expanded circuit as a new project.
+- **Built-in German, French, Polish, Hungarian and Russian** (a small addition approved for 0.5): the packs are part of the program and the release. They are **machine translations** not reviewed by native speakers; corrections are welcome, and the note will change after a review.
 - **Signed files from GitHub:** the new version information, package checksums and libraries are digitally signed (Ed25519, Minisign) and the program verifies the signature; verified libraries are marked "✓ LogicFlow". GitHub attestations of the packages, a warning about unofficial builds. The author manages the keys with a separate program, **LogicFlow Keys**, which looks the same as LogicFlow.
 
 ### 0.6 (2027)
