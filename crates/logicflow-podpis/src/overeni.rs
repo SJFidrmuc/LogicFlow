@@ -49,7 +49,7 @@ pub(crate) fn overit_nekterym(
         minisign_verify::Signature::decode(podpis).map_err(|_| Chyba::NeplatnyTvarPodpisu)?;
     let mut nalezen_kandidat = false;
     for koren in koreny {
-        match koren.overovac.verify(data, &podpis, false) {
+        match koren.overit_data(data, &podpis) {
             Ok(()) => return Ok(()),
             // Jiné ID klíče: podpis patří jinému kořenu, zkusí se další.
             // [en] A different key ID: the signature belongs to another root, try the next.
@@ -113,8 +113,7 @@ pub fn overit_podpis(
         minisign_verify::Signature::decode(podpis).map_err(|_| Chyba::NeplatnyTvarPodpisu)?;
     overene
         .klic()
-        .overovac
-        .verify(data, &parsed, false)
+        .overit_data(data, &parsed)
         .map_err(|e| match e {
             minisign_verify::Error::InvalidEncoding
             | minisign_verify::Error::UnsupportedAlgorithm

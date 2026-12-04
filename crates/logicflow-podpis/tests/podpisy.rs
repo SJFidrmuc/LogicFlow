@@ -6,8 +6,8 @@
 use std::io::Cursor;
 
 use logicflow_podpis::{
-    Certifikat, Chyba, Datum, Odvolane, Role, VerejnyKlic, datum_podpisu, overit_korenem,
-    overit_podpis,
+    Algoritmus, Certifikat, Chyba, Datum, Odvolane, Role, VerejnyKlic, datum_podpisu,
+    overit_korenem, overit_podpis,
 };
 use minisign::{KeyPair, SecretKey};
 use serde_json::{Value, json};
@@ -593,6 +593,58 @@ fn id_musi_odpovidat_klici() {
         cert.overit(&[koren.overovaci()], den("2026-12-04"))
             .unwrap_err(),
         Chyba::NesouhlasiId
+    );
+}
+
+#[test]
+fn algoritmus_ve_certifikatu() {
+    let koren = Klic::novy();
+    let ucitel = Klic::novy();
+    let koreny = [koren.overovaci()];
+    let zaklad: Value = serde_json::from_str(&certifikat(
+        &koren,
+        &ucitel,
+        "ucitel",
+        "2026-12-01",
+        "2029-12-01",
+    ))
+    .unwrap();
+
+    // Bez pole `algoritmus` platí Ed25519.
+    // [en] Without the `algoritmus` field, Ed25519 applies.
+    let cert = Certifikat::z_json(&zaklad.to_string()).unwrap();
+    assert_eq!(cert.algoritmus, Algoritmus::Ed25519);
+
+    // Pole uvedené výslovně, nově podepsané kořenem, projde; změna bez nového podpisu ne.
+    // [en] An explicit field, freshly signed by the root, passes; a change without a new
+    // signature does not.
+    let mut dok = zaklad.clone();
+    dok["algoritmus"] = "ed25519".into();
+    let bajty = logicflow_podpis::bez_podpisu(&dok);
+    let bajty = logicflow_podpis::kanonicky(&bajty).unwrap();
+    dok["podpis"] = Value::String(koren.podepsat(bajty.as_bytes(), "certifikat"));
+    let cert = Certifikat::z_json(&dok.to_string()).unwrap();
+    assert!(cert.overit(&koreny, den("2026-12-04")).is_ok());
+    assert_eq!(
+        cert.verejny_klic().unwrap().algoritmus(),
+        Algoritmus::Ed25519
+    );
+
+    let mut zmeneny = zaklad.clone();
+    zmeneny["algoritmus"] = "ed25519".into();
+    let cert = Certifikat::z_json(&zmeneny.to_string()).unwrap();
+    assert_eq!(
+        cert.overit(&koreny, den("2026-12-04")).unwrap_err(),
+        Chyba::NesediPodpis
+    );
+
+    // Neznámý algoritmus se odmítne hned při čtení.
+    // [en] An unknown algorithm is rejected right on reading.
+    let mut cizi = zaklad;
+    cizi["algoritmus"] = "rsa-pss".into();
+    assert_eq!(
+        Certifikat::z_json(&cizi.to_string()).unwrap_err(),
+        Chyba::NepodporovanyAlgoritmus("rsa-pss".into())
     );
 }
 

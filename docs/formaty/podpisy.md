@@ -31,6 +31,7 @@ Potvrzení **kořenového klíče**, že veřejný klíč patří vydavateli.
 | `format` | celé číslo | verze formátu, nyní `1`; vyšší verzi program odmítne |
 | `type` | text | vždy `logicflow-certificate` |
 | `id` | text | ID klíče; musí odpovídat klíči v poli `klic` |
+| `algoritmus` | text, nepovinné | algoritmus klíče; výchozí a jediný známý je `ed25519`, neznámý program odmítne (rezerva pro pozdější rozšíření) |
 | `klic` | text | veřejný klíč `RWQ…` |
 | `jmeno` | text | jméno vydavatele (u učitele s titulem) |
 | `skola` | text, nepovinné | škola nebo organizace |

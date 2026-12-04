@@ -7,6 +7,7 @@ use crate::datum::Datum;
 ///
 /// [en] Why a signature, certificate or list could not be loaded or verified.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Chyba {
     /// Text není platný JSON nebo neodpovídá očekované struktuře.
     ///
@@ -38,6 +39,11 @@ pub enum Chyba {
     ///
     /// [en] The public key is not a valid Minisign key.
     NeplatnyKlic,
+    /// Certifikát používá algoritmus, který tato verze nezná (pole `algoritmus`).
+    ///
+    /// [en] The certificate uses an algorithm this version does not know (the `algoritmus`
+    /// field).
+    NepodporovanyAlgoritmus(String),
     /// Datum není platné (očekává se `RRRR-MM-DD`).
     ///
     /// [en] The date is not valid (`YYYY-MM-DD` expected).
@@ -131,6 +137,12 @@ impl Chyba {
             ),
             Self::NeplatnyKlic if cs => "Veřejný klíč nemá platný tvar.".into(),
             Self::NeplatnyKlic => "The public key is not valid.".into(),
+            Self::NepodporovanyAlgoritmus(a) if cs => {
+                format!("Algoritmus „{a}“ tato verze nezná.")
+            }
+            Self::NepodporovanyAlgoritmus(a) => {
+                format!("This version does not know the algorithm “{a}”.")
+            }
             Self::NeplatneDatum(d) if cs => format!("Neplatné datum „{d}“."),
             Self::NeplatneDatum(d) => format!("Invalid date “{d}”."),
             Self::NeplatnaPlatnost if cs => "Konec platnosti je před začátkem.".into(),

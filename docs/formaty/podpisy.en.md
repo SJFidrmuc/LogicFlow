@@ -31,6 +31,7 @@ The **root key**'s confirmation that a public key belongs to a publisher.
 | `format` | integer | format version, now `1`; a higher version is rejected |
 | `type` | text | always `logicflow-certificate` |
 | `id` | text | key ID; must match the key in the `klic` field |
+| `algoritmus` | text, optional | key algorithm; the default and only known one is `ed25519`, an unknown one is rejected (a reserve for later extension) |
 | `klic` | text | public key `RWQ…` |
 | `jmeno` | text | publisher name (with title for a teacher) |
 | `skola` | text, optional | school or organisation |

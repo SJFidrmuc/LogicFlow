@@ -175,6 +175,7 @@ pub fn vydat_certifikat(
         "format": FORMAT,
         "type": DRUH_CERTIFIKATU,
         "id": klic.id(),
+        "algoritmus": klic.algoritmus().klic(),
         "klic": klic.text(),
         "jmeno": zadost.jmeno,
         "role": zadost.role.klic(),

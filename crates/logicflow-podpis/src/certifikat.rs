@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::algoritmus::Algoritmus;
 use crate::chyba::Chyba;
 use crate::datum::Datum;
 use crate::kanonicky::{POLE_PODPISU, bez_podpisu, kanonicky};
@@ -66,6 +67,10 @@ pub struct Certifikat {
     ///
     /// [en] Key ID (see [`VerejnyKlic::id`]).
     pub id: String,
+    /// Algoritmus klíče (pole `algoritmus`; když chybí, je to Ed25519).
+    ///
+    /// [en] The key algorithm (the `algoritmus` field; Ed25519 when missing).
+    pub algoritmus: Algoritmus,
     /// Veřejný klíč (řádek `RWQ…`).
     ///
     /// [en] The public key (the `RWQ…` line).
@@ -113,6 +118,8 @@ struct SouborCertifikatu {
     #[serde(rename = "type")]
     druh: String,
     id: String,
+    #[serde(default)]
+    algoritmus: Option<String>,
     klic: String,
     jmeno: String,
     #[serde(default)]
@@ -144,9 +151,14 @@ impl Certifikat {
                 podporovano: FORMAT,
             });
         }
+        let algoritmus = match &soubor.algoritmus {
+            Some(a) => Algoritmus::z_textu(a)?,
+            None => Algoritmus::default(),
+        };
         Ok(Self {
             format: soubor.format,
             id: soubor.id,
+            algoritmus,
             klic: soubor.klic,
             jmeno: soubor.jmeno,
             skola: soubor.skola,
@@ -164,6 +176,9 @@ impl Certifikat {
     /// [en] The public key from the certificate; checks that the `id` field matches the key.
     pub fn verejny_klic(&self) -> Result<VerejnyKlic, Chyba> {
         let klic = VerejnyKlic::z_textu(&self.klic)?;
+        if klic.algoritmus() != self.algoritmus {
+            return Err(Chyba::NeplatnyKlic);
+        }
         if klic.id() != self.id.to_uppercase() {
             return Err(Chyba::NesouhlasiId);
         }

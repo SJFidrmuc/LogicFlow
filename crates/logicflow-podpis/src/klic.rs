@@ -1,5 +1,6 @@
 use sha2::{Digest, Sha256};
 
+use crate::algoritmus::Algoritmus;
 use crate::chyba::Chyba;
 
 /// Abeceda otisku: 32 znaků bez snadno zaměnitelných (0/O, 1/I).
@@ -12,15 +13,28 @@ const ABECEDA: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 /// [en] Number of fingerprint characters (5 bits each): 20 characters = 100 bits.
 const ZNAKU_OTISKU: usize = 20;
 
-/// Veřejný klíč Ed25519 ve formátu Minisign (text začínající `RWQ`).
+/// Veřejný klíč. Dnes jediný druh: Ed25519 ve formátu Minisign (text začínající `RWQ`);
+/// uvnitř je výčet podle algoritmu, aby šly později přidat další druhy (viz [`Algoritmus`]).
 ///
-/// [en] A public Ed25519 key in the Minisign format (text starting with `RWQ`).
+/// [en] A public key. Only one kind today: Ed25519 in the Minisign format (text starting with
+/// `RWQ`); inside is an enum by algorithm so other kinds can be added later (see
+/// [`Algoritmus`]).
 #[derive(Clone, Debug)]
 pub struct VerejnyKlic {
     text: String,
     id: [u8; 8],
-    bajty: [u8; 32],
-    pub(crate) overovac: minisign_verify::PublicKey,
+    jadro: Jadro,
+}
+
+/// Obsah klíče podle algoritmu.
+///
+/// [en] The key content by algorithm.
+#[derive(Clone, Debug)]
+enum Jadro {
+    Ed25519 {
+        bajty: [u8; 32],
+        overovac: minisign_verify::PublicKey,
+    },
 }
 
 impl VerejnyKlic {
@@ -50,9 +64,31 @@ impl VerejnyKlic {
         Ok(Self {
             text: radek.to_string(),
             id,
-            bajty,
-            overovac,
+            jadro: Jadro::Ed25519 { bajty, overovac },
         })
+    }
+
+    /// Algoritmus klíče.
+    ///
+    /// [en] The algorithm of the key.
+    pub fn algoritmus(&self) -> Algoritmus {
+        match self.jadro {
+            Jadro::Ed25519 { .. } => Algoritmus::Ed25519,
+        }
+    }
+
+    /// Ověří podpis `podpis` dat `data` tímto klíčem (rozhodnutí o důvěře dělá volající).
+    ///
+    /// [en] Verifies the signature `podpis` of `data` with this key (the caller decides on
+    /// trust).
+    pub(crate) fn overit_data(
+        &self,
+        data: &[u8],
+        podpis: &minisign_verify::Signature,
+    ) -> Result<(), minisign_verify::Error> {
+        match &self.jadro {
+            Jadro::Ed25519 { overovac, .. } => overovac.verify(data, podpis, false),
+        }
     }
 
     /// Klíč v textové podobě (řádek `RWQ…`).
@@ -82,9 +118,10 @@ impl VerejnyKlic {
     /// that anyone can check that the program knows the genuine root key. It is long enough
     /// that no other key with the same fingerprint can be made.
     pub fn otisk(&self) -> String {
+        let Jadro::Ed25519 { bajty, .. } = &self.jadro;
         let mut hash = Sha256::new();
         hash.update(b"LogicFlow otisk klice v1\0");
-        hash.update(self.bajty);
+        hash.update(bajty);
         let souhrn = hash.finalize();
         let mut vystup = String::from("LF");
         let (mut zasobnik, mut bitu) = (0u32, 0u32);
@@ -108,7 +145,9 @@ impl VerejnyKlic {
     ///
     /// [en] Is it the same key?
     pub fn je_stejny(&self, jiny: &Self) -> bool {
-        self.id == jiny.id && self.bajty == jiny.bajty
+        let (Jadro::Ed25519 { bajty: a, .. }, Jadro::Ed25519 { bajty: b, .. }) =
+            (&self.jadro, &jiny.jadro);
+        self.id == jiny.id && a == b
     }
 }
 

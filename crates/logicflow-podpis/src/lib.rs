@@ -24,6 +24,7 @@
 //! application passes it the texts and today's date. Signing and key generation are behind the
 //! `podepisovani` feature and are not compiled into LogicFlow.
 
+mod algoritmus;
 mod certifikat;
 mod chyba;
 mod datum;
@@ -34,6 +35,7 @@ mod overeni;
 #[cfg(feature = "podepisovani")]
 pub mod podepisovani;
 
+pub use algoritmus::Algoritmus;
 pub use certifikat::{Certifikat, OvereneCertifikat, Role};
 pub use chyba::Chyba;
 pub use datum::Datum;
