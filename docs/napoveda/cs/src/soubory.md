@@ -76,7 +76,7 @@ V nabídce **Soubor → Příklady** je 9 hotových obvodů. Příklad se otevř
 
 ## Jazyk, značky a motiv
 
-- **Jazyk** přepnete tlačítky CS / EN vpravo nahoře nebo v nabídce **Zobrazit → Jazyk**. Změna platí hned, bez restartu.
+- **Jazyk** přepnete tlačítky CS / EN vpravo nahoře, v nabídce **Zobrazit → Jazyk** nebo v okně **Nastavení**. Změna platí hned, bez restartu. Nabídka ukazuje i jazyky z jazykových balíčků (viz níže).
 - **Styl značek** (evropské podle ČSN EN 60617-12, nebo americké ANSI/IEEE) zvolíte v **Zobrazit → Značky**.
 - **Motiv** – tmavý (výchozí), světlý, nebo podle nastavení systému – zvolíte v **Zobrazit → Motiv**. Světlý motiv se hodí pro projektor ve světlé třídě a pro snímky do pracovních listů: plátno je světlé, obrysy tmavé a logická 1 je sytě tmavě zelená, takže se od 0 liší i jasem. Volba **Podle systému** se řídí tmavým nebo světlým režimem operačního systému a přepne se sama, když ho změníte.
 
@@ -91,7 +91,7 @@ Okno **Úpravy → Nastavení…** sdružuje osobní nastavení. Program si ho p
 - **Autor a licence:** vaše jméno a výchozí licence (CC BY 4.0). Použijí se u prvků exportovaných do knihovny a v informacích o obvodu.
 - **Knihovny:** složka osobních knihoven (výchozí `Dokumenty/LogicFlow/Knihovny`) a **sdílené složky** – složky na síti, na OneDrivu nebo kroužku, jejichž knihovny uvidíte v Knihovně součástek. U sdílené složky volba **jen pro čtení** znamená, že do ní program nic nezapíše. Nedostupná složka (odpojená síť) se v knihovně ukáže jako upozornění.
 - **Soubor s nastavením** je čitelný text `logicflow.toml`: ve Windows `%APPDATA%\LogicFlow` (s cestovním profilem se přenáší na další počítače), v macOS `~/Library/Application Support/LogicFlow`, v Linuxu a na Raspberry Pi `~/.config/logicflow`. Tlačítko **Otevřít složku s nastavením** ho ukáže ve správci souborů.
-- **Jazykové balíčky:** vedle `logicflow.toml` je složka `lang`. Soubor `uk.ftl` v ní přidá ukrajinštinu (název souboru je kód jazyka, např. `uk`, `sk`, `de`); texty, které v balíčku chybí, se berou z češtiny. Jazyk se zatím volí v `logicflow.toml` (`jazyk = "uk"`), nabídka v programu přibude později. Nápověda a názvy příkazů zůstávají česky.
+- **Jazykové balíčky:** vedle `logicflow.toml` je složka `lang`. Soubor `uk.ftl` v ní přidá ukrajinštinu (název souboru je kód jazyka, např. `uk`, `sk`, `de`); texty, které v balíčku chybí, se berou z češtiny. Nalezený jazyk se objeví v nabídce **Zobrazit → Jazyk** i v **Nastavení**, kde je také **Otevřít složku jazyků**, **Načíst jazyky znovu** (po přidání nebo úpravě souboru) a **Uložit šablonu překladu** – soubor `sablona-prekladu.txt` se všemi texty, který přejmenujete na `<kód jazyka>.ftl` a přeložíte. Název jazyka a autora překladu vezme program z hlavičky souboru (`language-name`, `language-author`); chyby v souborech se vypíšou v Nastavení. Nápověda a názvy příkazů zůstávají česky.
 - Soubor jde upravit i ručně. Když ho program nedokáže přečíst, odloží ho jako `logicflow.toml.bak` a použije výchozí nastavení.
 - **Obnovit výchozí nastavení…** (s potvrzením) vrátí jazyk a značky podle systému a smaže jméno autora, licenci i složky knihoven.
 

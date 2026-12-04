@@ -77,9 +77,6 @@ impl Lang {
     ///
     /// [en] Language name (from the file header) and the translation author (empty if not
     /// given).
-    // Použije nabídka jazyků (další PR).
-    // [en] Used by the language menu (next PR).
-    #[allow(dead_code)]
     pub fn info(self) -> (String, String) {
         let cat = catalog(self);
         (
@@ -535,6 +532,18 @@ pub enum T {
     // [en] Language header
     LanguageName,
     LanguageAuthor,
+    // Jazykové balíčky v nastavení
+    // [en] Language packs in the settings
+    LanguageOpenFolder,
+    LanguageReload,
+    LanguageTemplate,
+    LanguageTemplateSaved,
+    LanguageTemplateFailed,
+    LanguageHint,
+    LanguageProblemUnreadable,
+    LanguageProblemBadName,
+    LanguageProblemDuplicate,
+    LanguageProblemSyntax,
 }
 }
 
@@ -615,9 +624,6 @@ impl Catalog {
     /// Text klíče `key` jen tehdy, je-li přímo v tomto katalogu (bez náhradního jazyka).
     ///
     /// [en] The text of `key` only if it is in this catalog itself (no fallback language).
-    // Použije nabídka jazyků (další PR).
-    // [en] Used by the language menu (next PR).
-    #[allow(dead_code)]
     fn own(&self, key: T) -> Option<String> {
         self.bundle
             .has_message(&key_id(key))
@@ -708,9 +714,6 @@ fn catalog_for(lang: Lang, key: T) -> &'static Catalog {
 ///
 /// [en] A problem while loading a language pack (the file and the kind of problem).
 #[derive(Clone, Debug, PartialEq, Eq)]
-// Použije nabídka jazyků (další PR).
-// [en] Used by the language menu (next PR).
-#[allow(dead_code)]
 pub enum PackProblem {
     /// Soubor nejde přečíst nebo je příliš velký.
     ///
@@ -816,12 +819,25 @@ pub fn load_packs(dir: &std::path::Path) -> Vec<PackProblem> {
     problems
 }
 
+/// Text hlášení o problému s balíčkem v jazyce `lang`.
+///
+/// [en] The text of the message about a pack problem in language `lang`.
+pub fn pack_problem_text(lang: Lang, problem: &PackProblem) -> String {
+    match problem {
+        PackProblem::Unreadable(f) => tr_args(lang, T::LanguageProblemUnreadable, &[("file", f)]),
+        PackProblem::BadName(f) => tr_args(lang, T::LanguageProblemBadName, &[("file", f)]),
+        PackProblem::Duplicate(f) => tr_args(lang, T::LanguageProblemDuplicate, &[("file", f)]),
+        PackProblem::Syntax(f, n) => tr_args(
+            lang,
+            T::LanguageProblemSyntax,
+            &[("file", f), ("n", &n.to_string())],
+        ),
+    }
+}
+
 /// Všechny dostupné jazyky: čeština, angličtina a načtené balíčky.
 ///
 /// [en] All available languages: Czech, English and the loaded packs.
-// Použije nabídka jazyků (další PR).
-// [en] Used by the language menu (next PR).
-#[allow(dead_code)]
 pub fn languages() -> Vec<Lang> {
     let n = PACKS.read().map_or(0, |p| p.len());
     [Lang::Cs, Lang::En]
@@ -835,9 +851,6 @@ pub fn languages() -> Vec<Lang> {
 ///
 /// [en] Translation template: an `.ftl` file with all keys and the texts of the language
 /// `base` (Czech or English) and a header the translator fills in.
-// Použije nabídka jazyků (další PR).
-// [en] Used by the language menu (next PR).
-#[allow(dead_code)]
 pub fn template(base: Lang) -> String {
     let (source, intro) = if base.base() == Lang::En {
         (
@@ -1078,5 +1091,27 @@ mod tests {
                 assert!(text.contains(&format!("\n{} =", key_id(k))), "{k:?}");
             }
         }
+    }
+
+    /// Hlášení o problémech s balíčky se vyplní v obou jazycích a obsahuje název souboru.
+    ///
+    /// [en] The messages about pack problems are filled in both languages and contain the file
+    /// name.
+    #[test]
+    fn pack_problem_messages() {
+        let problems = [
+            PackProblem::Unreadable("a.ftl".into()),
+            PackProblem::BadName("a.ftl".into()),
+            PackProblem::Duplicate("a.ftl".into()),
+            PackProblem::Syntax("a.ftl".into(), 3),
+        ];
+        for lang in [Lang::Cs, Lang::En] {
+            for p in &problems {
+                let text = pack_problem_text(lang, p);
+                assert!(text.starts_with("a.ftl: "), "{text}");
+                assert!(!text.contains('{') && !text.contains('$'), "{text}");
+            }
+        }
+        assert!(pack_problem_text(Lang::Cs, &problems[3]).contains('3'));
     }
 }
