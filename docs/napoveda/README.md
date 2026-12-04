@@ -59,7 +59,7 @@ Zásady:
 
 - **Vykání** a krátké věty. Nabídky zapisujte se šipkou: **Zobrazit → Značky**.
 - Popisujte jen to, co program skutečně umí ve verzi, se kterou se nápověda vydá. Připravované funkce označte „Připravuje se“.
-- Názvy prvků rozhraní pište přesně jako v programu (texty z `crates/logicflow/src/i18n.rs`).
+- Názvy prvků rozhraní pište přesně jako v programu (texty z `crates/logicflow/lang/cs/logicflow.ftl`).
 - Nová kapitola = nový soubor v `cs/src` i `en/src` a řádek v obou `SUMMARY.md`.
 
 ## Snímky obrazovky

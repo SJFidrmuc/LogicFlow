@@ -9,7 +9,7 @@ use crate::examples;
 use crate::export;
 use crate::filedialog::{self, FileDialog};
 use crate::help::HelpWindow;
-use crate::i18n::{Lang, T, tr};
+use crate::i18n::{Lang, T, tr, tr_args};
 use crate::panels::TruthCache;
 use crate::panes::{self, AreaBehavior, Pane, Workspace};
 use crate::project::{ImportError, Project};
@@ -1102,7 +1102,7 @@ impl LogicFlowApp {
                 self.settings.updates.last_check = update::today();
                 if manual {
                     self.update_message =
-                        Some(tr(lang, T::UpdateUpToDate).replace("{v}", update::CURRENT));
+                        Some(tr_args(lang, T::UpdateUpToDate, &[("v", update::CURRENT)]));
                 }
             }
             update::Outcome::NotPublished => {
@@ -1141,12 +1141,12 @@ impl LogicFlowApp {
                     let (rect, _) =
                         ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
                     crate::splash::draw_icon(ui.painter(), rect, 1.0);
-                    let mut text = tr(lang, T::UpdateAvailable).replace("{v}", &latest.version);
+                    let mut text = tr_args(lang, T::UpdateAvailable, &[("v", &latest.version)]);
                     if let Some(d) = &latest.date {
                         let d = update::date_text(d, lang);
                         text = format!(
                             "{text} ({})",
-                            tr(lang, T::UpdateReleased).replace("{d}", &d)
+                            tr_args(lang, T::UpdateReleased, &[("d", &d)])
                         );
                     }
                     ui.label(RichText::new(text).strong());
@@ -1182,23 +1182,27 @@ impl LogicFlowApp {
         let lang = self.lang;
         if let Some(latest) = self.update_found.clone().filter(|_| self.update_notes) {
             let mut open = true;
-            egui::Window::new(tr(lang, T::UpdateNotesTitle).replace("{v}", &latest.version))
-                .open(&mut open)
-                .collapsible(false)
-                .resizable(false)
-                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-                .show(ctx, |ui| {
-                    ui.set_max_width(460.0);
-                    for note in latest.notes(lang) {
-                        ui.label(format!("• {note}"));
-                    }
-                    ui.add_space(6.0);
-                    ui.horizontal(|ui| {
-                        ui.hyperlink_to(tr(lang, T::UpdateDownload), latest.download_url());
-                        ui.label("·");
-                        ui.hyperlink_to(tr(lang, T::UpdateReleasePage), latest.page_url());
-                    });
+            egui::Window::new(tr_args(
+                lang,
+                T::UpdateNotesTitle,
+                &[("v", &latest.version)],
+            ))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ctx, |ui| {
+                ui.set_max_width(460.0);
+                for note in latest.notes(lang) {
+                    ui.label(format!("• {note}"));
+                }
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.hyperlink_to(tr(lang, T::UpdateDownload), latest.download_url());
+                    ui.label("·");
+                    ui.hyperlink_to(tr(lang, T::UpdateReleasePage), latest.page_url());
                 });
+            });
             self.update_notes = open;
         }
         if let Some(text) = self.update_message.clone() {
@@ -1417,7 +1421,7 @@ impl LogicFlowApp {
                     update::date_text(&self.settings.updates.last_check, lang)
                 };
                 ui.label(
-                    RichText::new(tr(lang, T::UpdateLastCheck).replace("{d}", &last))
+                    RichText::new(tr_args(lang, T::UpdateLastCheck, &[("d", &last)]))
                         .small()
                         .color(colors::text_weak()),
                 );

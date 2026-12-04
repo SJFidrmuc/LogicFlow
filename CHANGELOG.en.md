@@ -59,6 +59,7 @@ Ready-made programs to download: [Releases](https://github.com/SJFidrmuc/LogicFl
 - Space starts the simulation in edit mode; the Right arrow goes from edit mode to a paused simulation and makes a step.
 - Preparation for the future web version (iPhone, iPad, Android, Chromebook): the simulation core does not use files or the system clock and CI also compiles it for WebAssembly; time in the application via `web_time`. The program behaves the same.
 - Before building, the release workflow checks that the tag matches the program version and that the version is described in the changelog.
+- **Interface texts live in `.ftl` files** (`crates/logicflow/lang/cs` and `en`, Fluent format) instead of a table in the code; the look of the program does not change. The basis for language packs – another language can be added without touching the code. The sentence about pins that could not be connected when a subcircuit is created now declines by count in Czech (“1 vývod”, “3 vývody”, “5 vývodů”).
 
 ## [0.3.1] – 2026-11-21
 

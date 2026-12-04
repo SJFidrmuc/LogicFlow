@@ -76,7 +76,7 @@ Změna je hotová, když jsou hotové **všechny** tyto části – ve stejném 
 
 - **kód** a k němu **testy** (jádro v `logicflow-core` má testy na simulaci a formát souboru),
 - **komentáře** česky i anglicky u nových funkcí a struktur (viz Komentáře v kódu),
-- **texty rozhraní** česky i anglicky (`crates/logicflow/src/i18n.rs`),
+- **texty rozhraní** česky i anglicky (klíč do výčtu `T` v `crates/logicflow/src/i18n.rs` a text do `crates/logicflow/lang/cs/logicflow.ftl` i `en/logicflow.ftl`; test `keys_match_files` hlídá, že souhlasí; text s číslem skloňuje Fluent – `tr_count`, s vložkou `tr_args`),
 - **nápověda v Markdownu** v `docs/napoveda/cs` i `docs/napoveda/en` – nová funkce má svůj popis, změněné chování opravený text, nové klávesy jsou v kapitole Klávesové zkratky,
 - **snímky obrazovky** v nápovědě, pokud se změnil vzhled (`scripts/snimky-napovedy.sh`),
 - **přenositelnost** – jádro bez souborů a systémového času, čas v aplikaci přes `web_time` (viz Přenositelnost),

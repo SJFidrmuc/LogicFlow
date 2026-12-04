@@ -20,7 +20,7 @@ use std::sync::{Arc, OnceLock};
 use egui::epaint::{ColorMode, PathStroke, StrokeKind};
 use egui::{Color32, Pos2, Rect, Shape, pos2};
 
-use crate::i18n::{Lang, T, tr};
+use crate::i18n::{Lang, T, tr, tr_args};
 use crate::project::Project;
 use crate::schematic::{self, DrawOptions};
 use crate::symbols::Camera;
@@ -851,11 +851,11 @@ impl ExportWindow {
                         Format::Svg => (picture.width.ceil() as u32, picture.height.ceil() as u32),
                     };
                     ui.label(
-                        egui::RichText::new(
-                            tr(lang, T::ExportSize)
-                                .replace("{w}", &w.to_string())
-                                .replace("{h}", &h.to_string()),
-                        )
+                        egui::RichText::new(tr_args(
+                            lang,
+                            T::ExportSize,
+                            &[("w", &w.to_string()), ("h", &h.to_string())],
+                        ))
                         .small()
                         .color(colors::text_weak()),
                     );

@@ -59,6 +59,7 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 - Mezerník v režimu úprav spustí simulaci, šipka vpravo z režimu úprav přejde do pozastavené simulace a udělá krok.
 - Příprava na budoucí webovou verzi (iPhone, iPad, Android, Chromebook): simulační jádro bez práce se soubory a systémového času, překládá se v CI i pro WebAssembly; čas v aplikaci přes `web_time`. Chování programu se nemění.
 - Workflow vydání před sestavením ověří, že tag odpovídá verzi programu a že je verze popsaná v přehledu změn.
+- **Texty rozhraní jsou v souborech `.ftl`** (`crates/logicflow/lang/cs` a `en`, formát Fluent) místo tabulky v kódu; vzhled programu se nemění. Základ pro jazykové balíčky – další jazyk půjde přidat bez zásahu do kódu. Věta o vývodech, které se při vytvoření podobvodu nepodařilo připojit, nově skloňuje podle počtu („1 vývod“, „3 vývody“, „5 vývodů“).
 
 ## [0.3.1] – 2026-11-21
 
