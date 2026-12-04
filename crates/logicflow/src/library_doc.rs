@@ -378,8 +378,8 @@ impl PropsWindow {
                                     .width(24.0)
                                     .show_ui(ui, |ui| {
                                         for c in CATEGORIES {
-                                            let text = match lang {
-                                                Lang::Cs => c.cs,
+                                            let text = match lang.base() {
+                                                Lang::Cs | Lang::Ext(_) => c.cs,
                                                 Lang::En => c.en,
                                             };
                                             if ui

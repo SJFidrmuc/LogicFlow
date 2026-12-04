@@ -91,6 +91,7 @@ Okno **Úpravy → Nastavení…** sdružuje osobní nastavení. Program si ho p
 - **Autor a licence:** vaše jméno a výchozí licence (CC BY 4.0). Použijí se u prvků exportovaných do knihovny a v informacích o obvodu.
 - **Knihovny:** složka osobních knihoven (výchozí `Dokumenty/LogicFlow/Knihovny`) a **sdílené složky** – složky na síti, na OneDrivu nebo kroužku, jejichž knihovny uvidíte v Knihovně součástek. U sdílené složky volba **jen pro čtení** znamená, že do ní program nic nezapíše. Nedostupná složka (odpojená síť) se v knihovně ukáže jako upozornění.
 - **Soubor s nastavením** je čitelný text `logicflow.toml`: ve Windows `%APPDATA%\LogicFlow` (s cestovním profilem se přenáší na další počítače), v macOS `~/Library/Application Support/LogicFlow`, v Linuxu a na Raspberry Pi `~/.config/logicflow`. Tlačítko **Otevřít složku s nastavením** ho ukáže ve správci souborů.
+- **Jazykové balíčky:** vedle `logicflow.toml` je složka `lang`. Soubor `uk.ftl` v ní přidá ukrajinštinu (název souboru je kód jazyka, např. `uk`, `sk`, `de`); texty, které v balíčku chybí, se berou z češtiny. Jazyk se zatím volí v `logicflow.toml` (`jazyk = "uk"`), nabídka v programu přibude později. Nápověda a názvy příkazů zůstávají česky.
 - Soubor jde upravit i ručně. Když ho program nedokáže přečíst, odloží ho jako `logicflow.toml.bak` a použije výchozí nastavení.
 - **Obnovit výchozí nastavení…** (s potvrzením) vrátí jazyk a značky podle systému a smaže jméno autora, licenci i složky knihoven.
 

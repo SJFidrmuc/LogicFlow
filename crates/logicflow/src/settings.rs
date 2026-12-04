@@ -151,9 +151,14 @@ impl Settings {
         let language = parts.next().unwrap_or("");
         let region = parts.find(|p| p.len() == 2).unwrap_or("");
         Self {
-            lang: match language {
-                "cs" | "sk" | "" => Lang::Cs,
-                _ => Lang::En,
+            // Najde-li se balíček pro jazyk systému, použije se; jinak čeština (i slovenština) nebo angličtina.
+            // [en] A pack for the system language is used if there is one; otherwise Czech (also for Slovak) or English.
+            lang: match Lang::from_code(language) {
+                Some(l) => l,
+                None => match language {
+                    "cs" | "sk" | "" => Lang::Cs,
+                    _ => Lang::En,
+                },
             },
             symbols: if region == "us" {
                 SymbolStyle::Ansi
@@ -229,7 +234,7 @@ impl Settings {
     ///
     /// [en] File text with comments in the interface language.
     pub fn to_toml(&self) -> String {
-        let cs = self.lang == Lang::Cs;
+        let cs = self.lang.base() == Lang::Cs;
         let c = |cz: &str, en: &str| if cs { cz.to_owned() } else { en.to_owned() };
         let mut out = String::new();
         let mut line = |text: String| {
@@ -343,15 +348,11 @@ impl Settings {
     }
 }
 
-/// Jazyk podle kódu ISO 639-1.
+/// Jazyk podle kódu ISO 639-1 (vestavěný nebo načtený balíček); neznámý kód dá `None`.
 ///
-/// [en] Language by ISO 639-1 code.
+/// [en] Language by ISO 639-1 code (built-in or a loaded pack); an unknown code gives `None`.
 fn lang_from_code(code: &str) -> Option<Lang> {
-    match code.trim().to_ascii_lowercase().as_str() {
-        "cs" => Some(Lang::Cs),
-        "en" => Some(Lang::En),
-        _ => None,
-    }
+    Lang::from_code(code.trim().to_ascii_lowercase().as_str())
 }
 
 /// Řetězec TOML v uvozovkách (základní řetězec s escapováním).
@@ -486,6 +487,13 @@ pub fn folder() -> Option<PathBuf> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let name = "logicflow";
     dirs::config_dir().map(|d| d.join(name))
+}
+
+/// Složka `lang` s jazykovými balíčky vedle souboru s nastavením.
+///
+/// [en] The `lang` folder with language packs next to the settings file.
+pub fn lang_folder() -> Option<PathBuf> {
+    folder().map(|d| d.join("lang"))
 }
 
 /// Výsledek načtení souboru s nastavením.

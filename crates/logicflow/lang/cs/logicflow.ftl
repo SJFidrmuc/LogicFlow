@@ -410,3 +410,5 @@ running = Simulace běží
 paused = Simulace pozastavena
 unsaved = neuloženo
 tick = takt
+language-name = Čeština
+language-author = Stanislav Jan Fidrmuc

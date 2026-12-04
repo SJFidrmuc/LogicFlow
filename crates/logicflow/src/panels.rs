@@ -1228,8 +1228,8 @@ pub fn origin_text(origin: &SubcircuitOrigin, lang: Lang) -> String {
     } else {
         origin.library_name.as_str()
     };
-    let (open, close) = match lang {
-        Lang::Cs => ("„", "“"),
+    let (open, close) = match lang.base() {
+        Lang::Cs | Lang::Ext(_) => ("„", "“"),
         Lang::En => ("“", "”"),
     };
     let mut text = format!("{} {open}{name}{close}", tr(lang, T::LibOrigin));

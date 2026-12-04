@@ -85,8 +85,8 @@ impl Latest {
     ///
     /// [en] News in the interface language (otherwise in the other language).
     pub fn notes(&self, lang: Lang) -> &[String] {
-        let (first, second) = match lang {
-            Lang::Cs => ("cs", "en"),
+        let (first, second) = match lang.base() {
+            Lang::Cs | Lang::Ext(_) => ("cs", "en"),
             Lang::En => ("en", "cs"),
         };
         self.notes
