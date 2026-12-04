@@ -119,7 +119,7 @@ Soubor obvodu jde otevřít i z příkazové řádky: `logicflow muj-obvod.logic
 
 ### Raspberry Pi
 
-Podporované jsou Raspberry Pi 4 a 5 s 64bitovým Raspberry Pi OS (Debian 13 „Trixie“). Hotový program je ke stažení na stránce Releases (viz Stažení); sestavuje se v Debianu 13, aby odpovídal knihovnám Raspberry Pi OS.
+Podporované jsou Raspberry Pi 4 a 5 s 64bitovým Raspberry Pi OS (Debian 13 „Trixie“). Hotový program je ke stažení na stránce Releases (viz Stažení); sestavuje se v Debianu 13, aby odpovídal knihovnám Raspberry Pi OS. Vyzkoušeno na Raspberry Pi 400 se 4 GB paměti (včetně průběžného sestavení z `main`).
 
 ### Nápověda
 

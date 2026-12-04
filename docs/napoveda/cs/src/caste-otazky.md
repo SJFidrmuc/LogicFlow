@@ -15,7 +15,7 @@ Program zatím není podepsaný pro macOS. Při prvním spuštění klikněte na
 
 ## Na Raspberry Pi program nejde spustit.
 
-Potřebujete Raspberry Pi 4 nebo 5 a 64bitový Raspberry Pi OS. Na starších modelech a 32bitovém systému program neběží.
+Potřebujete Raspberry Pi 4 nebo 5 a 64bitový Raspberry Pi OS. Na starších modelech a 32bitovém systému program neběží. Vyzkoušeno bylo na Raspberry Pi 400 se 4 GB paměti.
 
 ## Proč je vodič červený a LED ukazuje X?
 
