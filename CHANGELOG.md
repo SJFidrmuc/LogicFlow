@@ -144,6 +144,7 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 - **Sběrnice 1–64 bitů:** rozdělovač, třístavový budič, vstup s číslem, hex klávesnice, logická sonda, funkční bloky se sběrnicovými vývody.
 - **Edice Škola:** nastavení pro učebnu se zamykáním, Správa učebny, školní knihovny (učitelská a výměnná složka třídy).
 - **Rozvinutí schématu:** pravé tlačítko na podobvodu nebo bloku → Rozvinout, nebo celé schéma najednou – o jednu úroveň nebo až po hradla a klopné obvody, v pohledu jen pro čtení s orámovanými instancemi; uložení rozvinutého obvodu jako nového projektu.
+- **Vestavěné jazyky němčina, francouzština, polština, maďarština a ruština** (malá úprava schválená do 0.5): balíčky jsou součástí programu a vydání. Jde o **strojový překlad** bez revize rodilými mluvčími; opravy jsou vítány a po revizi se označení změní.
 - **Podepsané soubory z GitHubu:** informace o nové verzi, kontrolní součty balíčků a knihovny jsou elektronicky podepsané (Ed25519, Minisign) a program podpis ověřuje; ověřené knihovny mají značku „✓ LogicFlow“. Atestace balíčků GitHubu, upozornění na neoficiální sestavení. Klíče spravuje autor samostatným programem **LogicFlow Klíče** se stejným vzhledem jako LogicFlow.
 
 ### 0.6 (2027)
