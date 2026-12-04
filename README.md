@@ -6,7 +6,7 @@ Simulátor logických obvodů pro výuku číslicové techniky. Moderní nástup
 
 ![Čítač 0–7 z klopných obvodů T v pracovní ploše Simulace](docs/screenshots/simulace.png)
 
-> **Stav:** verze 0.3.1 (milník M3). Kreslení obvodů z hradel, klopných obvodů, funkčních bloků (čítače, registry, multiplexory, dekodéry…) a podobvodů, sedmisegmentovka, simulace v reálném čase s krokováním, časový diagram, pravdivostní tabulka, evropské i americké značky, ukládání souborů a vestavěná nápověda.
+> **Stav:** verze 0.4.0 (milník M4). Kreslení obvodů z hradel, klopných obvodů, funkčních bloků (čítače, registry, multiplexory, dekodéry…) a podobvodů, simulace v reálném čase s krokováním, časový diagram, pravdivostní tabulka, evropské i americké značky; režim úprav a simulace, kontextová nabídka a schránka, knihovny prvků, světlý motiv, export obrázku, jazykové balíčky, kontrola aktualizací a nápověda z Markdownu.
 
 ## Stažení
 
@@ -98,7 +98,7 @@ Co přinesla která verze a co se chystá: **[přehled změn a plán vývoje](CH
 | ~~0.1~~ | kreslení schémat, hradla, přepínače, LED, ukládání | hotovo |
 | ~~0.2~~ | klopné obvody, generátor hodin, nápověda – připraveno na pilot ve třídě | hotovo |
 | ~~0.3~~ | podobvody, funkční bloky (čítače, registry, MUX, dekodéry…), sedmisegmentovka, americké značky | hotovo |
-| 0.4 | režim simulace, kontextová nabídka a schránka, napájení VCC/GND, knihovny prvků a vnitřní zapojení funkčních bloků, barva LED, soubor s nastavením, jazykové balíčky, světlý motiv, export obrázku, nápověda v Markdownu i v programu | 2027 |
+| ~~0.4~~ | režim simulace, kontextová nabídka a schránka, napájení VCC/GND, knihovny prvků a vnitřní zapojení funkčních bloků, barva LED, soubor s nastavením, jazykové balíčky, světlý motiv, export obrázku, nápověda v Markdownu i v programu | hotovo |
 | 0.5 | sběrnice 1–64 bitů, edice Škola pro učebny, rozvinutí schématu až na hradla a klopné obvody, podepsané aktualizace a knihovny z GitHubu, program LogicFlow Klíče pro správu klíčů | 2027 |
 | 0.6 | paměti ROM, RAM, EEPROM, hex editor, panel nástrojů, plošky rozhraní podobvodu s indikátory LED na značce a návěští sítí, maticová klávesnice a bodová matice LED, podpisy učitelů (edice Škola) | 2027 |
 | 0.7 | export do VHDL | 2027 |

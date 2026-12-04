@@ -11,9 +11,11 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 
 ## [Nevydáno]
 
+## [0.4.0] – 2026-12-04
+
 ### Přidáno
-- **Jazykové balíčky – nabídka a šablona (druhá část J1b):** nalezené jazyky jsou v nabídce Zobrazit → Jazyk i v Nastavení (název jazyka a autor překladu z hlavičky souboru); v Nastavení tlačítka Otevřít složku jazyků, Načíst jazyky znovu a Uložit šablonu překladu, výpis chyb v souborech balíčků. Zvolený načtený jazyk má vpravo nahoře vlastní tlačítko s kódem.
-- **Jazykové balíčky – načítání (první část J1b):** soubory `<kód jazyka>.ftl` ve složce `lang` vedle souboru s nastavením (např. `uk.ftl`) se při spuštění načtou jako další jazyky; chybějící texty se berou z češtiny, tvary čísel řídí jazyk balíčku a jazyk systému se použije, je-li pro něj balíček. Zatím se jazyk volí klíčem `jazyk` v `logicflow.toml`, nabídka přijde v další změně; nápověda a názvy příkazů zůstávají česky. Připravené jsou i šablona překladu a seznam jazyků pro nabídku Jazyk.
+- **Jazykové balíčky – nabídka a šablona:** nalezené jazyky jsou v nabídce Zobrazit → Jazyk i v Nastavení (název jazyka a autor překladu z hlavičky souboru); v Nastavení tlačítka Otevřít složku jazyků, Načíst jazyky znovu a Uložit šablonu překladu, výpis chyb v souborech balíčků. Zvolený načtený jazyk má vpravo nahoře vlastní tlačítko s kódem.
+- **Jazykové balíčky – načítání:** soubory `<kód jazyka>.ftl` ve složce `lang` vedle souboru s nastavením (např. `uk.ftl`) se při spuštění načtou jako další jazyky; chybějící texty se berou z češtiny, tvary čísel řídí jazyk balíčku a jazyk systému se použije, je-li pro něj balíček. Zatím se jazyk volí klíčem `jazyk` v `logicflow.toml`, nabídka přijde v další změně; nápověda a názvy příkazů zůstávají česky. Připravené jsou i šablona překladu a seznam jazyků pro nabídku Jazyk.
 - **Nápověda v programu přímo z Markdownu:** okno F1 i oblast Nápověda zobrazují stejný text jako nápověda na webu (soubory `docs/napoveda` se vloží do programu při sestavení). Nově s obrázky, tabulkami a odkazy mezi kapitolami (odkaz na web se otevře v prohlížeči); položka Nápověda → Windows hlásí nebezpečnou aplikaci otevře rovnou odpověď v Častých otázkách. Ručně opisovaná nápověda v kódu zmizela, nápověda se píše jen jednou.
 - **Knihovna prvků jako dokument** (Soubor → Nová knihovna / Otevřít knihovnu…, v Knihovně součástek tlačítko Upravit knihovnu u osobní a zapisovatelné sdílené knihovny): prvky jsou listy v Hierarchii a upravují se stejně jako podobvody (Tab, simulace, pravdivostní tabulka); okna Vlastnosti prvku… (kategorie, popis, překlad, autor, licence, verze, identita) a Vlastnosti knihovny…; zkušební plocha pro vyzkoušení prvků (neukládá se). Ctrl+S uloží `.lflib` – změněný prvek dostane verzi o jedna vyšší, nezměněné si verzi nechají; uložená knihovna se hned ukáže v panelu.
 - **Export podobvodu do knihovny** (Hierarchie → Exportovat do knihovny…, také pravé tlačítko na podobvodu v Hierarchii a na značce ve schématu): do osobní knihovny, do sdílené složky, která není jen pro čtení, nebo do nové osobní knihovny. Název, kategorie (vestavěná nebo vlastní), popis, anglický překlad, autor a licence z Nastavení. Použité podobvody se zapíšou s ním (beze změny se nezdvojí). Podobvod, který z vybrané knihovny pochází, jde uložit jako **novou verzi prvku**, nebo jako nový prvek; v projektu pak dostane záznam původu z této knihovny. Knihovna se zapisuje bezpečně (dočasný soubor a přejmenování) a před zápisem se znovu načte ze souboru.
@@ -130,19 +132,6 @@ Základ projektu, bez vydání.
 
 Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor projektu.
 
-### 0.4 (2027)
-- **Režim úprav a režim simulace:** za běhu simulace je schéma zamčené, fungují jen ovládací prvky; stav obvodu po zastavení zůstává.
-- **Kontextová nabídka** na pravém tlačítku myši a **schránka** (Ctrl+C / X / V).
-- Jemnější nastavení frekvence hodin a rychlosti simulace, krokování po hraně.
-- Napájení **VCC a GND** se značkami.
-- Autor, licence a popis přímo v souboru obvodu.
-- Barva LED a LED se dvěma vývody (anoda, katoda), import hotového obvodu jako podobvodu.
-- Soubor s nastavením v domovské složce.
-- Nápověda v programu přímo z Markdownu, jazykové balíčky.
-- Světlý motiv (projektor, tisk), export obrázku schématu PNG / SVG.
-- Kontrola aktualizací, úvodní obrazovka.
-- **Knihovny prvků:** vestavěná výuková knihovna, vnitřní zapojení funkčních bloků (Tab na bloku), osobní knihovny a sdílené složky, export podobvodu do knihovny.
-
 ### 0.5 (2027)
 - **Sběrnice 1–64 bitů:** rozdělovač, třístavový budič, vstup s číslem, hex klávesnice, logická sonda, funkční bloky se sběrnicovými vývody.
 - **Edice Škola:** nastavení pro učebnu se zamykáním, Správa učebny, školní knihovny (učitelská a výměnná složka třídy).
@@ -173,7 +162,8 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 - Online knihovna obvodů přímo v programu.
 - Verilog, Karnaughovy mapy, nahrání do FPGA, úlohy s automatickou kontrolou.
 
-[Nevydáno]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.3.1...HEAD
+[Nevydáno]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/SJFidrmuc/LogicFlow/releases/tag/v0.3.1
 [0.3.0]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.2.0...v0.3.1
 [0.2.0]: https://github.com/SJFidrmuc/LogicFlow/releases/tag/v0.2.0

@@ -11,9 +11,11 @@ Ready-made programs to download: [Releases](https://github.com/SJFidrmuc/LogicFl
 
 ## [Unreleased]
 
+## [0.4.0] – 2026-12-04
+
 ### Added
-- **Language packs – menu and template (second part of J1b):** the languages that are found are listed in View → Language and in Settings (language name and translation author from the file header); Settings has the buttons Open languages folder, Reload languages and Save translation template and lists the errors in the pack files. A chosen loaded language gets its own button with its code in the top right corner.
-- **Language packs – loading (first part of J1b):** files `<language code>.ftl` in the `lang` folder next to the settings file (e.g. `uk.ftl`) are loaded at start-up as further languages; missing texts are taken from Czech, number forms follow the language of the pack, and the system language is used if there is a pack for it. For now the language is set by the `jazyk` key in `logicflow.toml`; the menu comes in the next change; the help and command names stay in Czech. The translation template and the list of languages for the Language menu are ready too.
+- **Language packs – menu and template:** the languages that are found are listed in View → Language and in Settings (language name and translation author from the file header); Settings has the buttons Open languages folder, Reload languages and Save translation template and lists the errors in the pack files. A chosen loaded language gets its own button with its code in the top right corner.
+- **Language packs – loading:** files `<language code>.ftl` in the `lang` folder next to the settings file (e.g. `uk.ftl`) are loaded at start-up as further languages; missing texts are taken from Czech, number forms follow the language of the pack, and the system language is used if there is a pack for it. For now the language is set by the `jazyk` key in `logicflow.toml`; the menu comes in the next change; the help and command names stay in Czech. The translation template and the list of languages for the Language menu are ready too.
 - **In-program help straight from Markdown:** the F1 window and the Help area show the same text as the help on the web (the files in `docs/napoveda` are embedded into the program at build time). Now with images, tables and links between chapters (a web link opens in the browser); Help → Windows reports a dangerous app opens the answer in the FAQ right away. The hand-copied help in the code is gone, the help is written only once.
 - **Element library as a document** (File → New library / Open library…, an Edit library button in the Component library for a personal or writable shared library): the elements are sheets in the Hierarchy, edited just like subcircuits (Tab, simulation, truth table); Element properties… (category, description, translation, author, licence, version, identity) and Library properties… windows; a test area for trying out the elements (not saved). Ctrl+S saves the `.lflib` – a changed element gets a version one higher, unchanged ones keep theirs; the saved library shows up in the panel right away.
 - **Exporting a subcircuit into a library** (Hierarchy → Export to library…, also right-click on a subcircuit in the Hierarchy and on its symbol in the schematic): into a personal library, a shared folder that is not read-only, or a new personal library. Name, category (built-in or custom), description, Czech translation, author and licence from the Settings. The used subcircuits are written with it (unchanged ones are not duplicated). A subcircuit that comes from the chosen library can be saved as a **new version of the element** or as a new element; in the project it then gets an origin record from this library. The library is written safely (temporary file and rename) and read again from the file before writing.
@@ -130,19 +132,6 @@ Project foundation, not released.
 
 Approximate – the order and content may change. The detailed plan is kept by the project author.
 
-### 0.4 (2027)
-- **Edit mode and simulation mode:** while the simulation runs, the schematic is locked and only the controls work; the circuit state stays after stopping.
-- **Context menu** on the right mouse button and **clipboard** (Ctrl+C / X / V).
-- Finer setting of the clock frequency and simulation speed, stepping by one edge.
-- **VCC and GND** power supply with symbols.
-- Author, licence and description stored in the circuit file.
-- LED colour and a two-pin LED (anode, cathode), importing a finished circuit as a subcircuit.
-- Settings file in the home folder.
-- In-program help directly from Markdown, language packs.
-- Light theme (projector, printing), exporting a schematic image as PNG / SVG.
-- Update check, splash screen.
-- **Component libraries:** built-in teaching library, internal circuits of function blocks (Tab on a block), personal libraries and shared folders, exporting a subcircuit to a library.
-
 ### 0.5 (2027)
 - **Buses 1–64 bits wide:** splitter, tri-state buffer, number input, hex keypad, logic probe, function blocks with bus pins.
 - **School edition:** classroom settings with locking, Classroom administration, school libraries (teacher's and class exchange folder).
@@ -173,7 +162,8 @@ Approximate – the order and content may change. The detailed plan is kept by t
 - Online circuit library directly in the program.
 - Verilog, Karnaugh maps, uploading to an FPGA, exercises with automatic checking.
 
-[Unreleased]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/SJFidrmuc/LogicFlow/releases/tag/v0.3.1
 [0.3.0]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.2.0...v0.3.1
 [0.2.0]: https://github.com/SJFidrmuc/LogicFlow/releases/tag/v0.2.0
