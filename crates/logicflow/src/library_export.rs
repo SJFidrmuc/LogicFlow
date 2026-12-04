@@ -141,8 +141,8 @@ pub struct ExportWindow {
 ///
 /// [en] Translation language in the window: English in the Czech interface, Czech in the English one.
 pub fn translation_lang(lang: Lang) -> &'static str {
-    match lang {
-        Lang::Cs => "en",
+    match lang.base() {
+        Lang::Cs | Lang::Ext(_) => "en",
         Lang::En => "cs",
     }
 }
@@ -357,8 +357,8 @@ impl ExportWindow {
                                 .width(24.0)
                                 .show_ui(ui, |ui| {
                                     for c in CATEGORIES {
-                                        let name = match lang {
-                                            Lang::Cs => c.cs,
+                                        let name = match lang.base() {
+                                            Lang::Cs | Lang::Ext(_) => c.cs,
                                             Lang::En => c.en,
                                         };
                                         if ui
@@ -496,8 +496,8 @@ impl ExportWindow {
         libs.reload();
         project.set_origins(&report.origins);
         let name = library.info.display_name(lang.code()).to_owned();
-        let (open, close) = match lang {
-            Lang::Cs => ("„", "“"),
+        let (open, close) = match lang.base() {
+            Lang::Cs | Lang::Ext(_) => ("„", "“"),
             Lang::En => ("“", "”"),
         };
         // Jen nenulové počty: „nové prvky 2, beze změny 1“.

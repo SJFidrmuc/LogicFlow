@@ -399,3 +399,5 @@ running = Simulation running
 paused = Simulation paused
 unsaved = unsaved
 tick = tick
+language-name = English
+language-author = Stanislav Jan Fidrmuc

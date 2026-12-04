@@ -520,8 +520,8 @@ fn collect_links(blocks: &[Block], out: &mut Vec<(String, String)>) {
 pub fn chapters(lang: Lang) -> &'static [Chapter] {
     static CS: OnceLock<Vec<Chapter>> = OnceLock::new();
     static EN: OnceLock<Vec<Chapter>> = OnceLock::new();
-    match lang {
-        Lang::Cs => CS.get_or_init(|| load("cs")),
+    match lang.base() {
+        Lang::Cs | Lang::Ext(_) => CS.get_or_init(|| load("cs")),
         Lang::En => EN.get_or_init(|| load("en")),
     }
 }

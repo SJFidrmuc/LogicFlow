@@ -9,7 +9,7 @@ use crate::examples;
 use crate::export;
 use crate::filedialog::{self, FileDialog};
 use crate::help::HelpWindow;
-use crate::i18n::{Lang, T, tr, tr_args};
+use crate::i18n::{self, Lang, T, tr, tr_args};
 use crate::panels::TruthCache;
 use crate::panes::{self, AreaBehavior, Pane, Workspace};
 use crate::project::{ImportError, Project};
@@ -307,6 +307,11 @@ impl LogicFlowApp {
         theme::apply(&cc.egui_ctx);
         // Výchozí hodnoty podle systému; soubor s nastavením je přepíše.
         // [en] Defaults according to the system; the settings file overrides them.
+        // Jazykové balíčky ze složky `lang` se načtou před nastavením, aby šel jazyk zvolit podle kódu.
+        // [en] Language packs from the `lang` folder are loaded before the settings so that the language can be chosen by code.
+        if let Some(dir) = settings::lang_folder() {
+            let _ = i18n::load_packs(&dir);
+        }
         let defaults = Settings::for_locale(sys_locale::get_locale().as_deref());
         let settings_path = settings::folder().map(|d| d.join(settings::FILE_NAME));
         let mut error = None;
@@ -1835,8 +1840,8 @@ fn speed_text(v: f64) -> String {
 /// [en] Simulated time for the status bar, e.g. "12.25 s" (with a decimal point in English).
 fn time_text(t: f64, lang: Lang) -> String {
     let text = format!("{t:.2} s");
-    match lang {
-        Lang::Cs => text.replace('.', ","),
+    match lang.base() {
+        Lang::Cs | Lang::Ext(_) => text.replace('.', ","),
         Lang::En => text,
     }
 }

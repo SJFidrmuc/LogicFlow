@@ -180,8 +180,8 @@ pub fn led_color_name(color: LedColor, lang: Lang) -> &'static str {
 ///
 /// [en] Name of a function block including its size (“Multiplexer 4:1”, “4-bit counter”).
 pub fn block_name(block: BlockKind, lang: Lang) -> String {
-    let bit = |n: u8| match lang {
-        Lang::Cs => format!("{n}bitový"),
+    let bit = |n: u8| match lang.base() {
+        Lang::Cs | Lang::Ext(_) => format!("{n}bitový"),
         Lang::En => format!("{n}-bit"),
     };
     match block {
@@ -192,14 +192,14 @@ pub fn block_name(block: BlockKind, lang: Lang) -> String {
         BlockKind::Encoder { bits } => {
             format!("{} {}:{bits}", tr(lang, T::BlkEncoder), 1 << bits)
         }
-        BlockKind::Adder { bits: 1 } => match lang {
-            Lang::Cs => "Úplná sčítačka (1 bit)".to_owned(),
+        BlockKind::Adder { bits: 1 } => match lang.base() {
+            Lang::Cs | Lang::Ext(_) => "Úplná sčítačka (1 bit)".to_owned(),
             Lang::En => "Full adder (1 bit)".to_owned(),
         },
         // Sčítačka je ženského rodu: „4bitová“.
         // [en] “Sčítačka” is feminine in Czech: “4bitová”.
-        BlockKind::Adder { bits } => match lang {
-            Lang::Cs => format!("{} {bits}bitová", tr(lang, T::BlkAdder)),
+        BlockKind::Adder { bits } => match lang.base() {
+            Lang::Cs | Lang::Ext(_) => format!("{} {bits}bitová", tr(lang, T::BlkAdder)),
             Lang::En => format!("{} {}", tr(lang, T::BlkAdder), bit(bits)),
         },
         BlockKind::Comparator { bits } => {
