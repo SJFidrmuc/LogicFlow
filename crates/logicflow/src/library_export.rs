@@ -26,7 +26,7 @@ use crate::i18n::{Lang, T, tr};
 use crate::libraries::{Libraries, Source};
 use crate::project::{Project, today};
 use crate::settings::Settings;
-use crate::theme::colors;
+use logicflow_vzhled::colors;
 
 /// Knihovna, do které jde zapisovat.
 ///

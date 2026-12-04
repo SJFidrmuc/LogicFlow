@@ -25,7 +25,7 @@ use egui::{RichText, TextureHandle, Ui};
 use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 
 use crate::i18n::{Lang, T, tr};
-use crate::theme::colors;
+use logicflow_vzhled::colors;
 
 /// Soubory nápovědy vložené při sestavení (`build.rs`).
 ///

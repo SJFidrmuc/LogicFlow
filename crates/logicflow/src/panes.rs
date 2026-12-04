@@ -13,10 +13,10 @@ use crate::i18n::{Lang, T, tr};
 use crate::panels::{self, TruthCache};
 use crate::project::Project;
 use crate::schematic::SchematicView;
-use crate::theme::colors;
 use crate::timing;
 use egui::{RichText, Sense, Ui};
 use egui_tiles::{Behavior, SimplificationOptions, TileId, Tiles, Tree, UiResponse};
+use logicflow_vzhled::colors;
 
 /// Typ editoru zobrazeného v oblasti.
 ///

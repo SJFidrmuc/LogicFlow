@@ -7,11 +7,11 @@ use crate::commands::{self, Command};
 use crate::i18n::{Lang, T, tr};
 use crate::libraries::{self, Libraries, Source};
 use crate::project::{Project, natural_cmp};
-use crate::theme::{colors, signal_color};
 use egui::{RichText, Ui};
 use logicflow_core::SubcircuitOrigin;
 use logicflow_core::library::LibraryItem;
 use logicflow_core::{BlockKind, ComponentKind, FlipFlopKind, GateKind, LogicValue, PinSide};
+use logicflow_vzhled::{colors, signal_color};
 
 /// Obsah panelu s posuvníkem a okraji.
 ///
@@ -41,7 +41,7 @@ fn value_text(v: LogicValue) -> RichText {
     RichText::new(v.to_string())
         .monospace()
         .strong()
-        .color(crate::theme::signal_color(v))
+        .color(logicflow_vzhled::signal_color(v))
 }
 
 /// Panel Vlastnosti: vlastnosti vybrané součástky, nebo souhrn výběru.
@@ -1632,7 +1632,7 @@ pub fn truth_table(ui: &mut Ui, project: &Project, cache: &mut TruthCache, lang:
                         let color = if *v == LogicValue::Zero {
                             colors::text()
                         } else {
-                            crate::theme::signal_color(*v)
+                            logicflow_vzhled::signal_color(*v)
                         };
                         ui.label(cell(v.to_string(), color));
                     }

@@ -15,11 +15,11 @@ use crate::panes::{self, AreaBehavior, Pane, Workspace};
 use crate::project::{ImportError, Project};
 use crate::settings::{self, Settings, SharedFolder};
 use crate::symbols::SymbolStyle;
-use crate::theme::{self, ThemeChoice, colors};
 use crate::update;
 use egui::{Key, RichText};
 use egui_tiles::Tree;
 use logicflow_core::CircuitInfo;
+use logicflow_vzhled::{self as theme, ThemeChoice, colors};
 use std::path::PathBuf;
 use std::time::Duration;
 // Instant z web-time: v nativním programu je to std::time::Instant, ve webové verzi

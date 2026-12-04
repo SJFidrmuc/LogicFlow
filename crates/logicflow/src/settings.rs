@@ -33,7 +33,7 @@ use serde::Deserialize;
 
 use crate::i18n::Lang;
 use crate::symbols::SymbolStyle;
-use crate::theme::ThemeChoice;
+use logicflow_vzhled::ThemeChoice;
 
 /// Název souboru s nastavením.
 ///

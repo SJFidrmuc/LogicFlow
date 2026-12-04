@@ -24,7 +24,7 @@ use crate::i18n::{Lang, T, tr, tr_args};
 use crate::project::Project;
 use crate::schematic::{self, DrawOptions};
 use crate::symbols::Camera;
-use crate::theme::{self, colors};
+use logicflow_vzhled::{self as theme, colors};
 
 /// Pixelů na jednotku mřížky v SVG (při 96 DPI odpovídá zvětšení 100 % v programu).
 ///

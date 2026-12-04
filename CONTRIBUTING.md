@@ -9,7 +9,7 @@
 
 ## Struktura kódu
 
-Pro orientaci v kódu slouží diagram [docs/architektura.svg](docs/architektura.svg): aplikace (`crates/logicflow`) s hlavní smyčkou, editory a stavem projektu (`Project`) a jádro bez grafiky (`crates/logicflow-core`) s modelem obvodu (`Circuit`) a simulátorem (`Simulator`). Dole jsou popsané typické toky dat – úprava schématu, přepínač, běh času, kreslení a soubor.
+Pro orientaci v kódu slouží diagram [docs/architektura.svg](docs/architektura.svg): aplikace (`crates/logicflow`) s hlavní smyčkou, editory a stavem projektu (`Project`), jádro bez grafiky (`crates/logicflow-core`) s modelem obvodu (`Circuit`) a simulátorem (`Simulator`) a sdílený vzhled (`crates/logicflow-vzhled`: motivy, barvy a písma; používá ho i LogicFlow Klíče). Dole jsou popsané typické toky dat – úprava schématu, přepínač, běh času, kreslení a soubor.
 
 Když změna přidá nový modul nebo změní tok dat (například soubor s nastavením, knihovny, sběrnice), upravte i diagram. Je to ručně psané SVG; náhled jako PNG: `rsvg-convert docs/architektura.svg -o /tmp/architektura.png`.
 

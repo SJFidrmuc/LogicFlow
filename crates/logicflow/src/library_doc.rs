@@ -27,7 +27,7 @@ use logicflow_core::library::{
 
 use crate::i18n::{Lang, T, tr};
 use crate::library_export::translation_lang;
-use crate::theme::colors;
+use logicflow_vzhled::colors;
 
 /// Popis knihovny otevřené jako dokument: hlavička a popisy prvků (podle čísla
 /// podobvodu), k tomu stav při posledním uložení pro zjištění změn.

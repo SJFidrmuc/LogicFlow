@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/logicflow-core", "crates/logicflow"]
+members = ["crates/logicflow-core", "crates/logicflow-vzhled", "crates/logicflow"]
 
 [workspace.package]
 version = "0.4.0"
@@ -12,6 +12,7 @@ repository = "https://github.com/SJFidrmuc/LogicFlow"
 
 [workspace.dependencies]
 logicflow-core = { path = "crates/logicflow-core" }
+logicflow-vzhled = { path = "crates/logicflow-vzhled" }
 eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "wayland", "x11", "clipboard", "accesskit", "links", "persistence"] }
 egui = "0.37"
 egui_tiles = "0.18"
