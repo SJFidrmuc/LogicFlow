@@ -11,6 +11,10 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 
 ## [Nevydáno]
 
+### Změněno
+- **Snímky v nápovědě z verze 0.4:** úvodní obrazovka (ukazovala „verze 0.3.1“), okno s popisky oblastí, simulace s časovým diagramem, pravdivostní tabulka, funkční bloky, podobvody a Vlastnosti klopného obvodu odpovídají vzhledu 0.4 (režim simulace, napájení VCC/GND v knihovně, nový stavový řádek).
+- **Semafor ve výukové knihovně má barevná světla:** LED L1 červená, L2 žlutá (oranžová), L3 zelená. Sestavovač knihovny umí výstup s barvou LED (`vystup_barva`).
+
 ## [0.4.0] – 2026-12-04
 
 ### Přidáno

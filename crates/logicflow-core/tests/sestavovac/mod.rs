@@ -23,7 +23,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use logicflow_core::sim::Netlist;
-use logicflow_core::{Circuit, ComponentKind, FlipFlopKind, GateKind, Point, SubcircuitDef};
+use logicflow_core::{
+    Circuit, ComponentKind, FlipFlopKind, GateKind, LedColor, Point, SubcircuitDef,
+};
 
 /// Signál (síť) ve sestavovaném obvodu.
 ///
@@ -235,7 +237,14 @@ impl Sestavovac {
     ///
     /// [en] Circuit output – an LED with a label in the last column (forms the item's interface).
     pub fn vystup(&mut self, label: &str, sig: Sig) {
-        let p = self.add(ComponentKind::LED, None, label);
+        self.vystup_barva(label, sig, LedColor::Red);
+    }
+
+    /// Výstup obvodu – LED zvolené barvy (např. světla semaforu).
+    ///
+    /// [en] Circuit output – an LED of the chosen colour (e.g. traffic lights).
+    pub fn vystup_barva(&mut self, label: &str, sig: Sig, color: LedColor) {
+        let p = self.add(ComponentKind::LED.with_led_color(color), None, label);
         self.spoj(p, 0, sig);
     }
 

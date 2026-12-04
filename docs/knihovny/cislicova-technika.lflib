@@ -1,7 +1,7 @@
 {
   "format": 1,
   "type": "logicflow-library",
-  "app": "LogicFlow 0.3.1",
+  "app": "LogicFlow 0.4.0",
   "library": {
     "uid": "22e3b7de-7bdd-429b-8c26-275bf7a1298e",
     "name": "Číslicová technika – výukové prvky",
@@ -18103,7 +18103,8 @@
           {
             "id": 7,
             "kind": {
-              "type": "led"
+              "type": "led",
+              "color": "yellow"
             },
             "pos": {
               "x": 42,
@@ -18115,7 +18116,8 @@
           {
             "id": 8,
             "kind": {
-              "type": "led"
+              "type": "led",
+              "color": "green"
             },
             "pos": {
               "x": 42,
