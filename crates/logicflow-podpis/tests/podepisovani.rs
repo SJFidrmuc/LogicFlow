@@ -109,6 +109,7 @@ fn vydane_odvolane_projde_overenim() {
     let zaznam = OdvolanyKlic {
         id: "0123456789ABCDEF".into(),
         datum: den("2027-02-01"),
+        neplatne_od: None,
         duvod: "ztráta klíče".into(),
     };
     let text = vydat_odvolane(

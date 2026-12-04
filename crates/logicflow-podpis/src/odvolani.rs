@@ -20,27 +20,51 @@ pub struct OdvolanyKlic {
     ///
     /// [en] When the key was revoked.
     pub datum: Datum,
+    /// Od kterého dne podpisy tohoto klíče **neplatí**. Chybí-li, je to `datum`, takže podpisy
+    /// z doby před odvoláním zůstanou platné (jako v běžné PKI). Při prozrazení klíče se
+    /// nastaví na nejdřívější možný den úniku, případně na začátek platnosti certifikátu
+    /// (neplatí nic).
+    ///
+    /// [en] From which day signatures of this key are **not valid**. If missing, it is `datum`,
+    /// so signatures from before the revocation stay valid (as in ordinary PKI). When a key
+    /// is compromised, it is set to the earliest possible day of the leak, or to the start of
+    /// the certificate's validity (nothing is valid).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub neplatne_od: Option<Datum>,
     /// Důvod (veřejný, bez osobních údajů).
     ///
     /// [en] The reason (public, without personal data).
     pub duvod: String,
 }
 
+impl OdvolanyKlic {
+    /// První den, od kterého podpisy klíče neplatí.
+    ///
+    /// [en] The first day from which the key's signatures are not valid.
+    pub fn neplatne_od(&self) -> Datum {
+        self.neplatne_od.unwrap_or(self.datum)
+    }
+}
+
 /// Seznam odvolaných klíčů (`klice/odvolane.json`), podepsaný kořenovým klíčem.
 ///
 /// Objekt se dá vytvořit jen z **ověřeného** textu ([`Odvolane::z_json`]) nebo jako prázdný
-/// ([`Odvolane::prazdne`]), takže se nedá omylem použít neověřený seznam. Odvolaný klíč je
-/// neplatný **vždy**, i pro podpisy z doby před odvoláním (uniklý klíč by si mohl datum
-/// podpisu zpětně nastavit). Program si má pamatovat nejnovější seznam (`aktualizovano`) a
-/// starší nepřijmout, aby útočník nemohl vrátit odvolání.
+/// ([`Odvolane::prazdne`]), takže se nedá omylem použít neověřený seznam. Podpisy odvolaného
+/// klíče platí, jen když vznikly **před** dnem `neplatne_od` (výchozí je den odvolání). Datum
+/// podpisu je ale tvrzení podepisujícího, uniklý klíč by si ho mohl zpětně nastavit – proto
+/// se při prozrazení klíče `neplatne_od` nastavuje na nejdřívější možný den úniku. Program si
+/// má pamatovat nejnovější seznam (`aktualizovano`) a starší nepřijmout, aby útočník nemohl
+/// vrátit odvolání.
 ///
 /// [en] The list of revoked keys (`klice/odvolane.json`), signed by the root key.
 ///
 /// The object can only be made from a **verified** text ([`Odvolane::z_json`]) or as an empty
-/// one ([`Odvolane::prazdne`]), so an unverified list cannot be used by mistake. A revoked key
-/// is invalid **always**, even for signatures from before the revocation (a leaked key could
-/// set the signing date backwards). The program should remember the newest list
-/// (`aktualizovano`) and not accept an older one, so that an attacker cannot undo a revocation.
+/// one ([`Odvolane::prazdne`]), so an unverified list cannot be used by mistake. Signatures
+/// of a revoked key are valid only if made **before** the day `neplatne_od` (the revocation
+/// day by default). The signing date is, however, the signer's claim and a leaked key could
+/// set it backwards – so for a compromised key `neplatne_od` is set to the earliest possible
+/// day of the leak. The program should remember the newest list (`aktualizovano`) and not
+/// accept an older one, so that an attacker cannot undo a revocation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Odvolane {
     aktualizovano: Option<Datum>,

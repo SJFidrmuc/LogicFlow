@@ -79,14 +79,14 @@ pub fn overit_korenem(data: &[u8], podpis: &str, koreny: &[VerejnyKlic]) -> Resu
 /// Ověří podpis souboru klíčem z certifikátu.
 ///
 /// Postup: certifikát musí podepsat důvěryhodný kořen a v den `kdy` platit, jeho klíč nesmí
-/// být na seznamu odvolaných, role musí být mezi `povolene_role` a podpis dat musí sedět.
+/// být v den `kdy` odvolaný (viz [`crate::OdvolanyKlic::neplatne_od`]), role musí být mezi `povolene_role` a podpis dat musí sedět.
 /// `kdy` je den, k němuž se platnost posuzuje: dnešek pro novinky (aktualizace), u starších
 /// podpisů den podpisu (viz [`datum_podpisu`]).
 ///
 /// [en] Verifies a file signature with the key from a certificate.
 ///
 /// Procedure: the certificate must be signed by a trusted root and valid on day `kdy`, its key
-/// must not be on the revocation list, the role must be among `povolene_role` and the
+/// must not be revoked on day `kdy` (see [`crate::OdvolanyKlic::neplatne_od`]), the role must be among `povolene_role` and the
 /// signature of the data must match. `kdy` is the day validity is judged at: today for news
 /// (updates), for older signatures the day of the signature (see [`datum_podpisu`]).
 pub fn overit_podpis(
@@ -99,7 +99,9 @@ pub fn overit_podpis(
     kdy: Datum,
 ) -> Result<Overeno, Chyba> {
     let overene: OvereneCertifikat = certifikat.overit(koreny, kdy)?;
-    if let Some(zaznam) = odvolane.najdi(&overene.klic().id()) {
+    if let Some(zaznam) = odvolane.najdi(&overene.klic().id())
+        && kdy >= zaznam.neplatne_od()
+    {
         return Err(Chyba::Odvolan {
             duvod: zaznam.duvod.clone(),
         });
@@ -132,11 +134,12 @@ pub fn overit_podpis(
 
 /// Den podpisu z `timestamp:<sekundy>` v důvěryhodném komentáři, který Minisign vytváří
 /// sám. Je to tvrzení podepisujícího (útočník s uniklým klíčem by ho zfalšoval), proto se
-/// odvolání posuzuje bez ohledu na něj.
+/// při prozrazení klíče se `neplatne_od` nastavuje na nejdřívější možný den úniku.
 ///
 /// [en] The day of the signature from the `timestamp:<seconds>` in the trusted comment, which
 /// Minisign creates by itself. It is the signer's claim (an attacker with a leaked key could
-/// fake it), which is why revocation is judged regardless of it.
+/// fake it), which is why `neplatne_od` is set to the earliest possible day of the leak
+/// when a key is compromised.
 pub fn datum_podpisu(duveryhodny_komentar: &str) -> Option<Datum> {
     let zbytek = duveryhodny_komentar
         .split_whitespace()

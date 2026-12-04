@@ -63,14 +63,14 @@ Podepsaný kořenovým klíčem, v repozitáři v `klice/odvolane.json`.
 | `format` | celé číslo | verze formátu, nyní `1` |
 | `type` | text | vždy `logicflow-revocations` |
 | `aktualizovano` | datum | den, k němuž je seznam aktuální; program nepřijme starší seznam než ten, který už zná |
-| `klice` | pole | záznamy `{ "id": …, "datum": …, "duvod": … }`; důvod je veřejný, bez osobních údajů |
+| `klice` | pole | záznamy `{ "id": …, "datum": …, "neplatne_od": …, "duvod": … }`; `neplatne_od` je nepovinné (výchozí je `datum`), důvod je veřejný, bez osobních údajů |
 | `podpis` | text | podpis kořenového klíče |
 
 ## Jak se ověřuje
 
 1. **Certifikát:** `id` odpovídá klíči, `platnost_od` ≤ `platnost_do`, den ověření leží v platnosti a podpis sedí s některým z důvěryhodných **kořenových klíčů** (hlavní a záložní, zabudované v programu).
-2. **Odvolání:** klíč nesmí být v seznamu odvolaných. Odvolaný klíč je neplatný **vždy**, i pro podpisy z doby před odvoláním.
+2. **Odvolání:** odvolaný klíč neplatí **ode dne `neplatne_od`** (výchozí je den odvolání). Podpisy z doby před tímto dnem zůstávají platné, jako v běžné PKI. Při prozrazení klíče nastaví autor `neplatne_od` na nejdřívější možný den úniku (nejdřív ale na začátek platnosti certifikátu, pak neplatí žádný podpis).
 3. **Role:** role z certifikátu musí být mezi rolemi povolenými pro daný účel (například `latest.json` jen `vydani`).
 4. **Podpis dat:** podpis Minisign sedí s klíčem z certifikátu, a to včetně důvěryhodného komentáře.
 
-Den, k němuž se platnost certifikátu posuzuje, je u novinek (kontrola aktualizací) dnešek, u starších podpisů **den podpisu** z `timestamp:` v důvěryhodném komentáři. Je to tvrzení podepisujícího; proto o odvolání rozhoduje seznam, ne datum.
+Den, k němuž se platnost certifikátu posuzuje, je u novinek (kontrola aktualizací) dnešek, u starších podpisů **den podpisu** z `timestamp:` v důvěryhodném komentáři. Je to tvrzení podepisujícího: uniklý klíč by si mohl datum zpětně nastavit. Proto se při prozrazení klíče `neplatne_od` nastavuje na nejdřívější možný den úniku; u běžného odvolání (odchod učitele, ztráta klíče bez úniku) to není potřeba.

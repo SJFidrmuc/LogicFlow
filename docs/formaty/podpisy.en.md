@@ -63,14 +63,14 @@ Signed by the root key, in the repository as `klice/odvolane.json`.
 | `format` | integer | format version, now `1` |
 | `type` | text | always `logicflow-revocations` |
 | `aktualizovano` | date | the day the list is current at; the program does not accept a list older than the one it already knows |
-| `klice` | array | records `{ "id": …, "datum": …, "duvod": … }`; the reason is public, without personal data |
+| `klice` | array | records `{ "id": …, "datum": …, "neplatne_od": …, "duvod": … }`; `neplatne_od` is optional (default `datum`), the reason is public, without personal data |
 | `podpis` | text | root key signature |
 
 ## How verification works
 
 1. **Certificate:** `id` matches the key, `platnost_od` ≤ `platnost_do`, the verification day lies within the validity and the signature matches one of the trusted **root keys** (the main and the backup one, built into the program).
-2. **Revocation:** the key must not be on the revocation list. A revoked key is invalid **always**, even for signatures from before the revocation.
+2. **Revocation:** a revoked key is not valid **from the day `neplatne_od`** (the revocation day by default). Signatures from before that day stay valid, as in ordinary PKI. When a key is compromised, the author sets `neplatne_od` to the earliest possible day of the leak (at earliest the start of the certificate's validity, which invalidates every signature).
 3. **Role:** the role from the certificate must be among the roles allowed for the purpose (for example `latest.json` only `vydani`).
 4. **Data signature:** the Minisign signature matches the key from the certificate, including the trusted comment.
 
-The day the certificate's validity is judged at is today for news (update check), and for older signatures the **signing day** from the `timestamp:` in the trusted comment. It is the signer's claim, which is why the list, not the date, decides about revocation.
+The day the certificate's validity is judged at is today for news (update check), and for older signatures the **signing day** from the `timestamp:` in the trusted comment. It is the signer's claim: a leaked key could set the date backwards. That is why `neplatne_od` is set to the earliest possible day of the leak when a key is compromised; for an ordinary revocation (a teacher leaving, a key lost without a leak) this is not needed.

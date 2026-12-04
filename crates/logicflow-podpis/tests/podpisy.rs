@@ -414,7 +414,7 @@ fn seznam(koren: &Klic, klice: Value, aktualizovano: &str) -> String {
 }
 
 #[test]
-fn odvolany_klic_je_neplatny_vzdy() {
+fn odvolani_plati_od_data_podpisy_pred_nim_zustavaji() {
     let koren = Klic::novy();
     let ucitel = Klic::novy();
     let cert = Certifikat::z_json(&certifikat(
@@ -427,26 +427,86 @@ fn odvolany_klic_je_neplatny_vzdy() {
     .unwrap();
     let koreny = [koren.overovaci()];
     let odvolane = Odvolane::z_json(&seznam(&koren, json!([{"id": ucitel.overovaci().id(), "datum": "2027-02-01", "duvod": "ztráta klíče"}]), "2027-02-01"), &koreny).unwrap();
-    // I podpis z doby před odvoláním (datum podpisu 2026-12-04) je neplatný.
-    // [en] Even a signature from before the revocation (signing date 2026-12-04) is invalid.
     let podpis = ucitel.podepsat(b"data", "timestamp:1796342400");
-    let vysledek = overit_podpis(
-        b"data",
-        &podpis,
-        &cert,
-        &koreny,
-        &odvolane,
-        &[Role::Ucitel],
-        den("2026-12-04"),
+    let overit = |kdy: &str| {
+        overit_podpis(
+            b"data",
+            &podpis,
+            &cert,
+            &koreny,
+            &odvolane,
+            &[Role::Ucitel],
+            den(kdy),
+        )
+    };
+    // Podpis z doby před odvoláním (datum podpisu 2026-12-04) platí…
+    // [en] A signature from before the revocation (signing date 2026-12-04) is valid…
+    assert!(overit("2026-12-04").is_ok());
+    assert!(overit("2027-01-31").is_ok());
+    // …ale od dne odvolání už ne, tedy ani novinka ověřovaná dnes.
+    // [en] …but not from the revocation day on, so not news verified today either.
+    assert_eq!(
+        overit("2027-02-01").unwrap_err(),
+        Chyba::Odvolan {
+            duvod: "ztráta klíče".into()
+        }
     );
     assert_eq!(
-        vysledek.unwrap_err(),
+        overit("2028-01-01").unwrap_err(),
         Chyba::Odvolan {
             duvod: "ztráta klíče".into()
         }
     );
     assert_eq!(odvolane.aktualizovano(), Some(den("2027-02-01")));
     assert_eq!(odvolane.klice().len(), 1);
+}
+
+#[test]
+fn prozrazeny_klic_s_drivejsim_neplatne_od() {
+    let koren = Klic::novy();
+    let ucitel = Klic::novy();
+    let cert = Certifikat::z_json(&certifikat(
+        &koren,
+        &ucitel,
+        "ucitel",
+        "2026-12-01",
+        "2029-12-01",
+    ))
+    .unwrap();
+    let koreny = [koren.overovaci()];
+    // Odvoláno 2027-02-01, ale klíč mohl uniknout už 2026-12-10.
+    // [en] Revoked on 2027-02-01, but the key may have leaked as early as 2026-12-10.
+    let odvolane = Odvolane::z_json(&seznam(&koren, json!([{"id": ucitel.overovaci().id(), "datum": "2027-02-01", "neplatne_od": "2026-12-10", "duvod": "únik klíče"}]), "2027-02-01"), &koreny).unwrap();
+    let podpis = ucitel.podepsat(b"data", "x");
+    let overit = |kdy: &str| {
+        overit_podpis(
+            b"data",
+            &podpis,
+            &cert,
+            &koreny,
+            &odvolane,
+            &[Role::Ucitel],
+            den(kdy),
+        )
+    };
+    assert!(overit("2026-12-09").is_ok());
+    assert!(overit("2026-12-10").is_err());
+    assert!(overit("2027-01-15").is_err());
+    // Neplatné vše: neplatne_od = začátek platnosti certifikátu.
+    // [en] Everything invalid: neplatne_od = start of the certificate's validity.
+    let vse = Odvolane::z_json(&seznam(&koren, json!([{"id": ucitel.overovaci().id(), "datum": "2027-02-01", "neplatne_od": "2026-12-01", "duvod": "únik klíče"}]), "2027-02-01"), &koreny).unwrap();
+    assert!(
+        overit_podpis(
+            b"data",
+            &podpis,
+            &cert,
+            &koreny,
+            &vse,
+            &[Role::Ucitel],
+            den("2026-12-01")
+        )
+        .is_err()
+    );
 }
 
 #[test]
