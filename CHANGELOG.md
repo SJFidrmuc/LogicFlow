@@ -12,6 +12,7 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 ## [Nevydáno]
 
 ### Přidáno
+- **Knihovna `logicflow-podpis` (příprava podepisování, etapa E7):** ověřování podpisů Ed25519 ve formátu Minisign, certifikáty `.lfcert` kořenového klíče, seznam odvolaných klíčů, kanonický JSON pro podpis a otisk klíče `LF-XXXX-XXXX-XXXX-XXXX-XXXX` (100 bitů). Pole `algoritmus` v certifikátu (výchozí `ed25519`) je rezerva pro pozdější jiné druhy klíčů. Jde i do WebAssembly; vytváření klíčů a podepisování je za volbou `podepisovani` a v LogicFlow se nepřekládá. Program se zatím nemění, použije ji kontrola aktualizací a program LogicFlow Klíče. Formát je v `docs/formaty/podpisy.md`.
 - **Vestavěné jazyky němčina, francouzština, polština, maďarština a ruština:** balíčky `crates/logicflow/lang/<kód>/logicflow.ftl` (všech 410 textů rozhraní) se vkládají do programu při sestavení, takže jsou ve všech vydáních, a nabízejí se v nabídce Jazyk i v Nastavení. Jazyk systému se použije, je-li mezi nimi (např. německý systém spustí program německy). Soubor `<kód>.ftl` ve složce `lang` vestavěný překlad nahradí. Jde o strojový překlad bez revize rodilým mluvčím (autor `Claude (Anthropic)`); nápověda a názvy příkazů zůstávají česky.
 
 ### Změněno
