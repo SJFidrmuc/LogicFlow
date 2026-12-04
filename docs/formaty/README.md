@@ -8,6 +8,7 @@ Tato složka je **závazný popis souborů**, které LogicFlow čte a zapisuje. 
 | --- | --- | --- | --- |
 | Projekt (obvod se všemi podobvody); stejný tvar má i schránka | `.logicflow` | [logicflow.md](logicflow.md) · [English](logicflow.en.md) | [logicflow.schema.json](logicflow.schema.json) |
 | Knihovna prvků | `.lflib` | [lflib.md](lflib.md) · [English](lflib.en.md) | [lflib.schema.json](lflib.schema.json) |
+| Certifikát a seznam odvolaných klíčů (od 0.5.0, nevydáno) | `.lfcert`, `odvolane.json` | [podpisy.md](podpisy.md) · [English](podpisy.en.md) | – |
 
 Uživatelský přehled knihoven a vzorové knihovny jsou v [docs/knihovny](../knihovny/README.md), soubor s nastavením `logicflow.toml` popisuje nápověda (kapitola Soubory, příklady a nastavení).
 

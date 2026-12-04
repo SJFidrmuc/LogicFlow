@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/logicflow-core", "crates/logicflow-vzhled", "crates/logicflow"]
+members = ["crates/logicflow-core", "crates/logicflow-vzhled", "crates/logicflow", "crates/logicflow-podpis"]
 
 [workspace.package]
 version = "0.4.0"
@@ -12,6 +12,7 @@ repository = "https://github.com/SJFidrmuc/LogicFlow"
 
 [workspace.dependencies]
 logicflow-core = { path = "crates/logicflow-core" }
+logicflow-podpis = { path = "crates/logicflow-podpis" }
 logicflow-vzhled = { path = "crates/logicflow-vzhled" }
 eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "wayland", "x11", "clipboard", "accesskit", "links", "persistence"] }
 egui = "0.37"
@@ -29,6 +30,14 @@ sys-locale = "0.3"
 web-time = "1"
 serde_json = "1"
 dirs = "6"
+# Podpisy Ed25519 ve formátu Minisign: ověření (čistý Rust, i pro WebAssembly), podepisování
+# (jen za volbou `podepisovani` v logicflow-podpis) a SHA-256 pro otisk klíče.
+# [en] Ed25519 signatures in the Minisign format: verification (pure Rust, also for
+# WebAssembly), signing (only behind the `podepisovani` feature of logicflow-podpis) and
+# SHA-256 for the key fingerprint.
+minisign-verify = "0.3"
+minisign = "0.10"
+sha2 = "0.10"
 getrandom = "0.3"
 pulldown-cmark = { version = "0.13", default-features = false }
 fluent-bundle = "0.16"

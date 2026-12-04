@@ -1,0 +1,30 @@
+[package]
+name = "logicflow-podpis"
+description = "Podpisy a certifikáty LogicFlow – formáty, ověření, otisk klíče (Ed25519, Minisign)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[features]
+# Podepisování a vytváření klíčů (program LogicFlow Klíče, později edice Škola).
+# Ověřování (LogicFlow, WebAssembly) tuto volbu nepotřebuje.
+# [en] Signing and key generation (the LogicFlow Klíče program, later the School edition).
+# Verification (LogicFlow, WebAssembly) does not need this feature.
+podepisovani = ["dep:minisign"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+minisign-verify.workspace = true
+sha2.workspace = true
+minisign = { workspace = true, optional = true }
+
+[dev-dependencies]
+# Zkušební podpisy vytváří nezávislá knihovna minisign, ne náš kód – tím se ověří i
+# slučitelnost se standardním formátem.
+# [en] Test signatures are made by the independent minisign library, not by our code –
+# this also checks compatibility with the standard format.
+minisign.workspace = true

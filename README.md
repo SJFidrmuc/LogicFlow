@@ -138,9 +138,11 @@ Diagram [`docs/architektura.svg`](docs/architektura.svg) ukazuje moduly aplikace
 | Složka | Obsah |
 | --- | --- |
 | `crates/logicflow-core` | jádro bez grafického rozhraní: model obvodu, netlist, událostní simulátor, formát souboru |
+| `crates/logicflow-vzhled` | společný vzhled: motivy, barvy a písma (používá i program LogicFlow Klíče) |
+| `crates/logicflow-podpis` | podpisy a certifikáty: ověření podpisů Ed25519 (Minisign), certifikáty, seznam odvolaných klíčů, otisk klíče; podepisování za volbou `podepisovani` |
 | `crates/logicflow` | aplikace: okno, oblasti, editor schématu, panely, překlady |
 | `docs/napoveda` | nápověda v Markdownu (cs, en), obrázky a obvody pro snímky |
-| `docs/formaty` | specifikace souborů `.logicflow` a `.lflib` (cs, en), JSON Schema, historie a kompatibilita verzí |
+| `docs/formaty` | specifikace souborů `.logicflow` a `.lflib` (cs, en), JSON Schema, historie a kompatibilita verzí; od 0.5.0 i podpisy a certifikáty |
 | `docs/knihovny` | výuková knihovna, vnitřní zapojení funkčních bloků a vzorová knihovna prvků |
 | `docs/architektura.svg` | diagram struktury aplikace a toku dat |
 | `docs/screenshots` | snímky obrazovky pro README |
