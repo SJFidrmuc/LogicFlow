@@ -198,6 +198,14 @@ pub struct LogicFlowApp {
     ///
     /// [en] Error when the settings were saved last.
     settings_error: Option<String>,
+    /// Problémy zjištěné při posledním načtení jazykových balíčků.
+    ///
+    /// [en] Problems found when the language packs were loaded last.
+    lang_problems: Vec<i18n::PackProblem>,
+    /// Zpráva o šabloně překladu (kam se uložila nebo proč selhalo uložení).
+    ///
+    /// [en] Message about the translation template (where it was saved or why saving failed).
+    lang_notice: Option<String>,
     /// Je otevřené okno Nastavení?
     ///
     /// [en] Is the Settings window open?
@@ -309,9 +317,9 @@ impl LogicFlowApp {
         // [en] Defaults according to the system; the settings file overrides them.
         // Jazykové balíčky ze složky `lang` se načtou před nastavením, aby šel jazyk zvolit podle kódu.
         // [en] Language packs from the `lang` folder are loaded before the settings so that the language can be chosen by code.
-        if let Some(dir) = settings::lang_folder() {
-            let _ = i18n::load_packs(&dir);
-        }
+        let lang_problems = settings::lang_folder()
+            .map(|dir| i18n::load_packs(&dir))
+            .unwrap_or_default();
         let defaults = Settings::for_locale(sys_locale::get_locale().as_deref());
         let settings_path = settings::folder().map(|d| d.join(settings::FILE_NAME));
         let mut error = None;
@@ -371,6 +379,8 @@ impl LogicFlowApp {
             settings_path,
             saved_settings,
             settings_error: None,
+            lang_problems,
+            lang_notice: None,
             settings_open: false,
             properties: None,
             export_window: None,
@@ -818,8 +828,7 @@ impl LogicFlowApp {
                             ],
                         );
                         ui.menu_button(tr(lang, T::Language), |ui| {
-                            ui.radio_value(&mut self.lang, Lang::Cs, "Čeština");
-                            ui.radio_value(&mut self.lang, Lang::En, "English");
+                            self.language_choices(ui);
                         });
                         ui.menu_button(tr(lang, T::Symbols), |ui| {
                             ui.radio_value(
@@ -920,6 +929,12 @@ impl LogicFlowApp {
                             {
                                 self.lang = l;
                             }
+                        }
+                        // Načtený jazyk má vlastní tlačítko s kódem, dokud je zvolený.
+                        // [en] A loaded language has its own button with the code while it is selected.
+                        if matches!(self.lang, Lang::Ext(_)) {
+                            let code = self.lang.code().to_uppercase();
+                            ui.add(egui::Button::selectable(true, code));
                         }
                     });
                 });
@@ -1384,9 +1399,37 @@ impl LogicFlowApp {
                     .spacing([12.0, 6.0])
                     .show(ui, |ui| {
                         ui.label(tr(lang, T::Language));
-                        ui.horizontal(|ui| {
-                            ui.radio_value(&mut self.lang, Lang::Cs, "Čeština");
-                            ui.radio_value(&mut self.lang, Lang::En, "English");
+                        ui.horizontal_wrapped(|ui| {
+                            self.language_choices(ui);
+                        });
+                        ui.end_row();
+                        ui.label("");
+                        ui.vertical(|ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                if let Some(dir) = settings::lang_folder()
+                                    && ui.button(tr(lang, T::LanguageOpenFolder)).clicked()
+                                    && let Err(e) = crate::libraries::open_folder(&dir)
+                                {
+                                    self.settings_error = Some(e);
+                                }
+                                if ui.button(tr(lang, T::LanguageReload)).clicked() {
+                                    self.reload_languages();
+                                }
+                                if ui.button(tr(lang, T::LanguageTemplate)).clicked() {
+                                    self.save_language_template();
+                                }
+                            });
+                            ui.label(weak(tr(lang, T::LanguageHint)));
+                            for p in &self.lang_problems {
+                                ui.label(
+                                    RichText::new(i18n::pack_problem_text(lang, p))
+                                        .small()
+                                        .color(theme::signal_color(logicflow_core::LogicValue::X)),
+                                );
+                            }
+                            if let Some(n) = &self.lang_notice {
+                                ui.label(weak(n));
+                            }
                         });
                         ui.end_row();
                         ui.label(tr(lang, T::Symbols));
@@ -1549,6 +1592,56 @@ impl LogicFlowApp {
         if let Some((target, start)) = choose {
             self.choose_folder(target, start);
         }
+    }
+
+    /// Výběr jazyka rozhraní: vestavěné i načtené jazyky; u načteného s autorem překladu v tooltipu.
+    ///
+    /// [en] Interface language choice: built-in and loaded languages; a loaded one has the translation author in the tooltip.
+    fn language_choices(&mut self, ui: &mut egui::Ui) {
+        for l in i18n::languages() {
+            let (name, author) = l.info();
+            let response = ui.radio_value(&mut self.lang, l, name);
+            if !author.is_empty() {
+                response.on_hover_text(author);
+            }
+        }
+    }
+
+    /// Znovu načte jazykové balíčky ze složky `lang`; zvolený jazyk se zachová podle kódu.
+    ///
+    /// [en] Reloads the language packs from the `lang` folder; the chosen language is kept by its code.
+    fn reload_languages(&mut self) {
+        let code = self.lang.code();
+        if let Some(dir) = settings::lang_folder() {
+            self.lang_problems = i18n::load_packs(&dir);
+        }
+        self.lang = Lang::from_code(code).unwrap_or(Lang::Cs);
+        self.lang_notice = None;
+    }
+
+    /// Uloží šablonu překladu do složky `lang` jako `sablona-prekladu.txt` (přípona `.txt`, aby ji
+    /// program nenačítal jako jazyk, dokud ji překladatel nepřejmenuje na `<kód jazyka>.ftl`).
+    ///
+    /// [en] Saves the translation template into the `lang` folder as `sablona-prekladu.txt` (the
+    /// `.txt` extension keeps the program from loading it as a language until the translator
+    /// renames it to `<language code>.ftl`).
+    fn save_language_template(&mut self) {
+        let lang = self.lang;
+        let Some(dir) = settings::lang_folder() else {
+            self.lang_notice = Some(tr(lang, T::SettingsNoPath).to_owned());
+            return;
+        };
+        let path = dir.join("sablona-prekladu.txt");
+        let saved = std::fs::create_dir_all(&dir)
+            .and_then(|()| std::fs::write(&path, i18n::template(lang)));
+        self.lang_notice = Some(match saved {
+            Ok(()) => tr_args(
+                lang,
+                T::LanguageTemplateSaved,
+                &[("path", &path.display().to_string())],
+            ),
+            Err(e) => format!("{}: {e}", tr(lang, T::LanguageTemplateFailed)),
+        });
     }
 
     /// Okna a dialogy: soubory, potvrzení neuložených změn, chyby, O aplikaci, nápověda.
