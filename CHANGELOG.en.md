@@ -12,6 +12,7 @@ Ready-made programs to download: [Releases](https://github.com/SJFidrmuc/LogicFl
 ## [Unreleased]
 
 ### Changed
+- **Interface themes and colours live in a separate library, `logicflow-vzhled`** (formerly `theme.rs` in the application): the look of the program does not change; the move prepares the LogicFlow Klíče program, which will share the same look. The library also carries the fallback-font test.
 - **Help screenshots from version 0.4:** the splash screen (it showed “version 0.3.1”), the window with labelled areas, simulation with the timing diagram, the truth table, function blocks, subcircuits and the flip-flop Properties match the 0.4 look (simulation mode, VCC/GND power in the library, new status bar).
 - **The traffic light in the teaching library has coloured lights:** LED L1 red, L2 yellow (amber), L3 green. The library builder supports an output with an LED colour (`vystup_barva`).
 

@@ -9,9 +9,9 @@
 //! system dialogs (GTK, portals…).
 
 use crate::i18n::{Lang, T, tr};
-use crate::theme::colors;
 use egui::RichText;
 use logicflow_core::{CircuitInfo, ProjectFile};
+use logicflow_vzhled::colors;
 use std::path::{Path, PathBuf};
 
 /// Účel okna.

@@ -16,7 +16,7 @@ use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, pos
 use web_time::Instant;
 
 use crate::i18n::{Lang, T, tr};
-use crate::theme::colors;
+use logicflow_vzhled::colors;
 
 /// Nejdelší doba zobrazení v sekundách.
 ///

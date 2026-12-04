@@ -9,12 +9,12 @@ use crate::commands::{self, Command, Scope};
 use crate::i18n::{Lang, T, tr};
 use crate::project::Project;
 use crate::symbols::{self, Camera, Look, UNIT, Values, dist_to_segment, point, snap};
-use crate::theme::{colors, signal_color};
 use egui::{
     Align2, Color32, FontId, Painter, PointerButton, Pos2, Rect, Sense, Stroke, Ui, Vec2, pos2,
     vec2,
 };
 use logicflow_core::{Circuit, CompId, Component, ComponentKind, Point, Rotation, WireId};
+use logicflow_vzhled::{colors, signal_color};
 
 /// Barva podbarvení sítě se zkratem napájení.
 ///

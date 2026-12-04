@@ -2,12 +2,12 @@
 //!
 //! [en] Drawing of component symbols (EN 60617, rectangular symbols).
 
-use crate::theme::{colors, signal_color};
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, Vec2, pos2, vec2};
 use logicflow_core::block::{SEVEN_SEG_HEX, number};
 use logicflow_core::{
     BlockKind, Component, ComponentKind, FlipFlopKind, LedColor, LogicValue, PinSide, Rotation,
 };
+use logicflow_vzhled::{colors, signal_color};
 
 /// Styl značek: evropský (ČSN EN 60617-12) nebo americký (ANSI/IEEE Std 91).
 ///

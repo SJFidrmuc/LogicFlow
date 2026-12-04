@@ -10,6 +10,7 @@ repository.workspace = true
 
 [dependencies]
 logicflow-core.workspace = true
+logicflow-vzhled.workspace = true
 eframe.workspace = true
 egui.workspace = true
 egui_tiles.workspace = true

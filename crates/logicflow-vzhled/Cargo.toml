@@ -1,0 +1,13 @@
+[package]
+name = "logicflow-vzhled"
+description = "Společný vzhled LogicFlow – motivy, palety a písma (používá LogicFlow i LogicFlow Klíče)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+logicflow-core.workspace = true
+egui.workspace = true

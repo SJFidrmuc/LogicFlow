@@ -4,9 +4,9 @@
 
 use crate::i18n::{Lang, T, tr};
 use crate::project::Project;
-use crate::theme::{colors, signal_color};
 use egui::{Align2, FontId, Rect, Sense, Stroke, Ui, pos2};
 use logicflow_core::LogicValue;
+use logicflow_vzhled::{colors, signal_color};
 
 /// Kolik sekund historie je vidět.
 ///
