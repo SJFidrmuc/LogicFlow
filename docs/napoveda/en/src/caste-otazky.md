@@ -15,7 +15,7 @@ The program is not yet signed for macOS. On first start right-click `logicflow` 
 
 ## The program does not start on a Raspberry Pi.
 
-You need a Raspberry Pi 4 or 5 with the 64-bit Raspberry Pi OS. Older models and the 32-bit system are not supported.
+You need a Raspberry Pi 4 or 5 with the 64-bit Raspberry Pi OS. Older models and the 32-bit system are not supported. It has been tested on a Raspberry Pi 400 with 4 GB of memory.
 
 ## Why is a wire red and the LED showing X?
 
