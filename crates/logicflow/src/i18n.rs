@@ -37,6 +37,24 @@ impl Lang {
     }
 }
 
+/// Vytvoří výčet klíčů textů `T` a seznam všech klíčů `T::ALL` (v pořadí výčtu).
+///
+/// [en] Creates the enum of text keys `T` and the list of all keys `T::ALL` (in enum order).
+macro_rules! define_keys {
+    ($(#[$meta:meta])* pub enum T { $($variant:ident,)* }) => {
+        $(#[$meta])*
+        pub enum T { $($variant,)* }
+
+        impl T {
+            /// Všechny klíče v pořadí výčtu (číslo klíče = `key as usize`).
+            ///
+            /// [en] All keys in enum order (the key number is `key as usize`).
+            pub const ALL: &'static [T] = &[$(T::$variant,)*];
+        }
+    };
+}
+
+define_keys! {
 /// Klíče textů v rozhraní.
 ///
 /// [en] Keys of interface texts.
@@ -461,926 +479,219 @@ pub enum T {
     Unsaved,
     Tick,
 }
+}
 
-/// Text pro klíč `key` v jazyce `lang`.
+/// Zdroj textů češtiny (Fluent), vložený do programu při sestavení.
 ///
-/// [en] Text for key `key` in language `lang`.
-pub fn tr(lang: Lang, key: T) -> &'static str {
-    use T::*;
-    match lang {
-        Lang::Cs => match key {
-            MenuFile => "Soubor",
-            MenuEdit => "Úpravy",
-            MenuView => "Zobrazit",
-            MenuSimulation => "Simulace",
-            MenuHelp => "Nápověda",
-            New => "Nový",
-            Open => "Otevřít…",
-            Save => "Uložit",
-            SaveAs => "Uložit jako…",
-            Examples => "Příklady",
-            Quit => "Ukončit",
-            Undo => "Zpět",
-            Redo => "Znovu",
-            Language => "Jazyk",
-            Symbols => "Značky",
-            SymbolsIec => "Evropské (ČSN EN 60617-12)",
-            SymbolsAnsi => "Americké (ANSI/IEEE 91)",
-            Theme => "Motiv",
-            ThemeDark => "Tmavý",
-            ThemeLight => "Světlý",
-            ThemeSystem => "Podle systému",
-            ResetLayout => "Obnovit rozložení oblastí",
-            Run => "Spustit",
-            Pause => "Pozastavit",
-            Step => "Krok (jeden takt)",
-            About => "O aplikaci LogicFlow",
-            AboutText => "Simulátor logických obvodů pro výuku číslicové techniky.",
-            Website => "Webová stránka projektu",
-            SourceCode => "Zdrojový kód",
-            License => "Licence MIT",
-            WsDesign => "Návrh",
-            WsSimulation => "Simulace",
-            WsAnalysis => "Analýza",
-            WsMemory => "Paměť",
-            EdSchematic => "Schéma",
-            EdTiming => "Časový diagram",
-            EdProperties => "Vlastnosti",
-            EdHierarchy => "Hierarchie",
-            EdLibrary => "Knihovna součástek",
-            EdTruthTable => "Pravdivostní tabulka",
-            EdMemory => "Editor paměti",
-            EditorType => "Typ editoru",
-            FitView => "Celé schéma",
-            EdHelp => "Nápověda",
-            Manual => "Příručka",
-            Shortcuts => "Klávesové zkratky",
-            WindowsWarning => "Windows hlásí nebezpečnou aplikaci",
-            AreaMenu => "Oblast",
-            AreaMenuHint => "Rozdělit nebo zavřít oblast (také pravým tlačítkem na záhlaví)",
-            SplitSide => "Rozdělit vedle sebe",
-            SplitBelow => "Rozdělit pod sebe",
-            CloseArea => "Zavřít oblast",
-            Add => "Přidat",
-            EmptySchematic => "Prázdné schéma – Shift+A přidá součástku",
-            Oscillating => "Obvod kmitá – nemá ustálený stav",
-            HintIdle => {
-                "F5 simulace · dvojklik přepne přepínač · F1 nápověda · Shift+A přidat · tažením z vývodu kreslíte vodič · G přesunout · R otočit · X smazat · Shift+D duplikovat · kolečko zoom · prostřední tlačítko posun"
+/// [en] Czech text source (Fluent), embedded into the program at build time.
+const FTL_CS: &str = include_str!("../lang/cs/logicflow.ftl");
+
+/// Zdroj textů angličtiny (Fluent), vložený do programu při sestavení.
+///
+/// [en] English text source (Fluent), embedded into the program at build time.
+const FTL_EN: &str = include_str!("../lang/en/logicflow.ftl");
+
+/// Názvy klíčů v souborech `.ftl`: název varianty výčtu `T` malými písmeny s pomlčkami
+/// (`MenuFile` → `menu-file`).
+///
+/// [en] Key names in the `.ftl` files: the `T` enum variant name in lowercase with hyphens
+/// (`MenuFile` → `menu-file`).
+pub fn key_id(key: T) -> String {
+    let name = format!("{key:?}");
+    let mut id = String::with_capacity(name.len() + 4);
+    for (i, c) in name.chars().enumerate() {
+        if c.is_ascii_uppercase() {
+            if i > 0 {
+                id.push('-');
             }
-            HintPlace => "Klikněte pro umístění · Shift+klik umístí další · R otočit · Esc zrušit",
-            HintGrab => "Přesouvání – klikněte nebo pusťte tlačítko · Esc zrušit",
-            HintWire => "Pusťte tlačítko v cílovém bodě · Esc zrušit",
-            CatInputs => "Vstupy",
-            CatOutputs => "Výstupy",
-            CatGates => "Hradla",
-            CatFlipFlops => "Klopné obvody",
-            PinSideLabel => "Vývody",
-            SideLeft => "vlevo",
-            SideRight => "vpravo",
-            SideTop => "nahoře",
-            SideBottom => "dole",
-            Subcircuit => "Podobvod",
-            CatSubcircuits => "Podobvody",
-            MainCircuit => "Hlavní obvod",
-            NewSubcircuit => "Nový podobvod",
-            SubcircuitName => "Název",
-            DeleteSubcircuit => "Smazat podobvod",
-            SubcircuitUsed => "Podobvod je použitý – nejdřív smažte jeho instance.",
-            SubcircuitHint => {
-                "Vstupy podobvodu jsou přepínače a tlačítka, výstupy LED. Pořadí vývodů určují jejich popisky."
-            }
-            Definition => "Definice",
-            Sheets => "Listy projektu",
-            NoSubcircuits => "Zatím žádné podobvody.",
-            Pins => "Vývody",
-            CatBlocks => "Funkční bloky",
-            SevenSegment => "Sedmisegmentovka",
-            HexDisplay => "Hex displej",
-            BlkMux => "Multiplexor",
-            BlkDecoder => "Dekodér (demultiplexor)",
-            BlkEncoder => "Prioritní kodér",
-            BlkAdder => "Sčítačka",
-            BlkComparator => "Komparátor",
-            BlkBcd7Seg => "Převodník BCD na 7 segmentů",
-            BlkCounter => "Čítač",
-            BlkRegister => "Registr",
-            BlkShift => "Posuvný registr",
-            Bits => "Počet bitů",
-            SelectBits => "Adresové vstupy",
-            CountDirection => "Směr čítání",
-            CountUp => "nahoru (+1)",
-            CountDown => "dolů (−1)",
-            BlockState => "Stav",
-            CatMemory => "Paměti",
-            Cat74xx => "Obvody 74xx",
-            Switch => "Přepínač",
-            Button => "Tlačítko",
-            ConstZero => "Konstanta 0",
-            ConstOne => "Konstanta 1",
-            PowerVcc => "Napájení VCC",
-            PowerGnd => "Zem GND",
-            PowerShort => "Zkrat napájení – síť je spojená s VCC i GND",
-            Led => "LED",
-            LedAk => "LED (anoda, katoda)",
-            LedColorLabel => "Barva",
-            ColorRed => "červená",
-            ColorGreen => "zelená",
-            ColorYellow => "žlutá",
-            ColorBlue => "modrá",
-            ColorWhite => "bílá",
-            LedPinsOne => "1 – vstup",
-            LedPinsTwo => "2 – anoda a katoda",
-            Gate => "Hradlo",
-            Clock => "Generátor hodin",
-            FlipFlop => "Klopný obvod",
-            LevelShort => "úroveň",
-            Frequency => "Frekvence",
-            Trigger => "Spouštění",
-            RisingEdge => "náběžnou hranou",
-            FallingEdge => "sestupnou hranou",
-            LevelTrigger => "úrovní (C = 1)",
-            InitialState => "Počáteční stav",
-            StateQ => "Stav Q",
-            ResetSim => "Restartovat simulaci",
-            NothingSelected => "Nic není vybráno. Klikněte na součástku ve schématu.",
-            Wire => "Vodič",
-            Wires => "Vodiče",
-            Components => "Součástky",
-            Length => "Délka",
-            Value => "Hodnota",
-            Type => "Typ",
-            Label => "Popisek",
-            InputCount => "Počet vstupů",
-            Delay => "Zpoždění",
-            Ticks => "takt",
-            Input => "Vstup",
-            Output => "Výstup",
-            Inputs => "Vstupy",
-            Gates => "Hradla",
-            Outputs => "Výstupy",
-            Rotation => "Otočení",
-            Position => "Poloha",
-            Search => "Hledat…",
-            LibraryHint => "Klikněte na součástku a pak do schématu.",
-            ComingIn => "Přijde ve verzi",
-            TruthNeedsIo => {
-                "Tabulka potřebuje aspoň jeden vstup (přepínač nebo tlačítko) a jednu LED."
-            }
-            TruthTooMany => "Tabulka se počítá nejvýše pro 8 vstupů.",
-            TruthNote => {
-                "Spočítáno simulací všech kombinací vstupů. Zvýrazněný řádek odpovídá aktuálním vstupům. U obvodů s pamětí (klopné obvody) tabulka nemusí dávat smysl."
-            }
-            TimingEmpty => "Časový diagram zobrazuje přepínače, tlačítka a LED.",
-            TimeAxis => "čas [s]",
-            OpenFile => "Otevřít obvod",
-            CmdGroup => "Vytvořit podobvod z výběru",
-            GroupEmpty => {
-                "Ve výběru nejsou součástky, které by šly zabalit do podobvodu. Přepínače, tlačítka, hodiny, LED a zobrazovače zůstávají vždy venku – vyberte i hradla nebo bloky mezi nimi."
-            }
-            GroupTooMany => {
-                "Podobvod by měl víc než 32 vstupů nebo výstupů. Vyberte menší část obvodu."
-            }
-            GroupUnconnected => {
-                "Podobvod je vytvořený, ale {n} jeho vývod(ů) se nepodařilo připojit bez dotyku s jinými vodiči. Připojte je ručně – volné vývody mají v simulaci hodnotu Z."
-            }
-            NoticeTitle => "Upozornění",
-            ImportFile => "Importovat obvod jako podobvod",
-            Import => "Importovat",
-            CmdImportSubcircuit => "Importovat jako podobvod…",
-            CheckUpdates => "Zkontrolovat aktualizace…",
-            UpdateTitle => "Aktualizace",
-            UpdateAvailable => "Je k dispozici LogicFlow {v}",
-            UpdateReleased => "vydáno {d}",
-            UpdateWhatsNew => "Co je nového",
-            UpdateDownload => "Stáhnout",
-            UpdateLater => "Připomenout později",
-            UpdateSkip => "Přeskočit tuto verzi",
-            UpdateNotesTitle => "Novinky ve verzi {v}",
-            UpdateReleasePage => "Stránka vydání",
-            UpdateChecking => "Zjišťuji, zda je k dispozici nová verze…",
-            UpdateUpToDate => "Máte nejnovější verzi ({v}).",
-            UpdateNotPublished => {
-                "Na serveru zatím není informace o nejnovější verzi – kontrola aktualizací bude fungovat od vydání verze 0.4."
-            }
-            UpdateFailed => {
-                "Nepodařilo se zjistit, zda je k dispozici nová verze. Zkontrolujte připojení k internetu."
-            }
-            SettingsCheckUpdates => {
-                "Kontrolovat aktualizace (jednou denně; stáhne se jen malý soubor, nic se neodesílá)"
-            }
-            UpdateLastCheck => "Poslední kontrola: {d}",
-            UpdateNever => "zatím ne",
-            Version => "verze",
-            ShowSplash => "Zobrazovat úvodní obrazovku při spuštění",
-            CmdExportImage => "Exportovat obrázek…",
-            ExportImageFile => "Exportovat obrázek schématu",
-            Export => "Exportovat",
-            ExportTitle => "Export obrázku schématu",
-            ExportScope => "Rozsah",
-            ExportWhole => "Celé schéma",
-            ExportSelection => "Vybrané součástky",
-            ExportFormat => "Formát",
-            ExportPng => "PNG (obrázek)",
-            ExportSvg => "SVG (vektor – Word, Inkscape)",
-            ExportResolution => "Rozlišení",
-            ExportDpiScreen => "obrazovka (96 DPI)",
-            ExportDpiPrint => "300 DPI (tisk)",
-            ExportLook => "Vzhled",
-            ExportLookLight => "Světlý (pro dokumenty)",
-            ExportLookTheme => "Podle motivu programu",
-            ExportColours => "Barvy",
-            ExportColourSim => "Podle simulace (0 a 1 barevně)",
-            ExportGrey => "Odstíny šedi (tisk)",
-            ExportGrid => "Mřížka",
-            ExportTransparent => "Průhledné pozadí",
-            ExportSize => "Velikost: {w} × {h} px",
-            ExportSaveButton => "Uložit…",
-            ExportCopy => "Kopírovat do schránky",
-            ExportCopied => "Obrázek je ve schránce – vložte ho třeba do Wordu (Ctrl+V).",
-            ExportEmpty => "Není co exportovat – schéma (nebo výběr) je prázdné.",
-            CtxExportSelection => "Exportovat obrázek výběru…",
-            ImportEmpty => "Obvod v souboru je prázdný – není co importovat.",
-            SaveFile => "Uložit obvod",
-            Home => "Domů",
-            Parent => "Nadřazená složka",
-            EmptyFolder => "Žádné obvody ani složky.",
-            EmptyFolderImages => "Žádné obrázky tohoto typu ani složky.",
-            NewFolder => "Nová složka",
-            CreateFolder => "Vytvořit",
-            FolderExists => "Složka nebo soubor s tímto názvem už existuje.",
-            BadFolderName => "Název složky nesmí být prázdný ani obsahovat / nebo \\.",
-            FileName => "Název souboru:",
-            Overwrite => "Soubor už existuje a bude přepsán.",
-            Cancel => "Zrušit",
-            UnsavedTitle => "Neuložené změny",
-            UnsavedText => "Obvod obsahuje neuložené změny. Co s nimi?",
-            Discard => "Zahodit",
-            ErrorTitle => "Chyba",
-            Close => "Zavřít",
-            CmdAdd => "Přidat součástku…",
-            CmdGrab => "Přesunout",
-            CmdRotate => "Otočit o 90°",
-            CmdDelete => "Smazat",
-            CmdDuplicate => "Duplikovat",
-            CmdSelectAll => "Vybrat vše",
-            CmdSelectNone => "Zrušit výběr",
-            CmdCancel => "Zrušit akci",
-            CmdSubcircuit => "Otevřít podobvod / zpět",
-            CmdOpenSubcircuit => "Otevřít podobvod",
-            CmdBackToParent => "Zpět o úroveň výš",
-            CmdRunPause => "Spustit / pozastavit",
-            CmdNextWorkspace => "Další pracovní plocha",
-            CmdPrevWorkspace => "Předchozí pracovní plocha",
-            CmdStart => "Spustit simulaci",
-            CmdStop => "Zastavit simulaci",
-            Resume => "Pokračovat",
-            EditWhileSimulating => "Povolit úpravy za běhu simulace",
-            LockedHint => "Pro úpravy zastavte simulaci (Esc)",
-            CmdOpenBlock => "Otevřít vnitřní zapojení",
-            BlockViewLocked => "Vnitřní zapojení bloku je jen pro čtení",
-            BlockViewTitle => "vnitřní zapojení (jen pro čtení)",
-            BlockViewHint => {
-                "Zapojení bloku z hradel z vestavěné knihovny Funkční bloky – vnitřní zapojení. \
-                 Vstupy jde přepínat a simulovat, schéma ale nejde měnit. Tab na podobvodu jde \
-                 hlouběji, Tab na prázdném místě zpět do projektu."
-            }
-            BlockViewBack => "Zpět do projektu",
-            BlockViewInsert => "Vložit do projektu jako podobvod",
-            BlockViewInsertHint => {
-                "Zavře náhled a vloží zapojení k ukazateli myši jako upravitelný podobvod \
-                 (stejně jako prvek z knihovny)."
-            }
-            SimBadge => "SIMULACE",
-            SimPausedBadge => "SIMULACE – POZASTAVENO",
-            HintSim => {
-                "Klikněte na přepínač nebo tlačítko · mezerník pozastavit · šipka vpravo krok · Esc zpět k úpravám · kolečko zoom · pravé tlačítko posun"
-            }
-            EditMode => "Režim úprav",
-            PropsLocked => {
-                "Za běhu simulace jde měnit jen přepínače a frekvenci hodin. Pro úpravy zastavte simulaci (Esc)."
-            }
-            LibraryLocked => "Součástky jde přidávat v režimu úprav – simulaci zastaví Esc.",
-            CtxToggle => "Přepnout",
-            CmdCopy => "Kopírovat",
-            CmdStepEdge => "Krok na další hranu hodin",
-            CmdStepCycle => "Krok o periodu hodin",
-            SimSpeed => "Rychlost simulace",
-            Period => "Perioda",
-            SimTime => "čas",
-            CmdCut => "Vyjmout",
-            CmdPaste => "Vložit",
-            CtxAddHere => "Přidat součástku sem",
-            CtxSelectNet => "Vybrat celou síť",
-            CtxDeleteSegment => "Smazat úsek vodiče",
-            CtxDeleteNet => "Smazat celou síť",
-            CtxOpen => "Otevřít",
-            CtxFind => "Najít ve schématu",
-            CopyAsText => "Kopírovat jako text",
-            LibSection => "Knihovny prvků",
-            LibHint => "Klikněte na prvek a pak do schématu – vloží se jako podobvod.",
-            LibBuiltin => "Vestavěná knihovna · jen pro čtení",
-            LibPersonal => "Osobní knihovna",
-            LibFolder => "Složka osobních knihoven",
-            LibOpenFolder => "Otevřít složku",
-            LibReload => "Načíst znovu",
-            LibEmpty => {
-                "Své knihovny (.lflib) zkopírujte do této složky a klikněte na Načíst znovu."
-            }
-            LibNoFolder => "Složku dokumentů se nepodařilo najít.",
-            LibInputs => "Vstupy",
-            LibOutputs => "Výstupy",
-            LibAuthor => "Autor",
-            LibLicense => "Licence",
-            LibVersion => "verze",
-            LibProblem => "Nepodařilo se načíst",
-            LibNoMatch => "Žádný prvek neodpovídá hledání.",
-            LibOrigin => "Z knihovny",
-            LibItemVersion => "verze prvku",
-            LibSrcBuiltin => "vestavěná",
-            LibSrcPersonal => "osobní",
-            LibSrcShared => "sdílená složka",
-            LibDocMenuNew => "Nová knihovna",
-            LibDocMenuOpen => "Otevřít knihovnu…",
-            LibDocOpenFile => "Otevřít knihovnu prvků",
-            LibDocSaveFile => "Uložit knihovnu prvků",
-            LibDocNewName => "Nová knihovna",
-            LibDocNewItem => "Nový prvek",
-            LibDocItems => "Prvky knihovny",
-            LibDocTestArea => "Zkušební plocha (neukládá se)",
-            LibDocTestShort => "Zkušební plocha",
-            LibDocTestHint => "Na zkušební ploše si prvky vyzkoušíte; do knihovny se neukládá.",
-            LibDocLibraryProps => "Vlastnosti knihovny",
-            LibDocItemProps => "Vlastnosti prvku",
-            LibDocLibraryPropsMenu => "Vlastnosti knihovny…",
-            LibDocItemPropsMenu => "Vlastnosti prvku…",
-            LibDocName => "Název knihovny",
-            LibDocUid => "Identita",
-            LibDocVersion => "Verze",
-            LibDocVersionNote => "Při uložení dostane každý změněný prvek verzi o jedna vyšší.",
-            LibDocEdit => "Upravit knihovnu",
-            LibDocEditHint => {
-                "Otevře knihovnu jako dokument: prvky jsou listy, Ctrl+S uloží soubor."
-            }
-            LibExportCmd => "Exportovat do knihovny…",
-            LibExportTitle => "Export podobvodu do knihovny",
-            LibExportUses => "Použité podobvody, které se zapíšou s ním:",
-            LibExportTarget => "Knihovna",
-            LibExportTargetHint => {
-                "Nabízí se osobní knihovny a sdílené složky, které nejsou jen pro čtení."
-            }
-            LibExportNewLibrary => "Nová osobní knihovna…",
-            LibExportNewName => "Název knihovny",
-            LibExportNewDefault => "Moje knihovna",
-            LibExportAs => "Uložit jako",
-            LibExportNewVersion => "nová verze prvku z této knihovny",
-            LibExportNewItem => "nový prvek (původní zůstane beze změny)",
-            LibExportName => "Název prvku",
-            LibExportCategory => "Kategorie",
-            LibExportDescription => "Popis",
-            LibExportTranslation => "Anglicky (nepovinné)",
-            LibExportTrName => "anglický název",
-            LibExportTrDescription => "anglický popis",
-            LibExportAuthor => "Autor",
-            LibExportButton => "Exportovat",
-            LibExportNameMissing => "Zadejte název prvku.",
-            LibExportNewNameMissing => "Zadejte název nové knihovny.",
-            LibExportNoFolder => "Složku osobních knihoven nejde zjistit – zvolte ji v Nastavení.",
-            LibExportDone => "Zapsáno do knihovny",
-            LibExportAdded => "nové prvky",
-            LibExportUpdated => "nové verze",
-            LibExportReused => "beze změny",
-            LibShared => "Sdílená složka",
-            LibUnavailable => "složka není dostupná",
-            LibSettingsButton => "Složky knihoven…",
-            PropsMenu => "Vlastnosti obvodu…",
-            PropsTitle => "Vlastnosti obvodu",
-            InfoTitle => "Název",
-            InfoAuthors => "Autoři",
-            InfoAddAuthor => "+ Přidat autora",
-            InfoAddMe => "Přidat se jako autor",
-            InfoAddMeCoauthor => "Přidat se jako spoluautor",
-            InfoSetName => {
-                "Své jméno nastavíte v Úpravy → Nastavení…, u nových obvodů se pak doplní samo."
-            }
-            InfoDescription => "Popis",
-            InfoLicense => "Licence",
-            InfoSchool => "Škola / třída",
-            InfoSchoolHint => "nepovinné",
-            InfoCreated => "Vytvořeno",
-            InfoInVersion => "ve verzi",
-            InfoModified => "Naposledy uloženo",
-            InfoNotYet => "zatím ne",
-            InfoNote => {
-                "Informace se ukládají do souboru obvodu. Pro online knihovnu obvodů vyplňte název, autora, popis a licenci CC BY 4.0."
-            }
-            InfoNone => "Informace o obvodu nevyplněné",
-            Ok => "OK",
-            SettingsMenu => "Nastavení…",
-            SettingsTitle => "Nastavení",
-            SettingsGeneral => "Obecné",
-            SettingsAuthorSection => "Autor a licence",
-            SettingsAuthor => "Jméno autora",
-            SettingsAuthorHint => "např. Mgr. Jan Novák",
-            SettingsAuthorNote => {
-                "Použije se u prvků exportovaných do knihovny a v informacích o obvodu."
-            }
-            SettingsLicense => "Výchozí licence",
-            LicenseNone => "neuvedeno",
-            SettingsLibraries => "Knihovny",
-            SettingsPersonalFolder => "Osobní knihovny",
-            SettingsChange => "Změnit…",
-            SettingsDefault => "Výchozí",
-            SettingsShared => "Sdílené složky",
-            SettingsSharedNote => {
-                "Složky na síti, na OneDrivu nebo kroužku – knihovny z nich uvidíte v Knihovně součástek."
-            }
-            SettingsReadOnly => "jen pro čtení",
-            SettingsRemove => "Odebrat",
-            SettingsAddShared => "+ Přidat sdílenou složku…",
-            SettingsNoShared => "Žádné sdílené složky.",
-            SettingsFile => "Soubor s nastavením",
-            SettingsOpenFolder => "Otevřít složku s nastavením",
-            SettingsReset => "Obnovit výchozí nastavení…",
-            SettingsResetConfirm => {
-                "Opravdu? Jazyk a značky se nastaví podle systému, motiv, jméno autora, licence a složky knihoven se vrátí na výchozí."
-            }
-            SettingsResetYes => "Ano, obnovit",
-            SettingsBroken => {
-                "Soubor s nastavením nešel přečíst, platí výchozí nastavení. Původní soubor je uložený jako logicflow.toml.bak."
-            }
-            SettingsSaveFailed => "Nastavení nejde uložit",
-            SettingsNoPath => "Složku pro nastavení se nepodařilo zjistit – nastavení se neuloží.",
-            ChooseFolder => "Vybrat složku",
-            ChooseThisFolder => "Vybrat tuto složku",
-            Running => "Simulace běží",
-            Paused => "Simulace pozastavena",
-            Unsaved => "neuloženo",
-            Tick => "takt",
-        },
-        Lang::En => match key {
-            MenuFile => "File",
-            MenuEdit => "Edit",
-            MenuView => "View",
-            MenuSimulation => "Simulation",
-            MenuHelp => "Help",
-            New => "New",
-            Open => "Open…",
-            Save => "Save",
-            SaveAs => "Save as…",
-            Examples => "Examples",
-            Quit => "Quit",
-            Undo => "Undo",
-            Redo => "Redo",
-            Language => "Language",
-            Symbols => "Symbols",
-            SymbolsIec => "European (IEC 60617-12)",
-            SymbolsAnsi => "American (ANSI/IEEE 91)",
-            Theme => "Theme",
-            ThemeDark => "Dark",
-            ThemeLight => "Light",
-            ThemeSystem => "Follow the system",
-            ResetLayout => "Reset area layout",
-            Run => "Run",
-            Pause => "Pause",
-            Step => "Step (one tick)",
-            About => "About LogicFlow",
-            AboutText => "Logic circuit simulator for teaching digital electronics.",
-            Website => "Project website",
-            SourceCode => "Source code",
-            License => "MIT licence",
-            WsDesign => "Design",
-            WsSimulation => "Simulation",
-            WsAnalysis => "Analysis",
-            WsMemory => "Memory",
-            EdSchematic => "Schematic",
-            EdTiming => "Timing diagram",
-            EdProperties => "Properties",
-            EdHierarchy => "Hierarchy",
-            EdLibrary => "Component library",
-            EdTruthTable => "Truth table",
-            EdMemory => "Memory editor",
-            EditorType => "Editor type",
-            FitView => "Fit view",
-            EdHelp => "Help",
-            Manual => "Manual",
-            Shortcuts => "Keyboard shortcuts",
-            WindowsWarning => "Windows says the app is unsafe",
-            AreaMenu => "Area",
-            AreaMenuHint => "Split or close the area (also right-click the header)",
-            SplitSide => "Split side by side",
-            SplitBelow => "Split below",
-            CloseArea => "Close area",
-            Add => "Add",
-            EmptySchematic => "Empty schematic – Shift+A adds a component",
-            Oscillating => "The circuit oscillates – no stable state",
-            HintIdle => {
-                "F5 simulation · double-click toggles a switch · F1 help · Shift+A add · drag from a pin to draw a wire · G move · R rotate · X delete · Shift+D duplicate · wheel zoom · middle button pan"
-            }
-            HintPlace => "Click to place · Shift+click places another · R rotate · Esc cancel",
-            HintGrab => "Moving – click or release · Esc cancel",
-            HintWire => "Release at the target point · Esc cancel",
-            CatInputs => "Inputs",
-            CatOutputs => "Outputs",
-            CatGates => "Gates",
-            CatFlipFlops => "Flip-flops",
-            PinSideLabel => "Pins",
-            SideLeft => "left",
-            SideRight => "right",
-            SideTop => "top",
-            SideBottom => "bottom",
-            Subcircuit => "Subcircuit",
-            CatSubcircuits => "Subcircuits",
-            MainCircuit => "Main circuit",
-            NewSubcircuit => "New subcircuit",
-            SubcircuitName => "Name",
-            DeleteSubcircuit => "Delete subcircuit",
-            SubcircuitUsed => "The subcircuit is in use – delete its instances first.",
-            SubcircuitHint => {
-                "Subcircuit inputs are switches and buttons, outputs are LEDs. Their labels set the pin order."
-            }
-            Definition => "Definition",
-            Sheets => "Project sheets",
-            NoSubcircuits => "No subcircuits yet.",
-            Pins => "Pins",
-            CatBlocks => "Function blocks",
-            SevenSegment => "7-segment display",
-            HexDisplay => "Hex display",
-            BlkMux => "Multiplexer",
-            BlkDecoder => "Decoder (demultiplexer)",
-            BlkEncoder => "Priority encoder",
-            BlkAdder => "Adder",
-            BlkComparator => "Comparator",
-            BlkBcd7Seg => "BCD to 7-segment decoder",
-            BlkCounter => "Counter",
-            BlkRegister => "Register",
-            BlkShift => "Shift register",
-            Bits => "Bits",
-            SelectBits => "Select inputs",
-            CountDirection => "Count direction",
-            CountUp => "up (+1)",
-            CountDown => "down (−1)",
-            BlockState => "State",
-            CatMemory => "Memory",
-            Cat74xx => "74xx chips",
-            Switch => "Switch",
-            Button => "Push button",
-            ConstZero => "Constant 0",
-            ConstOne => "Constant 1",
-            PowerVcc => "Supply VCC",
-            PowerGnd => "Ground GND",
-            PowerShort => "Power short – a net is connected to both VCC and GND",
-            Led => "LED",
-            LedAk => "LED (anode, cathode)",
-            LedColorLabel => "Colour",
-            ColorRed => "red",
-            ColorGreen => "green",
-            ColorYellow => "yellow",
-            ColorBlue => "blue",
-            ColorWhite => "white",
-            LedPinsOne => "1 – input",
-            LedPinsTwo => "2 – anode and cathode",
-            Gate => "Gate",
-            Clock => "Clock generator",
-            FlipFlop => "Flip-flop",
-            LevelShort => "level",
-            Frequency => "Frequency",
-            Trigger => "Triggered by",
-            RisingEdge => "rising edge",
-            FallingEdge => "falling edge",
-            LevelTrigger => "level (C = 1)",
-            InitialState => "Initial state",
-            StateQ => "State Q",
-            ResetSim => "Restart simulation",
-            NothingSelected => "Nothing selected. Click a component in the schematic.",
-            Wire => "Wire",
-            Wires => "Wires",
-            Components => "Components",
-            Length => "Length",
-            Value => "Value",
-            Type => "Type",
-            Label => "Label",
-            InputCount => "Inputs",
-            Delay => "Delay",
-            Ticks => "tick",
-            Input => "Input",
-            Output => "Output",
-            Inputs => "Inputs",
-            Gates => "Gates",
-            Outputs => "Outputs",
-            Rotation => "Rotation",
-            Position => "Position",
-            Search => "Search…",
-            LibraryHint => "Click a component, then click in the schematic.",
-            ComingIn => "Coming in version",
-            TruthNeedsIo => "The table needs at least one input (switch or button) and one LED.",
-            TruthTooMany => "The table is computed for at most 8 inputs.",
-            TruthNote => {
-                "Computed by simulating every input combination. The highlighted row matches the current inputs. For circuits with memory (flip-flops) the table may not make sense."
-            }
-            TimingEmpty => "The timing diagram shows switches, buttons and LEDs.",
-            TimeAxis => "time [s]",
-            OpenFile => "Open circuit",
-            CmdGroup => "Create subcircuit from selection",
-            GroupEmpty => {
-                "The selection has no components that could be packed into a subcircuit. Switches, push buttons, clocks, LEDs and displays always stay outside – select the gates or blocks between them too."
-            }
-            GroupTooMany => {
-                "The subcircuit would have more than 32 inputs or outputs. Select a smaller part of the circuit."
-            }
-            GroupUnconnected => {
-                "The subcircuit has been created, but {n} of its pins could not be connected without touching other wires. Connect them by hand – free pins have the value Z in the simulation."
-            }
-            NoticeTitle => "Notice",
-            ImportFile => "Import circuit as a subcircuit",
-            Import => "Import",
-            CmdImportSubcircuit => "Import as subcircuit…",
-            CheckUpdates => "Check for updates…",
-            UpdateTitle => "Updates",
-            UpdateAvailable => "LogicFlow {v} is available",
-            UpdateReleased => "released {d}",
-            UpdateWhatsNew => "What's new",
-            UpdateDownload => "Download",
-            UpdateLater => "Remind me later",
-            UpdateSkip => "Skip this version",
-            UpdateNotesTitle => "What's new in {v}",
-            UpdateReleasePage => "Release page",
-            UpdateChecking => "Checking whether a new version is available…",
-            UpdateUpToDate => "You have the latest version ({v}).",
-            UpdateNotPublished => {
-                "The server has no information about the latest version yet – the update check works from the release of version 0.4."
-            }
-            UpdateFailed => {
-                "Could not find out whether a new version is available. Check the internet connection."
-            }
-            SettingsCheckUpdates => {
-                "Check for updates (once a day; only a small file is downloaded, nothing is sent)"
-            }
-            UpdateLastCheck => "Last check: {d}",
-            UpdateNever => "not yet",
-            Version => "version",
-            ShowSplash => "Show the splash screen at start",
-            CmdExportImage => "Export image…",
-            ExportImageFile => "Export schematic image",
-            Export => "Export",
-            ExportTitle => "Schematic image export",
-            ExportScope => "Scope",
-            ExportWhole => "Whole schematic",
-            ExportSelection => "Selected components",
-            ExportFormat => "Format",
-            ExportPng => "PNG (picture)",
-            ExportSvg => "SVG (vector – Word, Inkscape)",
-            ExportResolution => "Resolution",
-            ExportDpiScreen => "screen (96 DPI)",
-            ExportDpiPrint => "300 DPI (print)",
-            ExportLook => "Look",
-            ExportLookLight => "Light (for documents)",
-            ExportLookTheme => "Program theme",
-            ExportColours => "Colours",
-            ExportColourSim => "From the simulation (0 and 1 in colour)",
-            ExportGrey => "Shades of grey (printing)",
-            ExportGrid => "Grid",
-            ExportTransparent => "Transparent background",
-            ExportSize => "Size: {w} × {h} px",
-            ExportSaveButton => "Save…",
-            ExportCopy => "Copy to clipboard",
-            ExportCopied => "The image is in the clipboard – paste it e.g. into Word (Ctrl+V).",
-            ExportEmpty => "Nothing to export – the schematic (or selection) is empty.",
-            CtxExportSelection => "Export image of the selection…",
-            ImportEmpty => "The circuit in the file is empty – there is nothing to import.",
-            SaveFile => "Save circuit",
-            Home => "Home",
-            Parent => "Parent folder",
-            EmptyFolder => "No circuits or folders.",
-            EmptyFolderImages => "No images of this type or folders.",
-            NewFolder => "New folder",
-            CreateFolder => "Create",
-            FolderExists => "A folder or file with this name already exists.",
-            BadFolderName => "The folder name must not be empty or contain / or \\.",
-            FileName => "File name:",
-            Overwrite => "The file exists and will be overwritten.",
-            Cancel => "Cancel",
-            UnsavedTitle => "Unsaved changes",
-            UnsavedText => "The circuit has unsaved changes. What should happen to them?",
-            Discard => "Discard",
-            ErrorTitle => "Error",
-            Close => "Close",
-            CmdAdd => "Add component…",
-            CmdGrab => "Move",
-            CmdRotate => "Rotate by 90°",
-            CmdDelete => "Delete",
-            CmdDuplicate => "Duplicate",
-            CmdSelectAll => "Select all",
-            CmdSelectNone => "Deselect",
-            CmdCancel => "Cancel action",
-            CmdSubcircuit => "Open subcircuit / back",
-            CmdOpenSubcircuit => "Open subcircuit",
-            CmdBackToParent => "Back one level",
-            CmdRunPause => "Run / pause",
-            CmdNextWorkspace => "Next workspace",
-            CmdPrevWorkspace => "Previous workspace",
-            CmdStart => "Run simulation",
-            CmdStop => "Stop simulation",
-            Resume => "Resume",
-            EditWhileSimulating => "Allow editing while simulating",
-            LockedHint => "Stop the simulation to edit (Esc)",
-            CmdOpenBlock => "Open internal circuit",
-            BlockViewLocked => "The internal circuit of a block is read-only",
-            BlockViewTitle => "internal circuit (read-only)",
-            BlockViewHint => {
-                "Gate-level circuit of the block from the built-in library Function blocks – \
-                 internal circuits. Inputs can be switched and simulated, but the schematic \
-                 cannot be changed. Tab on a subcircuit goes deeper, Tab on an empty spot goes \
-                 back to the project."
-            }
-            BlockViewBack => "Back to the project",
-            BlockViewInsert => "Insert into the project as a subcircuit",
-            BlockViewInsertHint => {
-                "Closes the view and inserts the circuit at the mouse pointer as an editable \
-                 subcircuit (like an item from the library)."
-            }
-            SimBadge => "SIMULATION",
-            SimPausedBadge => "SIMULATION – PAUSED",
-            HintSim => {
-                "Click a switch or button · Space pause · Right arrow step · Esc back to editing · wheel zoom · right button pan"
-            }
-            EditMode => "Edit mode",
-            PropsLocked => {
-                "While simulating, only switches and the clock frequency can be changed. Stop the simulation to edit (Esc)."
-            }
-            LibraryLocked => "Components can be added in edit mode – Esc stops the simulation.",
-            CtxToggle => "Toggle",
-            CmdCopy => "Copy",
-            CmdStepEdge => "Step to the next clock edge",
-            CmdStepCycle => "Step one clock period",
-            SimSpeed => "Simulation speed",
-            Period => "Period",
-            SimTime => "time",
-            CmdCut => "Cut",
-            CmdPaste => "Paste",
-            CtxAddHere => "Add component here",
-            CtxSelectNet => "Select the whole net",
-            CtxDeleteSegment => "Delete wire segment",
-            CtxDeleteNet => "Delete the whole net",
-            CtxOpen => "Open",
-            CtxFind => "Find in schematic",
-            CopyAsText => "Copy as text",
-            LibSection => "Element libraries",
-            LibHint => {
-                "Click an element, then click in the schematic – it is inserted as a subcircuit."
-            }
-            LibBuiltin => "Built-in library · read-only",
-            LibPersonal => "Personal library",
-            LibFolder => "Personal libraries folder",
-            LibOpenFolder => "Open folder",
-            LibReload => "Reload",
-            LibEmpty => "Copy your libraries (.lflib) into this folder and click Reload.",
-            LibNoFolder => "The documents folder could not be found.",
-            LibInputs => "Inputs",
-            LibOutputs => "Outputs",
-            LibAuthor => "Author",
-            LibLicense => "Licence",
-            LibVersion => "version",
-            LibProblem => "Could not load",
-            LibNoMatch => "No element matches the search.",
-            LibOrigin => "From the library",
-            LibItemVersion => "item version",
-            LibSrcBuiltin => "built-in",
-            LibSrcPersonal => "personal",
-            LibSrcShared => "shared folder",
-            LibDocMenuNew => "New library",
-            LibDocMenuOpen => "Open library…",
-            LibDocOpenFile => "Open element library",
-            LibDocSaveFile => "Save element library",
-            LibDocNewName => "New library",
-            LibDocNewItem => "New element",
-            LibDocItems => "Library elements",
-            LibDocTestArea => "Test area (not saved)",
-            LibDocTestShort => "Test area",
-            LibDocTestHint => {
-                "Try out the elements on the test area; it is not saved into the library."
-            }
-            LibDocLibraryProps => "Library properties",
-            LibDocItemProps => "Element properties",
-            LibDocLibraryPropsMenu => "Library properties…",
-            LibDocItemPropsMenu => "Element properties…",
-            LibDocName => "Library name",
-            LibDocUid => "Identity",
-            LibDocVersion => "Version",
-            LibDocVersionNote => "On saving, every changed element gets a version one higher.",
-            LibDocEdit => "Edit library",
-            LibDocEditHint => {
-                "Opens the library as a document: the elements are sheets, Ctrl+S saves the file."
-            }
-            LibExportCmd => "Export to library…",
-            LibExportTitle => "Export a subcircuit to a library",
-            LibExportUses => "Used subcircuits written together with it:",
-            LibExportTarget => "Library",
-            LibExportTargetHint => {
-                "Personal libraries and shared folders that are not read-only are offered."
-            }
-            LibExportNewLibrary => "New personal library…",
-            LibExportNewName => "Library name",
-            LibExportNewDefault => "My library",
-            LibExportAs => "Save as",
-            LibExportNewVersion => "a new version of the element from this library",
-            LibExportNewItem => "a new element (the original stays unchanged)",
-            LibExportName => "Element name",
-            LibExportCategory => "Category",
-            LibExportDescription => "Description",
-            LibExportTranslation => "In Czech (optional)",
-            LibExportTrName => "Czech name",
-            LibExportTrDescription => "Czech description",
-            LibExportAuthor => "Author",
-            LibExportButton => "Export",
-            LibExportNameMissing => "Enter the element name.",
-            LibExportNewNameMissing => "Enter the name of the new library.",
-            LibExportNoFolder => {
-                "The personal libraries folder cannot be found – choose it in the Settings."
-            }
-            LibExportDone => "Written to the library",
-            LibExportAdded => "new elements",
-            LibExportUpdated => "new versions",
-            LibExportReused => "unchanged",
-            LibShared => "Shared folder",
-            LibUnavailable => "folder is not available",
-            LibSettingsButton => "Library folders…",
-            PropsMenu => "Circuit properties…",
-            PropsTitle => "Circuit properties",
-            InfoTitle => "Title",
-            InfoAuthors => "Authors",
-            InfoAddAuthor => "+ Add author",
-            InfoAddMe => "Add me as author",
-            InfoAddMeCoauthor => "Add me as co-author",
-            InfoSetName => {
-                "Set your name in Edit → Settings…, it is then filled in for new circuits."
-            }
-            InfoDescription => "Description",
-            InfoLicense => "Licence",
-            InfoSchool => "School / class",
-            InfoSchoolHint => "optional",
-            InfoCreated => "Created",
-            InfoInVersion => "in version",
-            InfoModified => "Last saved",
-            InfoNotYet => "not yet",
-            InfoNote => {
-                "The information is saved in the circuit file. For the online circuit library fill in the title, author, description and the CC BY 4.0 licence."
-            }
-            InfoNone => "No circuit information",
-            Ok => "OK",
-            SettingsMenu => "Settings…",
-            SettingsTitle => "Settings",
-            SettingsGeneral => "General",
-            SettingsAuthorSection => "Author and licence",
-            SettingsAuthor => "Author name",
-            SettingsAuthorHint => "e.g. Jane Smith",
-            SettingsAuthorNote => {
-                "Used for elements exported to a library and in circuit information."
-            }
-            SettingsLicense => "Default licence",
-            LicenseNone => "not specified",
-            SettingsLibraries => "Libraries",
-            SettingsPersonalFolder => "Personal libraries",
-            SettingsChange => "Change…",
-            SettingsDefault => "Default",
-            SettingsShared => "Shared folders",
-            SettingsSharedNote => {
-                "Folders on the network, on OneDrive or of a club – their libraries appear in the Component library."
-            }
-            SettingsReadOnly => "read-only",
-            SettingsRemove => "Remove",
-            SettingsAddShared => "+ Add shared folder…",
-            SettingsNoShared => "No shared folders.",
-            SettingsFile => "Settings file",
-            SettingsOpenFolder => "Open settings folder",
-            SettingsReset => "Restore default settings…",
-            SettingsResetConfirm => {
-                "Really? Language and symbols follow the system again; theme, author name, licence and library folders return to the defaults."
-            }
-            SettingsResetYes => "Yes, restore",
-            SettingsBroken => {
-                "The settings file could not be read, default settings apply. The original file was kept as logicflow.toml.bak."
-            }
-            SettingsSaveFailed => "The settings cannot be saved",
-            SettingsNoPath => {
-                "The settings folder could not be found – settings will not be saved."
-            }
-            ChooseFolder => "Choose folder",
-            ChooseThisFolder => "Choose this folder",
-            Running => "Simulation running",
-            Paused => "Simulation paused",
-            Unsaved => "unsaved",
-            Tick => "tick",
-        },
+            id.push(c.to_ascii_lowercase());
+        } else {
+            id.push(c);
+        }
     }
+    id
+}
+
+/// Katalog jednoho jazyka: svazek Fluent a předem vyřízené texty bez parametrů.
+///
+/// [en] Catalog of one language: the Fluent bundle and pre-formatted texts without arguments.
+struct Catalog {
+    /// Svazek Fluent (bez izolačních znaků Unicode; bezpečný pro vlákna).
+    ///
+    /// [en] Fluent bundle (without Unicode isolation marks; thread-safe).
+    bundle: fluent_bundle::concurrent::FluentBundle<fluent_bundle::FluentResource>,
+    /// Text každého klíče bez parametrů podle čísla klíče (`key as usize`).
+    ///
+    /// [en] The text of every key without arguments, by key number (`key as usize`).
+    plain: Vec<&'static str>,
+}
+
+impl Catalog {
+    /// Načte zdroj `.ftl` pro jazyk s kódem `code`; chybný zdroj hlásí test, ne program.
+    ///
+    /// [en] Loads the `.ftl` source for the language with code `code`; a faulty source is
+    /// reported by a test, not by the program.
+    fn load(code: &str, source: &'static str) -> Self {
+        let resource = match fluent_bundle::FluentResource::try_new(source.to_owned()) {
+            Ok(r) => r,
+            Err((r, _)) => r,
+        };
+        let id: unic_langid::LanguageIdentifier = code.parse().unwrap_or_default();
+        let mut bundle = fluent_bundle::concurrent::FluentBundle::new_concurrent(vec![id]);
+        bundle.set_use_isolating(false);
+        let _ = bundle.add_resource(resource);
+        let plain = T::ALL
+            .iter()
+            .map(|&k| {
+                let text = Self::format(&bundle, k, None);
+                &*Box::leak(text.into_boxed_str())
+            })
+            .collect();
+        Self { bundle, plain }
+    }
+
+    /// Vyřídí zprávu klíče `key` s parametry `args`; chybějící zpráva vrátí název klíče.
+    ///
+    /// [en] Formats the message of `key` with arguments `args`; a missing message returns
+    /// the key name.
+    fn format(
+        bundle: &fluent_bundle::concurrent::FluentBundle<fluent_bundle::FluentResource>,
+        key: T,
+        args: Option<&fluent_bundle::FluentArgs>,
+    ) -> String {
+        let id = key_id(key);
+        let Some(pattern) = bundle.get_message(&id).and_then(|m| m.value()) else {
+            return id;
+        };
+        let mut errors = Vec::new();
+        bundle
+            .format_pattern(pattern, args, &mut errors)
+            .into_owned()
+    }
+}
+
+/// Katalogy obou jazyků (vytvoří se při prvním použití).
+///
+/// [en] Catalogs of both languages (created on first use).
+fn catalog(lang: Lang) -> &'static Catalog {
+    static CS: std::sync::OnceLock<Catalog> = std::sync::OnceLock::new();
+    static EN: std::sync::OnceLock<Catalog> = std::sync::OnceLock::new();
+    match lang {
+        Lang::Cs => CS.get_or_init(|| Catalog::load("cs", FTL_CS)),
+        Lang::En => EN.get_or_init(|| Catalog::load("en", FTL_EN)),
+    }
+}
+
+/// Text pro klíč `key` v jazyce `lang` (zprávy bez parametrů).
+///
+/// [en] Text for key `key` in language `lang` (messages without arguments).
+pub fn tr(lang: Lang, key: T) -> &'static str {
+    catalog(lang).plain[key as usize]
+}
+
+/// Text pro klíč `key` s textovými parametry (`{ $jméno }` v `.ftl`).
+///
+/// [en] Text for key `key` with text arguments (`{ $name }` in the `.ftl` file).
+pub fn tr_args(lang: Lang, key: T, args: &[(&str, &str)]) -> String {
+    let mut fluent_args = fluent_bundle::FluentArgs::new();
+    for &(name, value) in args {
+        fluent_args.set(name.to_owned(), value.to_owned());
+    }
+    Catalog::format(&catalog(lang).bundle, key, Some(&fluent_args))
+}
+
+/// Text pro klíč `key` s počtem `n` v parametru `$n`; `.ftl` může podle počtu vybírat tvar
+/// (`[one]`, `[few]`, `[other]`).
+///
+/// [en] Text for key `key` with the count `n` in argument `$n`; the `.ftl` file can pick a
+/// form by the count (`[one]`, `[few]`, `[other]`).
+pub fn tr_count(lang: Lang, key: T, n: usize) -> String {
+    let mut fluent_args = fluent_bundle::FluentArgs::new();
+    fluent_args.set("n", n as u64);
+    Catalog::format(&catalog(lang).bundle, key, Some(&fluent_args))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
 
+    /// Čeština má diakritiku a angličtina vlastní texty.
+    ///
+    /// [en] Czech has diacritics and English has its own texts.
     #[test]
     fn czech_has_diacritics() {
         assert_eq!(tr(Lang::Cs, T::MenuEdit), "Úpravy");
         assert_eq!(tr(Lang::En, T::MenuEdit), "Edit");
+    }
+
+    /// Oba soubory `.ftl` jdou přečíst bez chyby syntaxe.
+    ///
+    /// [en] Both `.ftl` files parse without syntax errors.
+    #[test]
+    fn ftl_files_parse() {
+        for (name, src) in [("cs", FTL_CS), ("en", FTL_EN)] {
+            let parsed = fluent_bundle::FluentResource::try_new(src.to_owned());
+            assert!(
+                parsed.is_ok(),
+                "chyba syntaxe v lang/{name}/logicflow.ftl: {:?}",
+                parsed.err().map(|e| e.1)
+            );
+        }
+    }
+
+    /// Každý klíč výčtu `T` má zprávu v obou jazycích a v souborech nejsou nadbytečné klíče.
+    ///
+    /// [en] Every key of the `T` enum has a message in both languages and the files have no
+    /// extra keys.
+    #[test]
+    fn keys_match_files() {
+        let expected: BTreeSet<String> = T::ALL.iter().map(|&k| key_id(k)).collect();
+        assert_eq!(
+            expected.len(),
+            T::ALL.len(),
+            "dva klíče mají stejný název v .ftl"
+        );
+        for (name, src, lang) in [("cs", FTL_CS, Lang::Cs), ("en", FTL_EN, Lang::En)] {
+            let found: BTreeSet<String> = src
+                .lines()
+                .filter(|l| l.starts_with(|c: char| c.is_ascii_lowercase()))
+                .filter_map(|l| l.split_once(" =").map(|(id, _)| id.to_owned()))
+                .collect();
+            let missing: Vec<_> = expected.difference(&found).collect();
+            let extra: Vec<_> = found.difference(&expected).collect();
+            assert!(missing.is_empty(), "v lang/{name} chybí: {missing:?}");
+            assert!(extra.is_empty(), "v lang/{name} je navíc: {extra:?}");
+            for &k in T::ALL {
+                assert!(
+                    catalog(lang).bundle.has_message(&key_id(k)),
+                    "{name}: {k:?}"
+                );
+                assert!(!tr(lang, k).is_empty(), "{name}: {k:?} je prázdný");
+            }
+        }
+    }
+
+    /// Texty s parametry se doplní a nezůstanou v nich zbytky šablony ani izolační znaky.
+    ///
+    /// [en] Texts with arguments are filled in and keep no template leftovers or isolation marks.
+    #[test]
+    fn arguments_are_filled() {
+        let cs = tr_args(Lang::Cs, T::UpdateAvailable, &[("v", "0.4.0")]);
+        assert_eq!(cs, "Je k dispozici LogicFlow 0.4.0");
+        let en = tr_args(Lang::En, T::ExportSize, &[("w", "120"), ("h", "80")]);
+        assert_eq!(en, "Size: 120 × 80 px");
+        assert!(!cs.contains('\u{2068}') && !cs.contains('{'));
+    }
+
+    /// Tvar podstatného jména v češtině se řídí počtem.
+    ///
+    /// [en] The Czech noun form follows the count.
+    #[test]
+    fn czech_plural_forms() {
+        assert!(tr_count(Lang::Cs, T::GroupUnconnected, 1).contains("1 jeho vývod se nepodařil"));
+        assert!(tr_count(Lang::Cs, T::GroupUnconnected, 3).contains("3 jeho vývody se nepodařily"));
+        assert!(tr_count(Lang::Cs, T::GroupUnconnected, 5).contains("5 jeho vývodů se nepodařilo"));
+        assert!(tr_count(Lang::En, T::GroupUnconnected, 2).contains("2 of its pins"));
     }
 }

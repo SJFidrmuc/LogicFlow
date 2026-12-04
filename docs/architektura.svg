@@ -53,7 +53,7 @@
   <rect x="60" y="195" width="770" height="80" rx="10" class="app"/>
   <text x="76" y="218" class="h">LogicFlowApp <tspan class="s m">(app.rs)</tspan> – hlavní smyčka update() volaná každý snímek</text>
   <text x="76" y="240" class="s">nabídky a klávesy (commands.rs) · dialogy (filedialog.rs) · úvodní obrazovka (splash.rs) · čas (web_time) · nastavení</text>
-  <text x="76" y="261" class="s">pomocné: i18n.rs (texty cs/en) · theme.rs (motivy) · examples.rs · export.rs (SVG/PNG) · update.rs (aktualizace)</text>
+  <text x="76" y="261" class="s">pomocné: i18n.rs + lang/ (texty .ftl) · theme.rs (motivy) · examples.rs · export.rs (SVG/PNG) · update.rs (aktualizace)</text>
 
   <!-- Oblasti -->
   <rect x="60" y="300" width="770" height="170" rx="10" fill="#faf5ff" stroke="#a78bfa" stroke-width="1.2"/>

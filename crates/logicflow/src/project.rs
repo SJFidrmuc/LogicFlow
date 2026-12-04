@@ -1271,10 +1271,11 @@ impl Project {
         self.selection.comps.insert(g.instance);
         self.after_structure_change();
         if g.unconnected > 0 {
-            self.notice = Some(
-                crate::i18n::tr(lang, T::GroupUnconnected)
-                    .replace("{n}", &g.unconnected.to_string()),
-            );
+            self.notice = Some(crate::i18n::tr_count(
+                lang,
+                T::GroupUnconnected,
+                g.unconnected,
+            ));
         }
         Some(id)
     }
