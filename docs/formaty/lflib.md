@@ -1,6 +1,6 @@
 # Formát knihovny prvků LogicFlow (`.lflib`)
 
-**Specifikace formátu 1** · stav: LogicFlow 0.3.1 a nevydané změny (0.4.0) · [English](lflib.en.md) · [Přehled formátů a historie](README.md) · [JSON Schema](lflib.schema.json)
+**Specifikace formátu 1** · stav: LogicFlow 0.4.0 · [English](lflib.en.md) · [Přehled formátů a historie](README.md) · [JSON Schema](lflib.schema.json)
 
 ## 1. Účel a rozsah
 

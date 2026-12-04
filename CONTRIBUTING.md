@@ -130,7 +130,7 @@ python3 scripts/komentare.py kontrola  # komentáře česky i anglicky
 python3 scripts/zmeny.py kontrola      # přehled změn CHANGELOG.md / CHANGELOG.en.md
 python3 scripts/formaty.py kontrola    # dokumentace formátů souborů (pip install jsonschema)
 python3 scripts/obvody.py kontrola     # příklady a prvky knihoven programu v online knihovně obvodů
-python3 scripts/zmeny.py poznamky 0.3.1  # poznámky k vydání z přehledu změn
+python3 scripts/zmeny.py poznamky 0.4.0  # poznámky k vydání z přehledu změn
 mdbook serve docs/napoveda/cs --open   # náhled nápovědy (cargo install mdbook --locked)
 scripts/snimky-napovedy.sh             # snímky obrazovky pro nápovědu (Linux)
 ```

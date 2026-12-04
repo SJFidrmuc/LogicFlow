@@ -1,6 +1,6 @@
 # LogicFlow project format (`.logicflow`)
 
-**Format 1 specification** · status: LogicFlow 0.3.1 and unreleased changes (0.4.0) · [Česky](logicflow.md) · [Format overview and history](README.md#english) · [JSON Schema](logicflow.schema.json)
+**Format 1 specification** · status: LogicFlow 0.4.0 · [Česky](logicflow.md) · [Format overview and history](README.md#english) · [JSON Schema](logicflow.schema.json)
 
 ## 1. Purpose and scope
 

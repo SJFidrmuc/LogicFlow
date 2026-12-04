@@ -1,6 +1,6 @@
 # Formát projektu LogicFlow (`.logicflow`)
 
-**Specifikace formátu 1** · stav: LogicFlow 0.3.1 a nevydané změny (0.4.0) · [English](logicflow.en.md) · [Přehled formátů a historie](README.md) · [JSON Schema](logicflow.schema.json)
+**Specifikace formátu 1** · stav: LogicFlow 0.4.0 · [English](logicflow.en.md) · [Přehled formátů a historie](README.md) · [JSON Schema](logicflow.schema.json)
 
 ## 1. Účel a rozsah
 
