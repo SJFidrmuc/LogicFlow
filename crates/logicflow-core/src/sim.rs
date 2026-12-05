@@ -13,10 +13,10 @@
 //! reading from them are evaluated. This makes it possible to show signal
 //! propagation step by step, hazards and oscillation.
 
-use crate::LogicValue;
 use crate::circuit::{
     Circuit, CompId, ComponentKind, FlipFlopKind, MAX_SUBCIRCUIT_PINS, Point, SubcircuitDef, WireId,
 };
+use crate::{LogicValue, Signal};
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
 
@@ -45,7 +45,7 @@ struct Event {
     /// Nová hodnota výstupu.
     ///
     /// [en] New output value.
-    value: LogicValue,
+    value: Signal,
 }
 
 impl PartialEq for Event {
@@ -409,7 +409,7 @@ pub struct Simulator {
     /// Hodnota zdroje každé součástky (None = není zdroj).
     ///
     /// [en] Source value of each component (None = not a source).
-    sources: Vec<Option<LogicValue>>,
+    sources: Vec<Option<Signal>>,
     /// Začátek výstupů každé součástky v `outputs`.
     ///
     /// [en] Start of each component's outputs in `outputs`.
@@ -429,15 +429,15 @@ pub struct Simulator {
     /// Aktuální hodnota každého výstupu.
     ///
     /// [en] Current value of each output.
-    outputs: Vec<LogicValue>,
+    outputs: Vec<Signal>,
     /// Hodnota naplánovaná ve frontě pro každý výstup (None = nic nečeká).
     ///
     /// [en] Value scheduled in the queue for each output (None = nothing pending).
-    pending: Vec<Option<LogicValue>>,
+    pending: Vec<Option<Signal>>,
     /// Aktuální hodnota každé sítě (výsledek všech jejích budičů).
     ///
     /// [en] Current value of each net (the result of all its drivers).
-    net_values: Vec<LogicValue>,
+    net_values: Vec<Signal>,
     /// Vnitřní stav klopných obvodů (Q) a poslední hodnota hodinového vstupu.
     ///
     /// [en] Internal state of flip-flops (Q) and the last value of the clock input.
@@ -553,7 +553,7 @@ impl Simulator {
                     .zip(prev[i])
                     .filter(|(p, j)| k < p.netlist.output_nets[*j].len())
                     .map(|(p, j)| p.outputs[p.out_start[j] + k])
-                    .unwrap_or(LogicValue::X)
+                    .unwrap_or_default()
             })
             .collect();
         let ff_q = (0..n)
@@ -595,14 +595,14 @@ impl Simulator {
             key_index,
             top_nets,
             kinds,
-            sources,
+            sources: sources.into_iter().map(|s| s.map(Signal::from)).collect(),
             out_start,
             out_owner,
             net_drivers,
             net_readers,
             outputs,
             pending: vec![None; total_outputs],
-            net_values: vec![LogicValue::Z; netlist.net_count],
+            net_values: vec![Signal::from(LogicValue::Z); netlist.net_count],
             ff_q,
             ff_clock,
             reg,
@@ -620,7 +620,7 @@ impl Simulator {
                 if matches!(sim.kinds[i], ComponentKind::Clock { .. })
                     && let Some(j) = pj
                     && let Some(&v) = p.outputs.get(p.out_start[j])
-                    && v != LogicValue::X
+                    && v != Signal::from(LogicValue::X)
                 {
                     sim.sources[i] = Some(v);
                 }
@@ -662,11 +662,11 @@ impl Simulator {
     /// Výsledná hodnota sítě ze všech jejích budičů.
     ///
     /// [en] Resulting value of a net from all its drivers.
-    fn resolve_net(&self, net: usize) -> LogicValue {
+    fn resolve_net(&self, net: usize) -> Signal {
         self.net_drivers[net]
             .iter()
             .map(|&d| self.outputs[d])
-            .fold(LogicValue::Z, LogicValue::resolve)
+            .fold(Signal::from(LogicValue::Z), Signal::resolve)
     }
 
     /// Hodnoty sítí na vstupech součástky.
@@ -675,7 +675,7 @@ impl Simulator {
     fn input_values(&self, i: usize) -> Vec<LogicValue> {
         self.netlist.input_nets[i]
             .iter()
-            .map(|&n| self.net_values[n])
+            .map(|&n| self.net_values[n].scalar())
             .collect()
     }
 
@@ -763,7 +763,7 @@ impl Simulator {
                 let q = self.step_flip_flop(i, ff, falling);
                 vec![q, q.not()]
             }
-            _ => vec![self.sources[i].unwrap_or(LogicValue::X)],
+            _ => vec![self.sources[i].map_or(LogicValue::X, Signal::scalar)],
         };
         self.schedule(i, new);
     }
@@ -778,6 +778,7 @@ impl Simulator {
             .enumerate()
             .take(self.netlist.output_nets[i].len())
         {
+            let v = Signal::from(v);
             let g = self.out_start[i] + k;
             let expected = self.pending[g].unwrap_or(self.outputs[g]);
             if v != expected {
@@ -798,7 +799,7 @@ impl Simulator {
     /// [en] Changes the value of a source (switch, button, constant, clock).
     pub fn set_source(&mut self, id: CompId, value: LogicValue) {
         if let Some(&i) = self.index.get(&id) {
-            self.sources[i] = Some(value);
+            self.sources[i] = Some(Signal::from(value));
             self.evaluate(i);
         }
     }
@@ -911,7 +912,7 @@ impl Simulator {
         self.netlist
             .wire_net
             .get(&id)
-            .map_or(LogicValue::Z, |&n| self.net_values[n])
+            .map_or(LogicValue::Z, |&n| self.net_values[n].scalar())
     }
 
     /// Hodnoty všech výstupů součástky (u podobvodu hodnoty jeho výstupních sítí).
@@ -921,7 +922,10 @@ impl Simulator {
         match self.index.get(&id) {
             Some(&i) => {
                 let start = self.out_start[i];
-                self.outputs[start..start + self.netlist.output_nets[i].len()].to_vec()
+                self.outputs[start..start + self.netlist.output_nets[i].len()]
+                    .iter()
+                    .map(|s| s.scalar())
+                    .collect()
             }
             None => self.output_net_values(id),
         }
@@ -939,7 +943,7 @@ impl Simulator {
     /// [en] Values at the component's input pins.
     pub fn inputs(&self, id: CompId) -> Vec<LogicValue> {
         self.top_nets.get(&id).map_or_else(Vec::new, |(ins, _)| {
-            ins.iter().map(|&n| self.net_values[n]).collect()
+            ins.iter().map(|&n| self.net_values[n].scalar()).collect()
         })
     }
 
@@ -948,7 +952,7 @@ impl Simulator {
     /// [en] Values of the nets connected to the outputs (may differ from the outputs in a conflict).
     pub fn output_net_values(&self, id: CompId) -> Vec<LogicValue> {
         self.top_nets.get(&id).map_or_else(Vec::new, |(_, outs)| {
-            outs.iter().map(|&n| self.net_values[n]).collect()
+            outs.iter().map(|&n| self.net_values[n].scalar()).collect()
         })
     }
 

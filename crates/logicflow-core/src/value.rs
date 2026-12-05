@@ -151,6 +151,214 @@ impl LogicValue {
     }
 }
 
+/// Největší podporovaná šířka signálu (počet bitů).
+///
+/// [en] Largest supported signal width (number of bits).
+pub const MAX_WIDTH: u8 = 64;
+
+/// Vektorová hodnota signálu: 1 až 64 bitů, každý ve čtyřech stavech jako [`LogicValue`].
+///
+/// Bity jsou uložené ve dvou maskách: `val` a `flag`. Dvojice (flag, val) kóduje bit takto:
+/// 00 = 0, 01 = 1, 10 = Z, 11 = X. Nepoužité horní bity jsou vždy nulové (kanonický tvar), takže
+/// odvozené porovnání `==` je správné. Šířka 1 se chová přesně jako [`LogicValue`]; v etapě E2
+/// verze 0.5 je `Signal` jen vnitřní úložiště simulátoru a veřejné rozhraní zůstává skalární.
+///
+/// [en] Vector signal value: 1 to 64 bits, each in four states like [`LogicValue`].
+///
+/// The bits are stored in two masks, `val` and `flag`. The pair (flag, val) encodes a bit as:
+/// 00 = 0, 01 = 1, 10 = Z, 11 = X. Unused high bits are always zero (canonical form), so the
+/// derived `==` is correct. Width 1 behaves exactly like [`LogicValue`]; in stage E2 of version
+/// 0.5 `Signal` is only the internal storage of the simulator and the public interface stays
+/// scalar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Signal {
+    /// Šířka v bitech (1 až [`MAX_WIDTH`]).
+    ///
+    /// [en] Width in bits (1 to [`MAX_WIDTH`]).
+    width: u8,
+    /// Hodnotové bity.
+    ///
+    /// [en] Value bits.
+    val: u64,
+    /// Příznakové bity (Z a X).
+    ///
+    /// [en] Flag bits (Z and X).
+    flag: u64,
+}
+
+impl Default for Signal {
+    /// Neurčená hodnota šířky 1 (jako výchozí [`LogicValue`]).
+    ///
+    /// [en] Undefined value of width 1 (like the default [`LogicValue`]).
+    fn default() -> Self {
+        Self::all(1, LogicValue::X)
+    }
+}
+
+impl From<LogicValue> for Signal {
+    fn from(v: LogicValue) -> Self {
+        Self::all(1, v)
+    }
+}
+
+impl Signal {
+    /// Maska použitých bitů dané šířky.
+    ///
+    /// [en] Mask of the used bits of the given width.
+    const fn mask(width: u8) -> u64 {
+        if width >= MAX_WIDTH {
+            u64::MAX
+        } else {
+            (1u64 << width) - 1
+        }
+    }
+
+    /// Sestaví hodnotu ze tří disjunktních masek bitů ve stavu 0, 1 a Z; ostatní použité bity
+    /// jsou X. Tím je zaručen kanonický tvar.
+    ///
+    /// [en] Builds a value from three disjoint masks of bits in state 0, 1 and Z; the other used
+    /// bits are X. This guarantees the canonical form.
+    const fn from_classes(width: u8, m0: u64, m1: u64, mz: u64) -> Self {
+        let mask = Self::mask(width);
+        let mx = mask & !(m0 | m1 | mz);
+        Self {
+            width,
+            val: (m1 | mx) & mask,
+            flag: (mz | mx) & mask,
+        }
+    }
+
+    /// Všechny bity ve stejném stavu.
+    ///
+    /// Šířka mimo 1 až [`MAX_WIDTH`] je chyba programu.
+    ///
+    /// [en] All bits in the same state.
+    ///
+    /// A width outside 1 to [`MAX_WIDTH`] is a programming error.
+    pub const fn all(width: u8, v: LogicValue) -> Self {
+        assert!(
+            width >= 1 && width <= MAX_WIDTH,
+            "šířka signálu / signal width"
+        );
+        let mask = Self::mask(width);
+        match v {
+            LogicValue::Zero => Self::from_classes(width, mask, 0, 0),
+            LogicValue::One => Self::from_classes(width, 0, mask, 0),
+            LogicValue::Z => Self::from_classes(width, 0, 0, mask),
+            LogicValue::X => Self::from_classes(width, 0, 0, 0),
+        }
+    }
+
+    /// Šířka v bitech.
+    ///
+    /// [en] Width in bits.
+    pub const fn width(self) -> u8 {
+        self.width
+    }
+
+    /// Stav bitu `i` (0 = nejnižší). Bit mimo šířku je chyba programu.
+    ///
+    /// [en] State of bit `i` (0 = lowest). A bit outside the width is a programming error.
+    pub const fn bit(self, i: u8) -> LogicValue {
+        assert!(i < self.width, "bit mimo šířku / bit outside the width");
+        match ((self.flag >> i) & 1, (self.val >> i) & 1) {
+            (0, 0) => LogicValue::Zero,
+            (0, _) => LogicValue::One,
+            (_, 0) => LogicValue::Z,
+            _ => LogicValue::X,
+        }
+    }
+
+    /// Hodnota jednobitového signálu. U širšího signálu je to chyba programu.
+    ///
+    /// [en] Value of a one-bit signal. For a wider signal it is a programming error.
+    pub const fn scalar(self) -> LogicValue {
+        assert!(
+            self.width == 1,
+            "signál není jednobitový / signal is not one bit"
+        );
+        self.bit(0)
+    }
+
+    /// Maska bitů ve stavu 0, 1 a Z.
+    ///
+    /// [en] Masks of the bits in state 0, 1 and Z.
+    const fn classes(self) -> (u64, u64, u64) {
+        let mask = Self::mask(self.width);
+        (
+            mask & !self.flag & !self.val,
+            !self.flag & self.val,
+            self.flag & !self.val,
+        )
+    }
+
+    /// Vstup hradla: Z se čte jako X (po bitech).
+    ///
+    /// [en] Gate input: Z is read as X (per bit).
+    pub const fn as_input(self) -> Self {
+        Self {
+            width: self.width,
+            val: self.val | self.flag,
+            flag: self.flag,
+        }
+    }
+
+    /// Negace po bitech.
+    ///
+    /// [en] Bitwise NOT.
+    #[allow(clippy::should_implement_trait)]
+    pub const fn not(self) -> Self {
+        let (m0, m1, _) = self.classes();
+        Self::from_classes(self.width, m1, m0, 0)
+    }
+
+    /// Součin po bitech (nula je dominantní).
+    ///
+    /// [en] Bitwise AND (zero dominates).
+    pub const fn and(self, other: Self) -> Self {
+        debug_assert!(self.width == other.width);
+        let (a0, a1, _) = self.classes();
+        let (b0, b1, _) = other.classes();
+        Self::from_classes(self.width, a0 | b0, a1 & b1, 0)
+    }
+
+    /// Součet po bitech (jednička je dominantní).
+    ///
+    /// [en] Bitwise OR (one dominates).
+    pub const fn or(self, other: Self) -> Self {
+        debug_assert!(self.width == other.width);
+        let (a0, a1, _) = self.classes();
+        let (b0, b1, _) = other.classes();
+        Self::from_classes(self.width, a0 & b0, a1 | b1, 0)
+    }
+
+    /// Výlučný součet po bitech (neurčitý vstup dává X).
+    ///
+    /// [en] Bitwise XOR (an undefined input gives X).
+    pub const fn xor(self, other: Self) -> Self {
+        debug_assert!(self.width == other.width);
+        let (a0, a1, _) = self.classes();
+        let (b0, b1, _) = other.classes();
+        Self::from_classes(self.width, (a0 & b0) | (a1 & b1), (a0 & b1) | (a1 & b0), 0)
+    }
+
+    /// Spojení dvou budičů téže sítě po bitech (Z ustoupí, shoda drží, rozpor dává X).
+    ///
+    /// [en] Joining two drivers of the same net per bit (Z yields, agreement holds, conflict
+    /// gives X).
+    pub const fn resolve(self, other: Self) -> Self {
+        debug_assert!(self.width == other.width);
+        let (a0, a1, az) = self.classes();
+        let (b0, b1, bz) = other.classes();
+        Self::from_classes(
+            self.width,
+            (a0 & (b0 | bz)) | (az & b0),
+            (a1 & (b1 | bz)) | (az & b1),
+            az & bz,
+        )
+    }
+}
+
 impl From<bool> for LogicValue {
     fn from(b: bool) -> Self {
         Self::from_bool(b)
@@ -224,5 +432,117 @@ mod tests {
                 assert_eq!(a.resolve(b), b.resolve(a));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod signal_tests {
+    use super::{LogicValue, MAX_WIDTH, Signal};
+    use LogicValue::*;
+
+    const ALL: [LogicValue; 4] = [Zero, One, X, Z];
+
+    #[test]
+    fn default_is_unknown_width_one() {
+        assert_eq!(Signal::default(), Signal::from(X));
+        assert_eq!(Signal::default().width(), 1);
+        assert_eq!(Signal::default().scalar(), LogicValue::default());
+    }
+
+    #[test]
+    fn width_one_matches_logic_value_exhaustively() {
+        for a in ALL {
+            let sa = Signal::from(a);
+            assert_eq!(sa.scalar(), a);
+            assert_eq!(sa.as_input().scalar(), a.as_input());
+            assert_eq!(sa.not().scalar(), a.not());
+            for b in ALL {
+                let sb = Signal::from(b);
+                assert_eq!(sa.and(sb).scalar(), a.and(b), "and {a:?} {b:?}");
+                assert_eq!(sa.or(sb).scalar(), a.or(b), "or {a:?} {b:?}");
+                assert_eq!(sa.xor(sb).scalar(), a.xor(b), "xor {a:?} {b:?}");
+                assert_eq!(sa.resolve(sb).scalar(), a.resolve(b), "resolve {a:?} {b:?}");
+                // Výsledek je vždy kanonický, takže `==` odpovídá hodnotě.
+                // [en] The result is always canonical, so `==` matches the value.
+                assert_eq!(sa.and(sb), Signal::from(a.and(b)));
+                assert_eq!(sa.resolve(sb), Signal::from(a.resolve(b)));
+            }
+        }
+    }
+
+    /// Pseudonáhodný bit stavu pro bit `i` vzorku `n`.
+    ///
+    /// [en] Pseudo-random state for bit `i` of sample `n`.
+    fn stav(n: u64, i: u8) -> LogicValue {
+        let h = n
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(u64::from(i).wrapping_mul(1_442_695_040_888_963_407))
+            .rotate_left(29)
+            .wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        ALL[(h >> 60) as usize & 3]
+    }
+
+    fn sestav(width: u8, n: u64) -> Signal {
+        // Přes ostatní operace se nedá sestavit po bitech, proto přímo z masek.
+        // [en] Per-bit assembly is not possible through the other operations, so use masks directly.
+        let (mut m0, mut m1, mut mz) = (0u64, 0u64, 0u64);
+        for i in 0..width {
+            match stav(n, i) {
+                Zero => m0 |= 1 << i,
+                One => m1 |= 1 << i,
+                Z => mz |= 1 << i,
+                X => {}
+            }
+        }
+        Signal::from_classes(width, m0, m1, mz)
+    }
+
+    #[test]
+    fn wide_values_work_per_bit() {
+        for width in [1, 2, 7, 8, 31, 32, 33, 63, MAX_WIDTH] {
+            for n in 0..200u64 {
+                let (a, b) = (sestav(width, n), sestav(width, n ^ 0xabcd_ef01));
+                for i in 0..width {
+                    let (x, y) = (a.bit(i), b.bit(i));
+                    assert_eq!(x, stav(n, i));
+                    assert_eq!(a.not().bit(i), x.not());
+                    assert_eq!(a.as_input().bit(i), x.as_input());
+                    assert_eq!(a.and(b).bit(i), x.and(y));
+                    assert_eq!(a.or(b).bit(i), x.or(y));
+                    assert_eq!(a.xor(b).bit(i), x.xor(y));
+                    assert_eq!(a.resolve(b).bit(i), x.resolve(y));
+                }
+                // Kanonický tvar: dvojí negace vrací rovnost podle `==`.
+                // [en] Canonical form: double negation gives equality by `==`.
+                assert_eq!(a.as_input().not().not(), a.as_input());
+            }
+        }
+    }
+
+    #[test]
+    fn all_fills_only_used_bits() {
+        for width in [1, 5, 63, MAX_WIDTH] {
+            for v in ALL {
+                let s = Signal::all(width, v);
+                assert_eq!(s.width(), width);
+                for i in 0..width {
+                    assert_eq!(s.bit(i), v);
+                }
+                assert_eq!(s.not().not().as_input(), s.as_input().not().not());
+            }
+        }
+        // Dvě hodnoty stejného obsahu jsou si rovné i na plné šířce.
+        // [en] Two values of the same content are equal even at full width.
+        assert_eq!(
+            Signal::all(MAX_WIDTH, X),
+            Signal::all(MAX_WIDTH, One).xor(Signal::all(MAX_WIDTH, Z))
+        );
+    }
+
+    #[test]
+    fn size_stays_small() {
+        // Hlídá nechtěné zvětšení úložiště (Raspberry Pi).
+        // [en] Guards against an unintended growth of the storage (Raspberry Pi).
+        assert!(std::mem::size_of::<Signal>() <= 24);
     }
 }
