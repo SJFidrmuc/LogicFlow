@@ -40,7 +40,7 @@ pub use library::{
     ExportMeta, ExportMode, ExportReport, Library, LibraryError, LibraryInfo, LibraryItem,
 };
 pub use sim::Simulator;
-pub use value::LogicValue;
+pub use value::{LogicValue, Signal};
 
 /// Verze jádra (shodná s verzí aplikace).
 ///
