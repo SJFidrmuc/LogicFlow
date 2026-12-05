@@ -74,7 +74,8 @@ fn rychlost_simulace() {
             obvody.push((item.circuit.clone(), defs.clone()));
         }
     }
-    beh(&obvody); // zahřátí / warm-up
+    // Zahřátí. / [en] Warm-up.
+    beh(&obvody);
     let mut vzorky: Vec<f64> = (0..9)
         .map(|_| {
             let (n, ns) = beh(&obvody);
