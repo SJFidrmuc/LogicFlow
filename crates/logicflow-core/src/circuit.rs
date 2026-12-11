@@ -692,6 +692,18 @@ impl ComponentKind {
         }
     }
 
+    /// Šířky vývodů v bitech: (vstupy, výstupy), ve stejném pořadí jako [`Self::pins_local`].
+    ///
+    /// Zatím mají všechny vývody šířku 1; šířku sběrnice dostanou až nové součástky.
+    ///
+    /// [en] Pin widths in bits: (inputs, outputs), in the same order as [`Self::pins_local`].
+    ///
+    /// For now every pin has width 1; only the new components will carry a bus width.
+    pub fn pin_widths(&self) -> (Vec<u8>, Vec<u8>) {
+        let (ins, outs) = self.pins_local();
+        (vec![1; ins.len()], vec![1; outs.len()])
+    }
+
     /// Vývody v místních souřadnicích: (vstupy, výstupy).
     ///
     /// [en] Pins in local coordinates: (inputs, outputs).

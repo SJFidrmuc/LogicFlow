@@ -280,6 +280,17 @@ impl Signal {
         self.bit(0)
     }
 
+    /// Hodnota jednobitového signálu; širší signál se pro skalární rozhraní čte jako X.
+    ///
+    /// [en] Value of a one-bit signal; a wider signal reads as X for the scalar interface.
+    pub const fn scalar_or_x(self) -> LogicValue {
+        if self.width == 1 {
+            self.bit(0)
+        } else {
+            LogicValue::X
+        }
+    }
+
     /// Maska bitů ve stavu 0, 1 a Z.
     ///
     /// [en] Masks of the bits in state 0, 1 and Z.

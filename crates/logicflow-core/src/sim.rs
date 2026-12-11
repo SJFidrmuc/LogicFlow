@@ -14,7 +14,8 @@
 //! propagation step by step, hazards and oscillation.
 
 use crate::circuit::{
-    Circuit, CompId, ComponentKind, FlipFlopKind, MAX_SUBCIRCUIT_PINS, Point, SubcircuitDef, WireId,
+    Circuit, CompId, Component, ComponentKind, FlipFlopKind, MAX_SUBCIRCUIT_PINS, Point,
+    SubcircuitDef, WireId,
 };
 use crate::{LogicValue, Signal};
 use std::cmp::Ordering;
@@ -122,6 +123,43 @@ pub struct Netlist {
     ///
     /// [en] Nets of each component's outputs.
     pub output_nets: Vec<Vec<usize>>,
+    /// Šířka každé sítě v bitech (odvozená z vývodů, které se na ni napojují).
+    ///
+    /// [en] Width of each net in bits (derived from the pins attached to it).
+    pub net_width: Vec<u8>,
+    /// Sítě, na které jsou napojené vývody různé šířky (chyba zapojení).
+    ///
+    /// [en] Nets with pins of different widths attached (a wiring error).
+    pub width_conflicts: Vec<usize>,
+}
+
+/// Šířky vývodů součástky: (vstupy, výstupy).
+///
+/// [en] Pin widths of a component: (inputs, outputs).
+pub type PinWidths = fn(&Component) -> (Vec<u8>, Vec<u8>);
+
+/// Výchozí šířky vývodů podle druhu součástky.
+///
+/// [en] Default pin widths by component kind.
+fn default_pin_widths(c: &Component) -> (Vec<u8>, Vec<u8>) {
+    c.kind.pin_widths()
+}
+
+/// Sloučí šířku `w` do šířky sítě `n`; při rozporu síť označí a ponechá větší šířku.
+///
+/// [en] Merges width `w` into the width of net `n`; on disagreement marks the net and keeps the
+/// larger width.
+fn merge_width(widths: &mut [Option<u8>], conflicts: &mut Vec<usize>, n: usize, w: u8) {
+    match widths[n] {
+        None => widths[n] = Some(w),
+        Some(old) if old != w => {
+            widths[n] = Some(old.max(w));
+            if !conflicts.contains(&n) {
+                conflicts.push(n);
+            }
+        }
+        Some(_) => {}
+    }
 }
 
 impl Netlist {
@@ -129,6 +167,15 @@ impl Netlist {
     ///
     /// [en] Finds the nets: joins wires at their contact points and assigns nets to pins.
     pub fn build(circuit: &Circuit) -> Self {
+        Self::build_with(circuit, default_pin_widths)
+    }
+
+    /// Jako [`Self::build`], ale s vlastním určením šířek vývodů (pro zkoušky a pozdější
+    /// sběrnicové součástky).
+    ///
+    /// [en] Like [`Self::build`] but with a custom way to determine pin widths (for tests and the
+    /// later bus components).
+    pub fn build_with(circuit: &Circuit, pin_widths: PinWidths) -> Self {
         // Body, ve kterých se může vodič s něčím spojit.
         // [en] Points where a wire can connect to something.
         let mut points: Vec<Point> = circuit.wires.iter().flat_map(|w| [w.a, w.b]).collect();
@@ -184,11 +231,30 @@ impl Netlist {
             input_nets.push(nets_of(c.input_pins()));
             output_nets.push(nets_of(c.output_pins()));
         }
+        let net_count = net_of_root.len();
+        let mut widths: Vec<Option<u8>> = vec![None; net_count];
+        let mut width_conflicts = Vec::new();
+        for (c, (ins, outs)) in circuit
+            .components
+            .iter()
+            .zip(input_nets.iter().zip(output_nets.iter()))
+        {
+            let (win, wout) = pin_widths(c);
+            for (&n, &w) in ins.iter().zip(win.iter()) {
+                merge_width(&mut widths, &mut width_conflicts, n, w);
+            }
+            for (&n, &w) in outs.iter().zip(wout.iter()) {
+                merge_width(&mut widths, &mut width_conflicts, n, w);
+            }
+        }
+        width_conflicts.sort_unstable();
         Self {
-            net_count: net_of_root.len(),
+            net_count,
             wire_net,
             input_nets,
             output_nets,
+            net_width: widths.into_iter().map(|w| w.unwrap_or(1)).collect(),
+            width_conflicts,
         }
     }
 }
@@ -220,8 +286,11 @@ type Flat = (
 /// Each circuit (the main one and every subcircuit instance) gets its own range
 /// of net numbers. Switches and LEDs inside an instance (the interface) are not
 /// simulated – their nets are joined with the nets at the symbol's pins.
-#[derive(Default)]
 struct Flattener<'a> {
+    /// Určení šířek vývodů.
+    ///
+    /// [en] How pin widths are determined.
+    pin_widths: PinWidths,
     /// Definice podobvodů.
     ///
     /// [en] Subcircuit definitions.
@@ -250,6 +319,14 @@ struct Flattener<'a> {
     ///
     /// [en] Number of nets allocated so far.
     net_count: usize,
+    /// Šířka každé sítě (číslování před sloučením propojením podobvodů).
+    ///
+    /// [en] Width of each net (numbering before merging through subcircuit links).
+    net_width: Vec<u8>,
+    /// Sítě s nesouhlasem šířek (číslování jako `net_width`).
+    ///
+    /// [en] Nets with a width disagreement (numbered like `net_width`).
+    net_conflict: Vec<usize>,
     /// Dvojice sítí, které jsou ve skutečnosti jedna (rozhraní podobvodů).
     ///
     /// [en] Pairs of nets that are in fact one (subcircuit interfaces).
@@ -268,9 +345,12 @@ impl Flattener<'_> {
         depth: usize,
     ) -> (Netlist, usize) {
         let defs = self.defs;
-        let nl = Netlist::build(circuit);
+        let nl = Netlist::build_with(circuit, self.pin_widths);
         let base = self.net_count;
         self.net_count += nl.net_count;
+        self.net_width.extend_from_slice(&nl.net_width);
+        self.net_conflict
+            .extend(nl.width_conflicts.iter().map(|&n| n + base));
         let skip: Vec<CompId> = if interface {
             let (ins, outs) = circuit.io();
             ins.iter()
@@ -362,12 +442,32 @@ impl Flattener<'_> {
             })
             .collect();
         let net_count = renumber.len();
+        // Šířka sloučené sítě: shodná šířka všech částí, jinak nesouhlas (platí větší šířka).
+        // [en] Width of a merged net: the common width of all parts, otherwise a disagreement
+        // (the larger width applies).
+        let mut widths: Vec<Option<u8>> = vec![None; net_count];
+        let mut width_conflicts = Vec::new();
+        for (n, &w) in self.net_width.iter().enumerate() {
+            if let Some(&merged) = renumber.get(&uf.find(n)) {
+                merge_width(&mut widths, &mut width_conflicts, merged, w);
+            }
+        }
+        for &n in &self.net_conflict {
+            if let Some(&merged) = renumber.get(&uf.find(n))
+                && !width_conflicts.contains(&merged)
+            {
+                width_conflicts.push(merged);
+            }
+        }
+        width_conflicts.sort_unstable();
         (
             Netlist {
                 net_count,
                 wire_net,
                 input_nets,
                 output_nets,
+                net_width: widths.into_iter().map(|w| w.unwrap_or(1)).collect(),
+                width_conflicts,
             },
             self.keys,
             self.kinds,
@@ -438,6 +538,10 @@ pub struct Simulator {
     ///
     /// [en] Current value of each net (the result of all its drivers).
     net_values: Vec<Signal>,
+    /// Sítě s nesouhlasem šířek vývodů (v simulaci mají samé X).
+    ///
+    /// [en] Nets with a pin width disagreement (all X in the simulation).
+    net_conflict: Vec<bool>,
     /// Vnitřní stav klopných obvodů (Q) a poslední hodnota hodinového vstupu.
     ///
     /// [en] Internal state of flip-flops (Q) and the last value of the clock input.
@@ -494,9 +598,30 @@ impl Simulator {
         defs: &[SubcircuitDef],
         previous: Option<&Simulator>,
     ) -> Self {
+        Self::with_pin_widths(circuit, defs, previous, default_pin_widths)
+    }
+
+    /// Jako [`Self::with_subcircuits`], ale s vlastním určením šířek vývodů.
+    ///
+    /// [en] Like [`Self::with_subcircuits`] but with a custom way to determine pin widths.
+    pub fn with_pin_widths(
+        circuit: &Circuit,
+        defs: &[SubcircuitDef],
+        previous: Option<&Simulator>,
+        pin_widths: PinWidths,
+    ) -> Self {
         let mut flat = Flattener {
+            pin_widths,
             defs,
-            ..Default::default()
+            keys: Vec::new(),
+            kinds: Vec::new(),
+            sources: Vec::new(),
+            input_nets: Vec::new(),
+            output_nets: Vec::new(),
+            net_count: 0,
+            net_width: Vec::new(),
+            net_conflict: Vec::new(),
+            links: Vec::new(),
         };
         let (top, _) = flat.add(circuit, &[], false, 0);
         let (netlist, keys, kinds, sources, top_nets) = flat.finish(circuit, &top);
@@ -553,7 +678,10 @@ impl Simulator {
                     .zip(prev[i])
                     .filter(|(p, j)| k < p.netlist.output_nets[*j].len())
                     .map(|(p, j)| p.outputs[p.out_start[j] + k])
-                    .unwrap_or_default()
+                    .filter(|s| s.width() == netlist.net_width[netlist.output_nets[i][k]])
+                    .unwrap_or_else(|| {
+                        Signal::all(netlist.net_width[netlist.output_nets[i][k]], LogicValue::X)
+                    })
             })
             .collect();
         let ff_q = (0..n)
@@ -602,7 +730,14 @@ impl Simulator {
             net_readers,
             outputs,
             pending: vec![None; total_outputs],
-            net_values: vec![Signal::from(LogicValue::Z); netlist.net_count],
+            net_values: netlist
+                .net_width
+                .iter()
+                .map(|&w| Signal::all(w, LogicValue::Z))
+                .collect(),
+            net_conflict: (0..netlist.net_count)
+                .map(|n| netlist.width_conflicts.binary_search(&n).is_ok())
+                .collect(),
             ff_q,
             ff_clock,
             reg,
@@ -663,10 +798,20 @@ impl Simulator {
     ///
     /// [en] Resulting value of a net from all its drivers.
     fn resolve_net(&self, net: usize) -> Signal {
-        self.net_drivers[net]
+        let width = self.netlist.net_width[net];
+        if self.net_conflict[net] {
+            return Signal::all(width, LogicValue::X);
+        }
+        let drivers = &self.net_drivers[net];
+        // Nejčastější případ: jediný budič (Z se spojením nemění hodnotu).
+        // [en] The most common case: a single driver (Z does not change a value when joined).
+        if let [d] = drivers[..] {
+            return self.outputs[d];
+        }
+        drivers
             .iter()
             .map(|&d| self.outputs[d])
-            .fold(Signal::from(LogicValue::Z), Signal::resolve)
+            .fold(Signal::all(width, LogicValue::Z), Signal::resolve)
     }
 
     /// Hodnoty sítí na vstupech součástky.
@@ -675,7 +820,7 @@ impl Simulator {
     fn input_values(&self, i: usize) -> Vec<LogicValue> {
         self.netlist.input_nets[i]
             .iter()
-            .map(|&n| self.net_values[n].scalar())
+            .map(|&n| self.net_values[n].scalar_or_x())
             .collect()
     }
 
@@ -778,8 +923,8 @@ impl Simulator {
             .enumerate()
             .take(self.netlist.output_nets[i].len())
         {
-            let v = Signal::from(v);
             let g = self.out_start[i] + k;
+            let v = Signal::all(self.outputs[g].width(), v);
             let expected = self.pending[g].unwrap_or(self.outputs[g]);
             if v != expected {
                 self.seq += 1;
@@ -912,7 +1057,44 @@ impl Simulator {
         self.netlist
             .wire_net
             .get(&id)
-            .map_or(LogicValue::Z, |&n| self.net_values[n].scalar())
+            .map_or(LogicValue::Z, |&n| self.net_values[n].scalar_or_x())
+    }
+
+    /// Hodnota vodiče jako vektor (u sítě širší než 1 bit všechny bity).
+    ///
+    /// [en] Value of a wire as a vector (all bits for a net wider than 1 bit).
+    pub fn wire_signal(&self, id: WireId) -> Signal {
+        self.netlist
+            .wire_net
+            .get(&id)
+            .map_or_else(Signal::default, |&n| self.net_values[n])
+    }
+
+    /// Šířka vodiče v bitech (vodič mimo obvod má šířku 1).
+    ///
+    /// [en] Width of a wire in bits (a wire outside the circuit has width 1).
+    pub fn wire_width(&self, id: WireId) -> u8 {
+        self.netlist
+            .wire_net
+            .get(&id)
+            .map_or(1, |&n| self.netlist.net_width[n])
+    }
+
+    /// Má vodič napojené vývody různé šířky? Taková síť se simuluje jako samé X.
+    ///
+    /// [en] Does the wire have pins of different widths attached? Such a net is simulated as all X.
+    pub fn wire_width_conflict(&self, id: WireId) -> bool {
+        self.netlist
+            .wire_net
+            .get(&id)
+            .is_some_and(|&n| self.net_conflict[n])
+    }
+
+    /// Je v obvodu nějaká síť s nesouhlasem šířek?
+    ///
+    /// [en] Is there any net with a width disagreement in the circuit?
+    pub fn has_width_conflict(&self) -> bool {
+        !self.netlist.width_conflicts.is_empty()
     }
 
     /// Hodnoty všech výstupů součástky (u podobvodu hodnoty jeho výstupních sítí).
@@ -924,7 +1106,7 @@ impl Simulator {
                 let start = self.out_start[i];
                 self.outputs[start..start + self.netlist.output_nets[i].len()]
                     .iter()
-                    .map(|s| s.scalar())
+                    .map(|s| s.scalar_or_x())
                     .collect()
             }
             None => self.output_net_values(id),
@@ -943,7 +1125,9 @@ impl Simulator {
     /// [en] Values at the component's input pins.
     pub fn inputs(&self, id: CompId) -> Vec<LogicValue> {
         self.top_nets.get(&id).map_or_else(Vec::new, |(ins, _)| {
-            ins.iter().map(|&n| self.net_values[n].scalar()).collect()
+            ins.iter()
+                .map(|&n| self.net_values[n].scalar_or_x())
+                .collect()
         })
     }
 
@@ -952,7 +1136,9 @@ impl Simulator {
     /// [en] Values of the nets connected to the outputs (may differ from the outputs in a conflict).
     pub fn output_net_values(&self, id: CompId) -> Vec<LogicValue> {
         self.top_nets.get(&id).map_or_else(Vec::new, |(_, outs)| {
-            outs.iter().map(|&n| self.net_values[n].scalar()).collect()
+            outs.iter()
+                .map(|&n| self.net_values[n].scalar_or_x())
+                .collect()
         })
     }
 
