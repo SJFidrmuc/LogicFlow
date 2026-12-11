@@ -114,6 +114,9 @@ The `kind` object always has the key **`type`** and further parameters depending
 | `vcc` | – | 0 | 1 | 0.4.0 | supply – logic 1 with a power symbol |
 | `gnd` | – | 0 | 1 | 0.4.0 | ground – logic 0 with a ground symbol |
 | `led_ak` | `color` | 2 | 0 | 0.4.0 | light-emitting diode with two pins – anode and cathode (9.3) |
+| `splitter` | `groups` | 1 | 1–32 | 0.5.0 | bus splitter (9.8) |
+| `merger` | `groups` | 1–32 | 1 | 0.5.0 | bus merger (9.8) |
+| `tristate` | `width` | 2 | 1 | 0.5.0 | tri-state driver (9.8) |
 
 A reader that does not know a `type` **must** refuse the file (it must not silently skip the component – that would change the circuit).
 
@@ -223,8 +226,21 @@ Local coordinates for `R0` (rotation in chapter 7). Pins are counted from the to
 | `seven_segment` `top` / `bottom` | (−7 + 2*k*, ∓7) | – |
 | `hex_display` `left` / `right` | (∓4, −3 + 2*k*) | – |
 | `hex_display` `top` / `bottom` | (−3 + 2*k*, ∓5) | – |
+| `splitter`, `merger`, `tristate` (rectangle), *m* = max(inputs, outputs) | (−4, 2 − *m* + 2*k*) | (4, 2 − *m* + 2*k*) |
 
 (For `∓` the upper sign applies to `left` / `top`.)
+
+### 9.8 Bus components (`splitter`, `merger`, `tristate`)
+
+Since 0.5.0. A **bus** is a wire of 1 to 64 bits; the width is **not stored on the wire** in the file, it is derived from the pins the wire is connected to. A pin without a bus has width 1, so older files are read unchanged. When pins of different widths meet on one net it is a wiring error: the program reports it and the net is simulated as all X.
+
+- `splitter` – one input **D** of the bus width, outputs **per group of bits**.
+- `merger` – inputs **per group of bits**, one output **Y** of the bus width.
+- `tristate` – tri-state driver: inputs **D** (width `width`) and **EN** (1 bit), output **Y** (width `width`). With `EN` = 1 it passes `D`, with `EN` = 0 the whole output is in state Z (disconnected), with `EN` = X or Z the output is X. Two drivers on one net: where one of them does not hold Z its value applies; where both hold different values 0 and 1 the result is X (a collision). `width` is 1–64.
+
+`groups` is a **list of group widths from the lowest bit**, e.g. `{"type": "splitter", "groups": [4, 4]}` splits an eight-bit bus into the low and high nibble and `[1, 7]` separates bit 0. There are 1–32 groups, each at least 1 bit wide, and the widths add up to at most 64; a reader **must** reject anything else. The pins of `splitter` are input D and the outputs per group from the lowest; of `merger` the inputs per group from the lowest and output Y; `tristate` has inputs D, EN and output Y.
+
+These are separate `type`s (not a parameter of another component) so that older versions refuse the file instead of silently opening it with a wrong wiring.
 
 ## 10. Wires and connections
 
@@ -283,16 +299,17 @@ Another writer **must** follow the required fields and ranges of chapters 4–11
 
 ## 13. Compatibility with program versions
 
-| File contains | LogicFlow 0.1 | 0.2 | 0.3 | 0.4+ |
-| --- | --- | --- | --- | --- |
-| gates, switches, push buttons, constants, LEDs | yes | yes | yes | yes |
-| flip-flops, clocks | refuses | yes | yes | yes |
-| function blocks, displays, subcircuits | refuses | refuses | yes | yes |
-| `vcc`, `gnd`, `led_ak` | refuses | refuses | refuses | yes |
-| `color` on `led` | opens, the LED is red, drops the colour on saving | same | same | yes |
-| the `info` part | opens, drops it on saving | same | same | yes |
-| `origin` of a subcircuit | – | – | opens, drops it on saving | yes |
-| `format` higher than 1 | refuses | refuses | refuses | refuses |
+| File contains | LogicFlow 0.1 | 0.2 | 0.3 | 0.4 | 0.5+ |
+| --- | --- | --- | --- | --- | --- |
+| gates, switches, push buttons, constants, LEDs | yes | yes | yes | yes  yes |
+| flip-flops, clocks | refuses | yes | yes | yes  yes |
+| function blocks, displays, subcircuits | refuses | refuses | yes | yes  yes |
+| `vcc`, `gnd`, `led_ak` | refuses | refuses | refuses | yes  yes |
+| `splitter`, `merger`, `tristate` | refuses | refuses | refuses | refuses | yes |
+| `color` on `led` | opens, the LED is red, drops the colour on saving | same | same | yes  yes |
+| the `info` part | opens, drops it on saving | same | same | yes  yes |
+| `origin` of a subcircuit | – | – | opens, drops it on saving | yes  yes |
+| `format` higher than 1 | refuses | refuses | refuses | refuses  refuses |
 
 - The **lowest version** that opens a file = the highest “Since” of all `type`, `gate`, `ff`, block `kind` and `pins` values used in the file (`color` does not count – older versions skip it).
 - A new component or value in future versions does not increase `format`, but an older version refuses such a file (see chapter 9). Older versions skip new optional fields.

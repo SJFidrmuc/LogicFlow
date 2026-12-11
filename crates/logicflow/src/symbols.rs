@@ -538,6 +538,16 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
         ComponentKind::Subcircuit { .. } => {
             draw_subcircuit(painter, cam, comp, values.sub.as_ref(), outline, look);
         }
+        // Sběrnicové součástky: zatím jen obdélník s názvem; sběrnicový vzhled přijde s rozhraním.
+        // [en] Bus components: just a rectangle with a name for now; the bus look comes with the
+        // interface.
+        ComponentKind::Splitter { .. }
+        | ComponentKind::Merger { .. }
+        | ComponentKind::Tristate { .. } => {
+            painter.rect_filled(body, cam.len(0.15), fill);
+            painter.rect_stroke(body, cam.len(0.15), outline, egui::StrokeKind::Middle);
+            draw_label(painter, cam, comp, 1.6, look);
+        }
         ComponentKind::SevenSegment { pins } => {
             draw_display_body(painter, cam, comp, pins, outline, look, &SEG_NAMES);
             let segs: Vec<LogicValue> = (0..8)

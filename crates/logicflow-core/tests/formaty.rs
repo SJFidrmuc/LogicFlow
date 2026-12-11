@@ -144,6 +144,9 @@ fn kind_since(kind: &ComponentKind) -> &'static str {
         | ComponentKind::HexDisplay { .. }
         | ComponentKind::Subcircuit { .. } => "0.3.0",
         ComponentKind::Vcc | ComponentKind::Gnd | ComponentKind::LedAk { .. } => "0.4.0",
+        ComponentKind::Splitter { .. }
+        | ComponentKind::Merger { .. }
+        | ComponentKind::Tristate { .. } => "0.5.0",
     }
 }
 
@@ -180,6 +183,13 @@ fn all_kinds() -> Vec<ComponentKind> {
             inputs: 1,
             outputs: 1,
         },
+        ComponentKind::Splitter {
+            groups: logicflow_core::GroupLayout::from_widths(&[4, 4]).expect("rozdělení"),
+        },
+        ComponentKind::Merger {
+            groups: logicflow_core::GroupLayout::from_widths(&[1, 7]).expect("rozdělení"),
+        },
+        ComponentKind::Tristate { width: 8 },
     ]
 }
 

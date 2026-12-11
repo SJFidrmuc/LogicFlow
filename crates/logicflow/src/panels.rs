@@ -548,7 +548,12 @@ fn component_properties(
                         structure_changed = true;
                     }
                 }
-                ComponentKind::Button | ComponentKind::Vcc | ComponentKind::Gnd => {}
+                ComponentKind::Button
+                | ComponentKind::Vcc
+                | ComponentKind::Gnd
+                | ComponentKind::Splitter { .. }
+                | ComponentKind::Merger { .. }
+                | ComponentKind::Tristate { .. } => {}
             }
 
             let is_led = comp.kind.is_led();
@@ -558,6 +563,9 @@ fn component_properties(
                     | ComponentKind::SevenSegment { .. }
                     | ComponentKind::HexDisplay { .. }
                     | ComponentKind::Subcircuit { .. }
+                    | ComponentKind::Splitter { .. }
+                    | ComponentKind::Merger { .. }
+                    | ComponentKind::Tristate { .. }
             );
             let shown = if is_led {
                 comp.kind.led_state(&project.sim.inputs(id))
@@ -591,7 +599,11 @@ fn component_properties(
             }
             if matches!(
                 comp.kind,
-                ComponentKind::Block { .. } | ComponentKind::Subcircuit { .. }
+                ComponentKind::Block { .. }
+                    | ComponentKind::Subcircuit { .. }
+                    | ComponentKind::Splitter { .. }
+                    | ComponentKind::Merger { .. }
+                    | ComponentKind::Tristate { .. }
             ) {
                 let outs = project.sim.output_net_values(id);
                 ui.label(weak(tr(lang, T::Outputs)));
@@ -1015,7 +1027,10 @@ pub fn hierarchy(ui: &mut Ui, project: &mut Project, lang: Lang) {
                             | ComponentKind::SevenSegment { .. }
                             | ComponentKind::HexDisplay { .. } => group == 2,
                             ComponentKind::FlipFlop { .. } => group == 3,
-                            ComponentKind::Block { .. } => group == 4,
+                            ComponentKind::Block { .. }
+                            | ComponentKind::Splitter { .. }
+                            | ComponentKind::Merger { .. }
+                            | ComponentKind::Tristate { .. } => group == 4,
                             ComponentKind::Subcircuit { .. } => group == 5,
                         })
                         .map(|c| {

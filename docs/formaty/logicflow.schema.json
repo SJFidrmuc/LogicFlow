@@ -93,6 +93,13 @@
       "enum": ["rs", "d_latch", "d", "jk", "t"],
       "x-since": { "rs": "0.2.0", "d_latch": "0.2.0", "d": "0.2.0", "jk": "0.2.0", "t": "0.2.0" }
     },
+    "groupLayout": {
+      "description": "Group widths from the lowest bit; at least 1 bit each, the sum is at most 64.",
+      "type": "array",
+      "items": { "type": "integer", "minimum": 1, "maximum": 64 },
+      "minItems": 1,
+      "maxItems": 32
+    },
     "pinSide": {
       "enum": ["left", "right", "top", "bottom"],
       "x-since": { "left": "0.3.0", "right": "0.3.0", "top": "0.3.0", "bottom": "0.3.0" }
@@ -206,6 +213,24 @@
             "outputs": { "type": "integer", "minimum": 0, "maximum": 32 }
           },
           "required": ["type", "id", "inputs", "outputs"],
+          "additionalProperties": false
+        },
+        {
+          "x-since": "0.5.0",
+          "properties": { "type": { "const": "splitter" }, "groups": { "$ref": "#/$defs/groupLayout" } },
+          "required": ["type", "groups"],
+          "additionalProperties": false
+        },
+        {
+          "x-since": "0.5.0",
+          "properties": { "type": { "const": "merger" }, "groups": { "$ref": "#/$defs/groupLayout" } },
+          "required": ["type", "groups"],
+          "additionalProperties": false
+        },
+        {
+          "x-since": "0.5.0",
+          "properties": { "type": { "const": "tristate" }, "width": { "type": "integer", "minimum": 1, "maximum": 64 } },
+          "required": ["type", "width"],
           "additionalProperties": false
         }
       ]

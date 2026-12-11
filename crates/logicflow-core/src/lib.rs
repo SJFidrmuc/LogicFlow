@@ -23,6 +23,7 @@
 #![warn(missing_docs, clippy::missing_docs_in_private_items)]
 
 pub mod block;
+pub mod bus;
 pub mod circuit;
 pub mod gate;
 pub mod group;
@@ -31,6 +32,7 @@ pub mod sim;
 pub mod value;
 
 pub use block::BlockKind;
+pub use bus::{GroupLayout, GroupLayoutError, MAX_GROUPS};
 pub use circuit::{
     Circuit, CircuitInfo, CompId, Component, ComponentKind, FlipFlopKind, LedColor, PinSide, Point,
     ProjectFile, Rotation, SubcircuitDef, SubcircuitOrigin, Wire, WireId,
