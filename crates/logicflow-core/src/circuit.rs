@@ -12,7 +12,8 @@
 //! of another wire connects to it as well (a “T” junction). Wires that only
 //! cross each other are not connected.
 
-use crate::{BlockKind, GateKind, LogicValue};
+use crate::value::MAX_WIDTH;
+use crate::{BlockKind, GateKind, GroupLayout, LogicValue};
 use serde::{Deserialize, Serialize};
 
 /// Bod mřížky.
@@ -253,6 +254,40 @@ pub enum ComponentKind {
         /// [en] Side on which the pins are.
         #[serde(default)]
         pins: PinSide,
+    },
+    /// Rozdělovač sběrnice: jeden vstup `D` o šířce sběrnice, výstupy po skupinách bitů
+    /// (od nejnižšího bitu).
+    ///
+    /// [en] Bus splitter: one input `D` of the bus width, outputs per group of bits (from the
+    /// lowest bit).
+    Splitter {
+        /// Rozdělení sběrnice na skupiny.
+        ///
+        /// [en] Division of the bus into groups.
+        groups: GroupLayout,
+    },
+    /// Slučovač sběrnice: vstupy po skupinách bitů (od nejnižšího bitu), jeden výstup `Y` o šířce
+    /// sběrnice.
+    ///
+    /// [en] Bus merger: inputs per group of bits (from the lowest bit), one output `Y` of the bus
+    /// width.
+    Merger {
+        /// Rozdělení sběrnice na skupiny.
+        ///
+        /// [en] Division of the bus into groups.
+        groups: GroupLayout,
+    },
+    /// Třístavový budič: vstupy `D` (šířka sběrnice) a `EN`, výstup `Y`. Při `EN` = 1 předá `D`,
+    /// při `EN` = 0 je výstup ve stavu Z (odpojený), při neurčitém `EN` je výstup X.
+    ///
+    /// [en] Tri-state driver: inputs `D` (bus width) and `EN`, output `Y`. With `EN` = 1 it
+    /// passes `D`, with `EN` = 0 the output is in state Z (disconnected), with an undefined `EN`
+    /// the output is X.
+    Tristate {
+        /// Šířka sběrnice (1 až 64 bitů).
+        ///
+        /// [en] Bus width (1 to 64 bits).
+        width: u8,
     },
     /// Instance podobvodu (definice `id` v projektu). Počty vývodů jsou kopií
     /// rozhraní definice, aby šlo značku nakreslit a propojit bez ní.
@@ -652,6 +687,8 @@ impl ComponentKind {
             | Self::HexDisplay { .. } => "Y",
             Self::Block { .. } => "IO",
             Self::Subcircuit { .. } => "P",
+            Self::Splitter { .. } | Self::Merger { .. } => "SB",
+            Self::Tristate { .. } => "TB",
             Self::FlipFlop { .. } => "KO",
             Self::Clock { .. } => "CLK",
         }
@@ -689,19 +726,33 @@ impl ComponentKind {
             Self::Subcircuit {
                 inputs, outputs, ..
             } => crate::block::rect_body(*inputs as usize, *outputs as usize),
+            Self::Splitter { groups } => crate::block::rect_body(1, groups.count()),
+            Self::Merger { groups } => crate::block::rect_body(groups.count(), 1),
+            Self::Tristate { .. } => crate::block::rect_body(2, 1),
         }
     }
 
     /// Šířky vývodů v bitech: (vstupy, výstupy), ve stejném pořadí jako [`Self::pins_local`].
     ///
-    /// Zatím mají všechny vývody šířku 1; šířku sběrnice dostanou až nové součástky.
+    /// Všechny vývody mají šířku 1 kromě sběrnicových součástek (rozdělovač, slučovač,
+    /// třístavový budič).
     ///
     /// [en] Pin widths in bits: (inputs, outputs), in the same order as [`Self::pins_local`].
     ///
-    /// For now every pin has width 1; only the new components will carry a bus width.
+    /// All pins have width 1 except the bus components (splitter, merger, tri-state driver).
     pub fn pin_widths(&self) -> (Vec<u8>, Vec<u8>) {
-        let (ins, outs) = self.pins_local();
-        (vec![1; ins.len()], vec![1; outs.len()])
+        match self {
+            Self::Splitter { groups } => (vec![groups.width()], groups.widths()),
+            Self::Merger { groups } => (groups.widths(), vec![groups.width()]),
+            Self::Tristate { width } => {
+                let w = bus_width(*width);
+                (vec![w, 1], vec![w])
+            }
+            _ => {
+                let (ins, outs) = self.pins_local();
+                (vec![1; ins.len()], vec![1; outs.len()])
+            }
+        }
     }
 
     /// Vývody v místních souřadnicích: (vstupy, výstupy).
@@ -733,6 +784,9 @@ impl ComponentKind {
             Self::Subcircuit {
                 inputs, outputs, ..
             } => crate::block::rect_pins(*inputs as usize, *outputs as usize),
+            Self::Splitter { groups } => crate::block::rect_pins(1, groups.count()),
+            Self::Merger { groups } => crate::block::rect_pins(groups.count(), 1),
+            Self::Tristate { .. } => crate::block::rect_pins(2, 1),
         }
     }
 }
@@ -1620,6 +1674,19 @@ pub fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
         (s[..i].to_owned(), s[i..].parse::<u64>().unwrap_or(0))
     };
     split(a).cmp(&split(b)).then_with(|| a.cmp(b))
+}
+
+/// Šířka sběrnice upravená do platného rozsahu (soubor s šířkou mimo rozsah se nezhroutí).
+///
+/// [en] Bus width clamped to the valid range (a file with a width out of range does not crash).
+pub const fn bus_width(width: u8) -> u8 {
+    if width < 1 {
+        1
+    } else if width > MAX_WIDTH {
+        MAX_WIDTH
+    } else {
+        width
+    }
 }
 
 /// Nejvyšší počet vývodů podobvodu na každé straně.

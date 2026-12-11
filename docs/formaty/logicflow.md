@@ -114,6 +114,9 @@ Objekt `kind` má vždy klíč **`type`** a podle něj další parametry.
 | `vcc` | – | 0 | 1 | 0.4.0 | napájení – logická 1 se značkou napájení |
 | `gnd` | – | 0 | 1 | 0.4.0 | zem – logická 0 se značkou země |
 | `led_ak` | `color` | 2 | 0 | 0.4.0 | svítivá dioda se dvěma vývody – anoda a katoda (9.3) |
+| `splitter` | `groups` | 1 | 1–32 | 0.5.0 | rozdělovač sběrnice (9.8) |
+| `merger` | `groups` | 1–32 | 1 | 0.5.0 | slučovač sběrnice (9.8) |
+| `tristate` | `width` | 2 | 1 | 0.5.0 | třístavový budič (9.8) |
 
 Čtenář, který `type` nezná, **musí** soubor odmítnout (nesmí součástku tiše vynechat – změnilo by to zapojení).
 
@@ -223,8 +226,21 @@ Místní souřadnice pro `R0` (otočení viz kapitola 7). Vývody se počítají
 | `seven_segment` `top` / `bottom` | (−7 + 2*k*, ∓7) | – |
 | `hex_display` `left` / `right` | (∓4, −3 + 2*k*) | – |
 | `hex_display` `top` / `bottom` | (−3 + 2*k*, ∓5) | – |
+| `splitter`, `merger`, `tristate` (obdélník), *m* = max(vstupy, výstupy) | (−4, 2 − *m* + 2*k*) | (4, 2 − *m* + 2*k*) |
 
 (U `∓` platí horní znaménko pro `left` / `top`.)
+
+### 9.8 Sběrnicové součástky (`splitter`, `merger`, `tristate`)
+
+Od 0.5.0. **Sběrnice** je vodič o šířce 1 až 64 bitů; šířka se v souboru **neukládá u vodiče**, odvozuje se z vývodů, ke kterým je vodič připojen. Vývod bez sběrnice má šířku 1, takže starší soubory se čtou beze změny. Když se na jedné síti potkají vývody různé šířky, je to chyba zapojení: program ji ohlásí a síť se simuluje jako samé X.
+
+- `splitter` – rozdělovač: jeden vstup **D** o šířce sběrnice, výstupy **po skupinách bitů**.
+- `merger` – slučovač: vstupy **po skupinách bitů**, jeden výstup **Y** o šířce sběrnice.
+- `tristate` – třístavový budič: vstupy **D** (šířka `width`) a **EN** (1 bit), výstup **Y** (šířka `width`). Při `EN` = 1 předá `D`, při `EN` = 0 je celý výstup ve stavu Z (odpojený), při `EN` = X nebo Z je výstup X. Dva budiče na jedné síti: kde jeden z nich nedrží Z, platí jeho hodnota; kde oba drží různé hodnoty 0 a 1, je výsledek X (kolize). `width` 1–64.
+
+`groups` je **seznam šířek skupin od nejnižšího bitu**, např. `{"type": "splitter", "groups": [4, 4]}` rozdělí osmibitovou sběrnici na dolní a horní půlbajt a `[1, 7]` oddělí bit 0. Skupin je 1–32, každá má šířku aspoň 1 a součet šířek je nejvýš 64; jiný zápis čtenář **musí** odmítnout. Vývody `splitter` jsou vstup D a výstupy po skupinách od nejnižší, u `merger` vstupy po skupinách od nejnižší a výstup Y; `tristate` má vstupy D, EN a výstup Y.
+
+Jde o samostatné `type` (ne parametr jiné součástky), aby starší verze soubor odmítly místo tichého otevření se špatným zapojením.
 
 ## 10. Vodiče a propojení
 
@@ -283,16 +299,17 @@ Jiný zapisovač **musí** dodržet povinná pole a rozsahy z kapitol 4–11; os
 
 ## 13. Kompatibilita s verzemi programu
 
-| Soubor obsahuje | LogicFlow 0.1 | 0.2 | 0.3 | 0.4+ |
-| --- | --- | --- | --- | --- |
-| hradla, přepínače, tlačítka, konstanty, LED | ano | ano | ano | ano |
-| klopné obvody, hodiny | odmítne | ano | ano | ano |
-| funkční bloky, zobrazovače, podobvody | odmítne | odmítne | ano | ano |
-| `vcc`, `gnd`, `led_ak` | odmítne | odmítne | odmítne | ano |
-| `color` u `led` | otevře, LED je červená, při uložení barvu zahodí | totéž | totéž | ano |
-| část `info` | otevře, při uložení zahodí | totéž | totéž | ano |
-| `origin` u podobvodu | – | – | otevře, při uložení zahodí | ano |
-| `format` vyšší než 1 | odmítne | odmítne | odmítne | odmítne |
+| Soubor obsahuje | LogicFlow 0.1 | 0.2 | 0.3 | 0.4 | 0.5+ |
+| --- | --- | --- | --- | --- | --- |
+| hradla, přepínače, tlačítka, konstanty, LED | ano | ano | ano | ano  ano |
+| klopné obvody, hodiny | odmítne | ano | ano | ano  ano |
+| funkční bloky, zobrazovače, podobvody | odmítne | odmítne | ano | ano  ano |
+| `vcc`, `gnd`, `led_ak` | odmítne | odmítne | odmítne | ano  ano |
+| `splitter`, `merger`, `tristate` | odmítne | odmítne | odmítne | odmítne | ano |
+| `color` u `led` | otevře, LED je červená, při uložení barvu zahodí | totéž | totéž | ano  ano |
+| část `info` | otevře, při uložení zahodí | totéž | totéž | ano  ano |
+| `origin` u podobvodu | – | – | otevře, při uložení zahodí | ano  ano |
+| `format` vyšší než 1 | odmítne | odmítne | odmítne | odmítne  odmítne |
 
 - **Nejnižší verze**, která soubor otevře = nejvyšší „Od verze“ ze všech `type`, `gate`, `ff`, `kind` bloku a `pins` použitých v souboru (`color` se nepočítá – starší verze ho přeskočí).
 - Nová součástka nebo nová hodnota v budoucích verzích nezvyšuje `format`, ale starší verze takový soubor odmítne (viz kapitola 9). Nová nepovinná pole starší verze přeskočí.

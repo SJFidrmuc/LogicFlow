@@ -789,7 +789,8 @@ impl Simulator {
         match self.kinds[i] {
             ComponentKind::Gate { .. }
             | ComponentKind::FlipFlop { .. }
-            | ComponentKind::Block { .. } => GATE_DELAY,
+            | ComponentKind::Block { .. }
+            | ComponentKind::Tristate { .. } => GATE_DELAY,
             _ => 0,
         }
     }
@@ -904,6 +905,13 @@ impl Simulator {
                 out
             }
             ComponentKind::Block { block } => block.eval(&self.input_values(i)),
+            ComponentKind::Splitter { .. }
+            | ComponentKind::Merger { .. }
+            | ComponentKind::Tristate { .. } => {
+                let out = self.eval_bus(i);
+                self.schedule_signals(i, out);
+                return;
+            }
             ComponentKind::FlipFlop { ff, falling, .. } => {
                 let q = self.step_flip_flop(i, ff, falling);
                 vec![q, q.not()]
@@ -925,17 +933,105 @@ impl Simulator {
         {
             let g = self.out_start[i] + k;
             let v = Signal::all(self.outputs[g].width(), v);
-            let expected = self.pending[g].unwrap_or(self.outputs[g]);
-            if v != expected {
-                self.seq += 1;
-                self.queue.push(Event {
-                    time: self.time + delay,
-                    seq: self.seq,
-                    out: g,
-                    value: v,
-                });
-                self.pending[g] = Some(v);
+            self.schedule_output(g, v, delay);
+        }
+    }
+
+    /// Vstupní signály součástky `i` (hodnoty sítí jejích vstupů).
+    ///
+    /// [en] Input signals of component `i` (values of the nets of its inputs).
+    fn input_signals(&self, i: usize) -> Vec<Signal> {
+        self.netlist.input_nets[i]
+            .iter()
+            .map(|&n| self.net_values[n])
+            .collect()
+    }
+
+    /// Vyhodnotí sběrnicovou součástku: rozdělovač, slučovač nebo třístavový budič.
+    ///
+    /// Vstup o jiné šířce, než součástka očekává (nesouhlas šířek), se čte jako samé X.
+    ///
+    /// [en] Evaluates a bus component: splitter, merger or tri-state driver.
+    ///
+    /// An input of a width other than the component expects (a width disagreement) reads as all X.
+    fn eval_bus(&self, i: usize) -> Vec<Signal> {
+        let ins = self.input_signals(i);
+        let fit = |s: Signal, w: u8| {
+            if s.width() == w {
+                s
+            } else {
+                Signal::all(w, LogicValue::X)
             }
+        };
+        match self.kinds[i] {
+            ComponentKind::Splitter { groups } => {
+                let bus = fit(ins[0], groups.width());
+                groups
+                    .spans()
+                    .into_iter()
+                    .map(|(offset, width)| bus.slice(offset, width))
+                    .collect()
+            }
+            ComponentKind::Merger { groups } => {
+                let mut parts = groups.widths().into_iter().zip(ins).map(|(w, s)| fit(s, w));
+                // Skupin je aspoň jedna, proto má sloučení první část.
+                // [en] There is at least one group, so the merge has a first part.
+                let first = parts.next().expect("slučovač má aspoň jednu skupinu");
+                vec![parts.fold(first, Signal::join)]
+            }
+            ComponentKind::Tristate { width } => {
+                let w = crate::circuit::bus_width(width);
+                let data = fit(ins[0], w);
+                let out = match ins[1].scalar_or_x().as_input() {
+                    LogicValue::One => data.as_input(),
+                    LogicValue::Zero => Signal::all(w, LogicValue::Z),
+                    _ => Signal::all(w, LogicValue::X),
+                };
+                vec![out]
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Naplánuje nové hodnoty výstupů součástky `i` (kratší seznam nechá zbylé výstupy beze změny).
+    ///
+    /// [en] Schedules the new values of the outputs of component `i` (a shorter list leaves the
+    /// remaining outputs unchanged).
+    fn schedule_signals(&mut self, i: usize, new: Vec<Signal>) {
+        let delay = self.delay(i);
+        for (k, v) in new
+            .into_iter()
+            .enumerate()
+            .take(self.netlist.output_nets[i].len())
+        {
+            let g = self.out_start[i] + k;
+            // Při nesouhlasu šířek se bere šířka sítě (hodnota se změní na samé X).
+            // [en] On a width disagreement the net width applies (the value becomes all X).
+            let v = if v.width() == self.outputs[g].width() {
+                v
+            } else {
+                Signal::all(self.outputs[g].width(), LogicValue::X)
+            };
+            self.schedule_output(g, v, delay);
+        }
+    }
+
+    /// Naplánuje změnu výstupu `g` na hodnotu `v` po zpoždění `delay`, pokud se liší od očekávané.
+    ///
+    /// [en] Schedules a change of output `g` to value `v` after `delay`, if it differs from the
+    /// expected one.
+    #[inline]
+    fn schedule_output(&mut self, g: usize, v: Signal, delay: u64) {
+        let expected = self.pending[g].unwrap_or(self.outputs[g]);
+        if v != expected {
+            self.seq += 1;
+            self.queue.push(Event {
+                time: self.time + delay,
+                seq: self.seq,
+                out: g,
+                value: v,
+            });
+            self.pending[g] = Some(v);
         }
     }
 
@@ -1068,6 +1164,28 @@ impl Simulator {
             .wire_net
             .get(&id)
             .map_or_else(Signal::default, |&n| self.net_values[n])
+    }
+
+    /// Tlačí do sítě vodiče aspoň dva budiče různé hodnoty (jeden 0 a druhý 1 na stejném bitu)?
+    /// Výsledek takové sítě je na tom bitu X. Neurčité X ani Z kolizi nedělají.
+    ///
+    /// [en] Do at least two drivers push different values into the wire's net (one 0 and another
+    /// 1 on the same bit)? The result of such a net is X on that bit. An undefined X or a Z makes
+    /// no collision.
+    pub fn wire_collision(&self, id: WireId) -> bool {
+        let Some(&net) = self.netlist.wire_net.get(&id) else {
+            return false;
+        };
+        if self.net_conflict[net] {
+            return false;
+        }
+        let (mut zeros, mut ones) = (0u64, 0u64);
+        for &d in &self.net_drivers[net] {
+            let (m0, m1, _) = self.outputs[d].classes();
+            zeros |= m0;
+            ones |= m1;
+        }
+        zeros & ones != 0
     }
 
     /// Šířka vodiče v bitech (vodič mimo obvod má šířku 1).

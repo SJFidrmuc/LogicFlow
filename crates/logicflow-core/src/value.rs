@@ -291,10 +291,49 @@ impl Signal {
         }
     }
 
+    /// Úsek `width` bitů od bitu `offset` jako samostatný signál (bit `offset` se stane bitem 0).
+    ///
+    /// Úsek mimo signál je chyba programu.
+    ///
+    /// [en] A run of `width` bits from bit `offset` as a separate signal (bit `offset` becomes
+    /// bit 0).
+    ///
+    /// A run outside the signal is a programming error.
+    pub const fn slice(self, offset: u8, width: u8) -> Self {
+        assert!(
+            width >= 1 && offset as u16 + width as u16 <= self.width as u16,
+            "úsek mimo signál / run outside the signal"
+        );
+        let mask = Self::mask(width);
+        Self {
+            width,
+            val: (self.val >> offset) & mask,
+            flag: (self.flag >> offset) & mask,
+        }
+    }
+
+    /// Spojí dva signály: `self` tvoří nižší bity, `high` vyšší. Součet šířek smí být nejvýš
+    /// [`MAX_WIDTH`].
+    ///
+    /// [en] Joins two signals: `self` forms the lower bits and `high` the upper ones. The sum of
+    /// the widths may be at most [`MAX_WIDTH`].
+    pub const fn join(self, high: Self) -> Self {
+        let width = self.width as u16 + high.width as u16;
+        assert!(
+            width <= MAX_WIDTH as u16,
+            "signál je příliš široký / signal too wide"
+        );
+        Self {
+            width: width as u8,
+            val: self.val | (high.val << self.width),
+            flag: self.flag | (high.flag << self.width),
+        }
+    }
+
     /// Maska bitů ve stavu 0, 1 a Z.
     ///
     /// [en] Masks of the bits in state 0, 1 and Z.
-    const fn classes(self) -> (u64, u64, u64) {
+    pub(crate) const fn classes(self) -> (u64, u64, u64) {
         let mask = Self::mask(self.width);
         (
             mask & !self.flag & !self.val,
@@ -526,6 +565,28 @@ mod signal_tests {
                 // Kanonický tvar: dvojí negace vrací rovnost podle `==`.
                 // [en] Canonical form: double negation gives equality by `==`.
                 assert_eq!(a.as_input().not().not(), a.as_input());
+            }
+        }
+    }
+
+    #[test]
+    fn slice_and_join_are_inverse() {
+        for width in [2, 7, 8, 33, 63, MAX_WIDTH] {
+            for n in 0..100u64 {
+                let a = sestav(width, n);
+                for cut in 1..width {
+                    let low = a.slice(0, cut);
+                    let high = a.slice(cut, width - cut);
+                    assert_eq!(low.width(), cut);
+                    assert_eq!(high.width(), width - cut);
+                    assert_eq!(low.join(high), a, "width {width} cut {cut}");
+                    for i in 0..cut {
+                        assert_eq!(low.bit(i), a.bit(i));
+                    }
+                    for i in 0..width - cut {
+                        assert_eq!(high.bit(i), a.bit(cut + i));
+                    }
+                }
             }
         }
     }
