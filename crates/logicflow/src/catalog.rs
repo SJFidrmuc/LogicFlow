@@ -3,7 +3,9 @@
 //! [en] Component menu for Shift+A and the library.
 
 use crate::i18n::{Lang, T, tr};
-use logicflow_core::{BlockKind, ComponentKind, FlipFlopKind, GateKind, LedColor, PinSide};
+use logicflow_core::{
+    BlockKind, ComponentKind, FlipFlopKind, GateKind, GroupLayout, LedColor, PinSide,
+};
 
 /// Kategorie součástek v nabídce (Vstupy, Hradla, …).
 ///
@@ -70,6 +72,27 @@ pub fn catalog(lang: Lang) -> Vec<Category> {
                 .iter()
                 .map(|b| (block_name(*b, lang), ComponentKind::Block { block: *b }))
                 .collect(),
+        },
+        Category {
+            title: T::CatBus,
+            items: vec![
+                (
+                    tr(lang, T::BusSplitter).to_owned(),
+                    ComponentKind::Splitter {
+                        groups: GroupLayout::uniform(2, 4).expect("platné rozdělení"),
+                    },
+                ),
+                (
+                    tr(lang, T::BusMerger).to_owned(),
+                    ComponentKind::Merger {
+                        groups: GroupLayout::uniform(2, 4).expect("platné rozdělení"),
+                    },
+                ),
+                (
+                    tr(lang, T::TristateDriver).to_owned(),
+                    ComponentKind::Tristate { width: 8 },
+                ),
+            ],
         },
         Category {
             title: T::CatOutputs,

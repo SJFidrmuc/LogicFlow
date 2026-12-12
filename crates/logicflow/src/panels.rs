@@ -44,6 +44,30 @@ fn value_text(v: LogicValue) -> RichText {
         .color(logicflow_vzhled::signal_color(v))
 }
 
+/// Seznam šířek skupin jako text „4, 4“.
+///
+/// [en] A list of group widths as the text "4, 4".
+fn format_groups(g: logicflow_core::GroupLayout) -> String {
+    g.widths()
+        .iter()
+        .map(u8::to_string)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Přečte seznam šířek skupin (oddělené čárkou, mezerou nebo středníkem); neplatný zápis dá `None`.
+///
+/// [en] Parses a list of group widths (separated by a comma, space or semicolon); an invalid
+/// text gives `None`.
+fn parse_groups(text: &str) -> Option<logicflow_core::GroupLayout> {
+    let widths: Option<Vec<u8>> = text
+        .split(|c: char| c == ',' || c == ';' || c.is_whitespace())
+        .filter(|s| !s.is_empty())
+        .map(|s| s.parse::<u8>().ok())
+        .collect();
+    logicflow_core::GroupLayout::from_widths(&widths?).ok()
+}
+
 /// Panel Vlastnosti: vlastnosti vybrané součástky, nebo souhrn výběru.
 ///
 /// [en] Properties panel: properties of the selected component, or a summary of the selection.
@@ -69,8 +93,32 @@ pub fn properties(ui: &mut Ui, project: &mut Project, lang: Lang) {
                         ui.label(w.len().to_string());
                         ui.end_row();
                         ui.label(weak(tr(lang, T::Value)));
-                        ui.label(value_text(project.sim.wire_value(id)));
+                        let width = project.sim.wire_width(id);
+                        if width > 1 {
+                            let s = project.sim.wire_signal(id);
+                            ui.label(
+                                RichText::new(format!("0x{} ({} b)", s.hex(), width))
+                                    .monospace()
+                                    .strong()
+                                    .color(logicflow_vzhled::signal_color(s.tint())),
+                            );
+                        } else {
+                            ui.label(value_text(project.sim.wire_value(id)));
+                        }
                         ui.end_row();
+                        if project.sim.wire_width_conflict(id) {
+                            ui.label(weak(tr(lang, T::ErrorTitle)));
+                            ui.label(
+                                RichText::new(tr(lang, T::WidthConflict)).color(colors::error()),
+                            );
+                            ui.end_row();
+                        } else if project.sim.wire_collision(id) {
+                            ui.label(weak(tr(lang, T::ErrorTitle)));
+                            ui.label(
+                                RichText::new(tr(lang, T::BusCollision)).color(colors::error()),
+                            );
+                            ui.end_row();
+                        }
                     });
             }
         } else {
@@ -548,12 +596,64 @@ fn component_properties(
                         structure_changed = true;
                     }
                 }
-                ComponentKind::Button
-                | ComponentKind::Vcc
-                | ComponentKind::Gnd
-                | ComponentKind::Splitter { .. }
-                | ComponentKind::Merger { .. }
-                | ComponentKind::Tristate { .. } => {}
+                ComponentKind::Splitter { groups } | ComponentKind::Merger { groups } => {
+                    // Skupiny bitů jako seznam šířek od nejnižšího bitu, např. „4, 4“.
+                    // [en] Groups of bits as a list of widths from the lowest bit, e.g. "4, 4".
+                    ui.label(weak(tr(lang, T::BusGroups)));
+                    let key = ui.scope_id().with(("bus_groups", id));
+                    let mut text = ui
+                        .data_mut(|d| d.get_temp::<String>(key))
+                        .unwrap_or_else(|| format_groups(groups));
+                    let r = ui.add_enabled(
+                        editable,
+                        egui::TextEdit::singleline(&mut text).desired_width(110.0),
+                    );
+                    if r.changed() {
+                        ui.data_mut(|d| d.insert_temp(key, text.clone()));
+                    }
+                    if r.lost_focus() {
+                        ui.data_mut(|d| d.remove_temp::<String>(key));
+                        if let Some(new) = parse_groups(&text)
+                            && new != groups
+                        {
+                            project.checkpoint();
+                            if let Some(c) = project.circuit.component_mut(id) {
+                                c.kind = match c.kind {
+                                    ComponentKind::Splitter { .. } => {
+                                        ComponentKind::Splitter { groups: new }
+                                    }
+                                    _ => ComponentKind::Merger { groups: new },
+                                };
+                            }
+                            structure_changed = true;
+                        }
+                    }
+                    ui.end_row();
+                    ui.label(weak(tr(lang, T::BusWidth)));
+                    ui.label(format!("{} b", groups.width()));
+                    ui.end_row();
+                }
+                ComponentKind::Tristate { width } => {
+                    ui.label(weak(tr(lang, T::BusWidth)));
+                    let mut w = width;
+                    let r = ui.add_enabled(
+                        editable,
+                        egui::DragValue::new(&mut w)
+                            .range(1..=logicflow_core::MAX_WIDTH)
+                            .suffix(" b"),
+                    );
+                    if r.changed() {
+                        if r.drag_started() || !r.dragged() {
+                            project.checkpoint();
+                        }
+                        if let Some(c) = project.circuit.component_mut(id) {
+                            c.kind = ComponentKind::Tristate { width: w };
+                        }
+                        structure_changed = true;
+                    }
+                    ui.end_row();
+                }
+                ComponentKind::Button | ComponentKind::Vcc | ComponentKind::Gnd => {}
             }
 
             let is_led = comp.kind.is_led();
@@ -1776,5 +1876,17 @@ mod tests {
     fn truth_table_needs_inputs() {
         let p = Project::new(logicflow_core::Circuit::default());
         assert!(matches!(compute_truth_table(&p), Err(T::TruthNeedsIo)));
+    }
+
+    #[test]
+    fn groups_text_round_trip() {
+        let g = parse_groups("4, 4").expect("platný zápis");
+        assert_eq!(g.widths(), vec![4, 4]);
+        assert_eq!(format_groups(g), "4, 4");
+        assert_eq!(parse_groups("1 7;8").expect("platný zápis").width(), 16);
+        assert!(parse_groups("").is_none());
+        assert!(parse_groups("0, 4").is_none());
+        assert!(parse_groups("a").is_none());
+        assert!(parse_groups("40, 40").is_none());
     }
 }
