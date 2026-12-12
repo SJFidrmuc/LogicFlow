@@ -44,6 +44,22 @@ fn value_text(v: LogicValue) -> RichText {
         .color(logicflow_vzhled::signal_color(v))
 }
 
+/// Přečte číslo zapsané hexadecimálně (`0x…`), binárně (`0b…`) nebo dekadicky; neplatný zápis dá `None`.
+///
+/// [en] Parses a number written in hexadecimal (`0x…`), binary (`0b…`) or decimal; an invalid
+/// text gives `None`.
+pub fn parse_number(text: &str) -> Option<u64> {
+    let t = text.trim().replace('_', "");
+    let lower = t.to_ascii_lowercase();
+    if let Some(h) = lower.strip_prefix("0x") {
+        u64::from_str_radix(h, 16).ok()
+    } else if let Some(b) = lower.strip_prefix("0b") {
+        u64::from_str_radix(b, 2).ok()
+    } else {
+        lower.parse().ok()
+    }
+}
+
 /// Seznam šířek skupin jako text „4, 4“.
 ///
 /// [en] A list of group widths as the text "4, 4".
@@ -653,7 +669,127 @@ fn component_properties(
                     }
                     ui.end_row();
                 }
-                ComponentKind::Button | ComponentKind::Vcc | ComponentKind::Gnd => {}
+                ComponentKind::NumberInput { width, value } => {
+                    // Zadané číslo (hex 0x…, binárně 0b… nebo dekadicky) a šířka sběrnice.
+                    // [en] The entered number (hex 0x…, binary 0b… or decimal) and the bus width.
+                    ui.label(weak(tr(lang, T::NumberValue)));
+                    let key = ui.scope_id().with(("number_value", id));
+                    let current = format!(
+                        "0x{}",
+                        logicflow_core::Signal::from_value(
+                            logicflow_core::circuit::bus_width(width),
+                            value
+                        )
+                        .hex()
+                    );
+                    let mut text = ui
+                        .data_mut(|d| d.get_temp::<String>(key))
+                        .unwrap_or(current);
+                    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(110.0));
+                    if r.changed() {
+                        ui.data_mut(|d| d.insert_temp(key, text.clone()));
+                    }
+                    if r.lost_focus() {
+                        ui.data_mut(|d| d.remove_temp::<String>(key));
+                        if let Some(n) = parse_number(&text) {
+                            project.set_number(id, n);
+                        }
+                    }
+                    ui.end_row();
+                    ui.label(weak(tr(lang, T::BusWidth)));
+                    let mut w = width;
+                    let r = ui.add_enabled(
+                        editable,
+                        egui::DragValue::new(&mut w)
+                            .range(1..=logicflow_core::MAX_WIDTH)
+                            .suffix(" b"),
+                    );
+                    if r.changed() {
+                        if r.drag_started() || !r.dragged() {
+                            project.checkpoint();
+                        }
+                        if let Some(c) = project.circuit.component_mut(id) {
+                            c.kind = ComponentKind::NumberInput { width: w, value };
+                        }
+                        structure_changed = true;
+                    }
+                    ui.end_row();
+                }
+                ComponentKind::Probe { width } => {
+                    ui.label(weak(tr(lang, T::BusWidth)));
+                    let mut w = width;
+                    let r = ui.add_enabled(
+                        editable,
+                        egui::DragValue::new(&mut w)
+                            .range(1..=logicflow_core::MAX_WIDTH)
+                            .suffix(" b"),
+                    );
+                    if r.changed() {
+                        if r.drag_started() || !r.dragged() {
+                            project.checkpoint();
+                        }
+                        if let Some(c) = project.circuit.component_mut(id) {
+                            c.kind = ComponentKind::Probe { width: w };
+                        }
+                        structure_changed = true;
+                    }
+                    ui.end_row();
+                }
+                ComponentKind::HexDisplayBus { width, pins } => {
+                    ui.label(weak(tr(lang, T::DisplayWidth)));
+                    let mut w = width;
+                    let r = ui.add_enabled(
+                        editable,
+                        egui::DragValue::new(&mut w).range(1..=32).suffix(" b"),
+                    );
+                    if r.changed() {
+                        if r.drag_started() || !r.dragged() {
+                            project.checkpoint();
+                        }
+                        if let Some(c) = project.circuit.component_mut(id) {
+                            c.kind = ComponentKind::HexDisplayBus { width: w, pins };
+                        }
+                        structure_changed = true;
+                    }
+                    ui.end_row();
+                    ui.label(weak(tr(lang, T::PinSideLabel)));
+                    let side_name = |p: PinSide| {
+                        tr(
+                            lang,
+                            match p {
+                                PinSide::Left => T::SideLeft,
+                                PinSide::Right => T::SideRight,
+                                PinSide::Top => T::SideTop,
+                                PinSide::Bottom => T::SideBottom,
+                            },
+                        )
+                    };
+                    let mut new_pins = pins;
+                    ui.add_enabled_ui(editable, |ui| {
+                        egui::ComboBox::from_id_salt("bus_display_pin_side")
+                            .selected_text(side_name(pins))
+                            .show_ui(ui, |ui| {
+                                for p in PinSide::ALL {
+                                    ui.selectable_value(&mut new_pins, p, side_name(p));
+                                }
+                            });
+                    });
+                    if new_pins != pins {
+                        project.checkpoint();
+                        if let Some(c) = project.circuit.component_mut(id) {
+                            c.kind = ComponentKind::HexDisplayBus {
+                                width,
+                                pins: new_pins,
+                            };
+                        }
+                        structure_changed = true;
+                    }
+                    ui.end_row();
+                }
+                ComponentKind::HexKeypad { .. }
+                | ComponentKind::Button
+                | ComponentKind::Vcc
+                | ComponentKind::Gnd => {}
             }
 
             let is_led = comp.kind.is_led();
@@ -666,6 +802,9 @@ fn component_properties(
                     | ComponentKind::Splitter { .. }
                     | ComponentKind::Merger { .. }
                     | ComponentKind::Tristate { .. }
+                    | ComponentKind::HexKeypad { .. }
+                    | ComponentKind::HexDisplayBus { .. }
+                    | ComponentKind::Probe { .. }
             );
             let shown = if is_led {
                 comp.kind.led_state(&project.sim.inputs(id))
@@ -704,6 +843,7 @@ fn component_properties(
                     | ComponentKind::Splitter { .. }
                     | ComponentKind::Merger { .. }
                     | ComponentKind::Tristate { .. }
+                    | ComponentKind::HexKeypad { .. }
             ) {
                 let outs = project.sim.output_net_values(id);
                 ui.label(weak(tr(lang, T::Outputs)));
@@ -1120,12 +1260,16 @@ pub fn hierarchy(ui: &mut Ui, project: &mut Project, lang: Lang) {
                             | ComponentKind::Constant { .. }
                             | ComponentKind::Vcc
                             | ComponentKind::Gnd
+                            | ComponentKind::NumberInput { .. }
+                            | ComponentKind::HexKeypad { .. }
                             | ComponentKind::Clock { .. } => group == 0,
                             ComponentKind::Gate { .. } => group == 1,
                             ComponentKind::Led { .. }
                             | ComponentKind::LedAk { .. }
                             | ComponentKind::SevenSegment { .. }
-                            | ComponentKind::HexDisplay { .. } => group == 2,
+                            | ComponentKind::HexDisplay { .. }
+                            | ComponentKind::HexDisplayBus { .. }
+                            | ComponentKind::Probe { .. } => group == 2,
                             ComponentKind::FlipFlop { .. } => group == 3,
                             ComponentKind::Block { .. }
                             | ComponentKind::Splitter { .. }
@@ -1888,5 +2032,15 @@ mod tests {
         assert!(parse_groups("0, 4").is_none());
         assert!(parse_groups("a").is_none());
         assert!(parse_groups("40, 40").is_none());
+    }
+
+    #[test]
+    fn number_text_formats() {
+        assert_eq!(parse_number("0xA5"), Some(0xA5));
+        assert_eq!(parse_number(" 0b1010_0101 "), Some(0xA5));
+        assert_eq!(parse_number("165"), Some(165));
+        assert_eq!(parse_number("0x"), None);
+        assert_eq!(parse_number("-1"), None);
+        assert_eq!(parse_number("xyz"), None);
     }
 }

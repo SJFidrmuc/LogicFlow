@@ -138,6 +138,10 @@ pub struct Values {
     ///
     /// [en] Output values.
     pub outputs: Vec<LogicValue>,
+    /// Hodnoty na vstupech jako vektory (sběrnice) – pro hex displej a sondu.
+    ///
+    /// [en] Values at the inputs as vectors (buses) – for the hex display and the probe.
+    pub signals: Vec<logicflow_core::Signal>,
     /// Název a názvy vývodů podobvodu (jen u instancí podobvodů).
     ///
     /// [en] Name and pin names of a subcircuit (only for subcircuit instances).
@@ -547,6 +551,134 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
             painter.rect_filled(body, cam.len(0.15), fill);
             painter.rect_stroke(body, cam.len(0.15), outline, egui::StrokeKind::Middle);
             draw_label(painter, cam, comp, 1.6, look);
+        }
+        ComponentKind::NumberInput { width, value } => {
+            painter.rect_filled(body, cam.len(0.2), fill);
+            painter.rect_stroke(body, cam.len(0.2), outline, egui::StrokeKind::Middle);
+            let w = logicflow_core::circuit::bus_width(width);
+            let shown = logicflow_core::Signal::from_value(w, value);
+            text(
+                painter,
+                cam,
+                local(comp, 0.0, -0.1),
+                &format!("0x{}", shown.hex()),
+                1.1,
+                Align2::CENTER_CENTER,
+                fade(colors::text(), look),
+            );
+            text(
+                painter,
+                cam,
+                local(comp, 2.9, 0.75),
+                &format!("{w} b"),
+                0.6,
+                Align2::RIGHT_BOTTOM,
+                fade(colors::text_weak(), look),
+            );
+            draw_label(painter, cam, comp, -3.8, look);
+        }
+        ComponentKind::HexKeypad { key } => {
+            painter.rect_filled(body, cam.len(0.3), fill);
+            painter.rect_stroke(body, cam.len(0.3), outline, egui::StrokeKind::Middle);
+            for k in 0..16u8 {
+                let (col, row) = (f32::from(k % 4), f32::from(k / 4));
+                let c = local(comp, -3.0 + 2.0 * col, -3.0 + 2.0 * row);
+                let lit = comp.pressed && k == key & 15;
+                let cell = Rect::from_center_size(cam.to_screen(c), Vec2::splat(cam.len(1.6)));
+                let cell_fill = if lit {
+                    signal_color(LogicValue::One)
+                } else {
+                    colors::widget()
+                };
+                painter.rect_filled(cell, cam.len(0.2), fade(cell_fill, look));
+                text(
+                    painter,
+                    cam,
+                    c,
+                    &format!("{k:X}"),
+                    1.1,
+                    Align2::CENTER_CENTER,
+                    if lit {
+                        colors::on_signal(LogicValue::One)
+                    } else {
+                        fade(colors::text(), look)
+                    },
+                );
+            }
+            for (name, y) in [("Y", -1.0), ("K", 1.0)] {
+                text(
+                    painter,
+                    cam,
+                    local(comp, 4.3, y),
+                    name,
+                    0.7,
+                    align_dir(comp.rotation, 1.0, 0.0),
+                    fade(colors::text_weak(), look),
+                );
+            }
+            draw_label(painter, cam, comp, -4.4, look);
+        }
+        ComponentKind::HexDisplayBus { pins, .. } => {
+            draw_display_body(painter, cam, comp, pins, outline, look, &["D"]);
+            let (digits, tint) = match values.signals.first() {
+                Some(s) => (s.hex(), s.tint()),
+                None => ("?".to_owned(), LogicValue::X),
+            };
+            let (cx, cy) = match pins {
+                PinSide::Left => (0.5, 0.0),
+                PinSide::Right => (-0.5, 0.0),
+                PinSide::Top | PinSide::Bottom => (0.0, 0.0),
+            };
+            let digit_color = if tint == LogicValue::Zero || tint == LogicValue::One {
+                segment_color(LogicValue::One)
+            } else {
+                segment_color(LogicValue::X)
+            };
+            text(
+                painter,
+                cam,
+                local(comp, cx, cy),
+                &digits,
+                2.2,
+                Align2::CENTER_CENTER,
+                fade(digit_color, look),
+            );
+        }
+        ComponentKind::Probe { width } => {
+            painter.rect_filled(body, cam.len(0.2), fill);
+            painter.rect_stroke(body, cam.len(0.2), outline, egui::StrokeKind::Middle);
+            let w = logicflow_core::circuit::bus_width(width);
+            let sig = values
+                .signals
+                .first()
+                .copied()
+                .unwrap_or_else(|| logicflow_core::Signal::all(w, LogicValue::X));
+            let color = fade(signal_color(sig.tint()), look);
+            let binary: String = (0..sig.width())
+                .rev()
+                .map(|i| sig.bit(i).symbol())
+                .collect();
+            text(
+                painter,
+                cam,
+                local(comp, 2.5, -0.55),
+                &format!("0x{}", sig.hex()),
+                0.95,
+                Align2::CENTER_CENTER,
+                color,
+            );
+            if sig.width() <= 16 {
+                text(
+                    painter,
+                    cam,
+                    local(comp, 2.5, 0.6),
+                    &binary,
+                    0.6,
+                    Align2::CENTER_CENTER,
+                    fade(colors::text_weak(), look),
+                );
+            }
+            draw_label(painter, cam, comp, 6.4, look);
         }
         ComponentKind::SevenSegment { pins } => {
             draw_display_body(painter, cam, comp, pins, outline, look, &SEG_NAMES);

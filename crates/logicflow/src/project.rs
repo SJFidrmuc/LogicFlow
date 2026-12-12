@@ -1462,6 +1462,45 @@ impl Project {
         }
     }
 
+    /// Nastaví číslo ve vstupu s číslem (bez záznamu do historie úprav – jde o „hraní“).
+    ///
+    /// [en] Sets the number of a number input (without recording it in the edit history – it is
+    /// “playing”).
+    pub fn set_number(&mut self, id: CompId, number: u64) {
+        let Some(c) = self.circuit.component_mut(id) else {
+            return;
+        };
+        if let ComponentKind::NumberInput { width, value } = &mut c.kind {
+            let w = logicflow_core::circuit::bus_width(*width);
+            let masked = logicflow_core::Signal::from_value(w, number);
+            *value = masked.to_value().unwrap_or(0);
+            self.sim.set_source_signal(id, masked);
+            self.modified |= self.block_view.is_none();
+            self.after_input_change();
+        }
+    }
+
+    /// Stiskne nebo uvolní klávesu hex klávesnice (`Some(kód)` stiskne, `None` uvolní; po
+    /// uvolnění zůstane na výstupu Y kód poslední klávesy).
+    ///
+    /// [en] Presses or releases a key of a hex keypad (`Some(code)` presses, `None` releases;
+    /// after release the code of the last key stays on output Y).
+    pub fn set_key(&mut self, id: CompId, key: Option<u8>) {
+        let Some(c) = self.circuit.component_mut(id) else {
+            return;
+        };
+        if let ComponentKind::HexKeypad { key: last } = &mut c.kind {
+            if let Some(k) = key {
+                *last = k & 15;
+            }
+            c.pressed = key.is_some();
+            if let Some(s) = c.source_signal() {
+                self.sim.set_source_signal(id, s);
+            }
+            self.after_input_change();
+        }
+    }
+
     /// Stiskne nebo uvolní tlačítko v obvodu.
     ///
     /// [en] Presses or releases a push button in the circuit.

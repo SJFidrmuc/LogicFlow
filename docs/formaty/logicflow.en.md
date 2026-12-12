@@ -117,6 +117,10 @@ The `kind` object always has the key **`type`** and further parameters depending
 | `splitter` | `groups` | 1 | 1–32 | 0.5.0 | bus splitter (9.8) |
 | `merger` | `groups` | 1–32 | 1 | 0.5.0 | bus merger (9.8) |
 | `tristate` | `width` | 2 | 1 | 0.5.0 | tri-state driver (9.8) |
+| `number_input` | `width`, `value` | 0 | 1 | 0.5.0 | number input (9.9) |
+| `hex_keypad` | `key` | 0 | 2 | 0.5.0 | hex keypad (9.9) |
+| `hex_display_bus` | `width`, `pins` | 1 | 0 | 0.5.0 | hex display with a bus (9.9) |
+| `probe` | `width` | 1 | 0 | 0.5.0 | logic probe (9.9) |
 
 A reader that does not know a `type` **must** refuse the file (it must not silently skip the component – that would change the circuit).
 
@@ -227,6 +231,10 @@ Local coordinates for `R0` (rotation in chapter 7). Pins are counted from the to
 | `hex_display` `left` / `right` | (∓4, −3 + 2*k*) | – |
 | `hex_display` `top` / `bottom` | (−3 + 2*k*, ∓5) | – |
 | `splitter`, `merger`, `tristate` (rectangle), *m* = max(inputs, outputs) | (−4, 2 − *m* + 2*k*) | (4, 2 − *m* + 2*k*) |
+| `number_input` | – | (4, 0) |
+| `hex_keypad` | – | Y (5, −1), K (5, 1) |
+| `hex_display_bus` | one pin on the side `pins`, like `hex_display` | – |
+| `probe` | (−2, 0) | – |
 
 (For `∓` the upper sign applies to `left` / `top`.)
 
@@ -241,6 +249,17 @@ Since 0.5.0. A **bus** is a wire of 1 to 64 bits; the width is **not stored on t
 `groups` is a **list of group widths from the lowest bit**, e.g. `{"type": "splitter", "groups": [4, 4]}` splits an eight-bit bus into the low and high nibble and `[1, 7]` separates bit 0. There are 1–32 groups, each at least 1 bit wide, and the widths add up to at most 64; a reader **must** reject anything else. The pins of `splitter` are input D and the outputs per group from the lowest; of `merger` the inputs per group from the lowest and output Y; `tristate` has inputs D, EN and output Y.
 
 These are separate `type`s (not a parameter of another component) so that older versions refuse the file instead of silently opening it with a wrong wiring.
+
+### 9.9 Bus inputs and outputs (`number_input`, `hex_keypad`, `hex_display_bus`, `probe`)
+
+Since 0.5.0. Pin widths follow the rules of section 9.8.
+
+- `number_input` – number input: one output **Y** of width `width` (1–64). `value` is the entered number as a non-negative integer; bits above the width are dropped. A reader **must** accept `value` up to 2^64 − 1; writers in languages with double-precision numbers (JSON in a browser) may round values above 2^53.
+- `hex_keypad` – hex keypad with keys 0 to F: output **Y** (4 bits) is the code of the last pressed key, output **K** (1 bit) is 1 while a key is held down. `key` (0–15, default 0) is the code of the last key; the pressing itself is not stored in the file.
+- `hex_display_bus` – hex display: one input **D** of width `width` (1–32); the number of digits is `width` / 4 rounded up. `pins` is the side of the pin (`left`, `right`, `top`, `bottom`; default `left`).
+- `probe` – logic probe: one input of width `width` (1–64), no output; it shows the value in hex and in binary.
+
+A width outside the stated range is adjusted to the nearest valid one when read (as with the tri-state driver). An unconnected input of a display or a probe reads all Z. The components are not part of a subcircuit interface or of the truth table. They are separate `type`s, so older versions refuse the file.
 
 ## 10. Wires and connections
 
@@ -306,6 +325,7 @@ Another writer **must** follow the required fields and ranges of chapters 4–11
 | function blocks, displays, subcircuits | refuses | refuses | yes | yes  yes |
 | `vcc`, `gnd`, `led_ak` | refuses | refuses | refuses | yes  yes |
 | `splitter`, `merger`, `tristate` | refuses | refuses | refuses | refuses | yes |
+| `number_input`, `hex_keypad`, `hex_display_bus`, `probe` | refuses | refuses | refuses | refuses | yes |
 | `color` on `led` | opens, the LED is red, drops the colour on saving | same | same | yes  yes |
 | the `info` part | opens, drops it on saving | same | same | yes  yes |
 | `origin` of a subcircuit | – | – | opens, drops it on saving | yes  yes |

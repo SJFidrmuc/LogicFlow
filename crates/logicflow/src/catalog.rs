@@ -45,6 +45,14 @@ pub fn catalog(lang: Lang) -> Vec<Category> {
                 (tr(lang, T::PowerVcc).to_owned(), ComponentKind::Vcc),
                 (tr(lang, T::PowerGnd).to_owned(), ComponentKind::Gnd),
                 (tr(lang, T::Clock).to_owned(), ComponentKind::DEFAULT_CLOCK),
+                (
+                    tr(lang, T::NumberInput).to_owned(),
+                    ComponentKind::NumberInput { width: 8, value: 0 },
+                ),
+                (
+                    tr(lang, T::HexKeypad).to_owned(),
+                    ComponentKind::HexKeypad { key: 0 },
+                ),
             ],
         },
         Category {
@@ -116,6 +124,17 @@ pub fn catalog(lang: Lang) -> Vec<Category> {
                         pins: PinSide::Left,
                     },
                 ),
+                (
+                    tr(lang, T::HexDisplayBus).to_owned(),
+                    ComponentKind::HexDisplayBus {
+                        width: 8,
+                        pins: PinSide::Left,
+                    },
+                ),
+                (
+                    tr(lang, T::Probe).to_owned(),
+                    ComponentKind::Probe { width: 8 },
+                ),
             ],
         },
     ]
@@ -183,6 +202,10 @@ pub fn kind_name(kind: &ComponentKind, lang: Lang) -> String {
         ComponentKind::Splitter { .. } => tr(lang, T::BusSplitter).to_owned(),
         ComponentKind::Merger { .. } => tr(lang, T::BusMerger).to_owned(),
         ComponentKind::Tristate { .. } => tr(lang, T::TristateDriver).to_owned(),
+        ComponentKind::NumberInput { .. } => tr(lang, T::NumberInput).to_owned(),
+        ComponentKind::HexKeypad { .. } => tr(lang, T::HexKeypad).to_owned(),
+        ComponentKind::HexDisplayBus { .. } => tr(lang, T::HexDisplayBus).to_owned(),
+        ComponentKind::Probe { .. } => tr(lang, T::Probe).to_owned(),
     }
 }
 

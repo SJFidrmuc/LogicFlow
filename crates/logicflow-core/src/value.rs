@@ -249,6 +249,27 @@ impl Signal {
         }
     }
 
+    /// Signál dané šířky ze zadaného čísla (bity nad šířkou se zahodí), všechny bity určité.
+    ///
+    /// [en] A signal of the given width from a number (bits above the width are dropped), all
+    /// bits defined.
+    pub const fn from_value(width: u8, value: u64) -> Self {
+        assert!(
+            width >= 1 && width <= MAX_WIDTH,
+            "šířka signálu / signal width"
+        );
+        let mask = Self::mask(width);
+        let m1 = value & mask;
+        Self::from_classes(width, mask & !m1, m1, 0)
+    }
+
+    /// Číselná hodnota, jsou-li všechny bity určité (0 nebo 1); jinak `None`.
+    ///
+    /// [en] The numeric value if all bits are defined (0 or 1); otherwise `None`.
+    pub const fn to_value(self) -> Option<u64> {
+        if self.flag == 0 { Some(self.val) } else { None }
+    }
+
     /// Šířka v bitech.
     ///
     /// [en] Width in bits.

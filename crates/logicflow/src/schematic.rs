@@ -169,6 +169,11 @@ pub struct SchematicView {
     /// [en] Last press on a push button in the circuit (id, time) – in edit mode the
     /// button is pressed only by the second press of a double-click.
     last_button_press: Option<(CompId, f64)>,
+    /// Rozepsané zadání čísla do vstupu s číslem: (součástka, text, poloha okna, první snímek).
+    ///
+    /// [en] A number being entered into a number input: (component, text, window position, first
+    /// frame).
+    number_edit: Option<(CompId, String, Pos2, bool)>,
     /// Na co se kliklo pravým tlačítkem – podle toho se plní kontextová nabídka.
     ///
     /// [en] What was right-clicked – the context menu is filled accordingly.
@@ -213,6 +218,7 @@ impl Default for SchematicView {
             shown_sheet: None,
             locked_hint_until: 0.0,
             last_button_press: None,
+            number_edit: None,
             menu_target: None,
             menu_point: Point::new(0, 0),
         }
@@ -342,6 +348,7 @@ impl SchematicView {
         // [en] The right button during an action in progress cancels it (see `pointer`) – no menu opens.
         let menu_allowed = matches!(self.tool, Tool::Idle) || !response.secondary_clicked();
         self.pointer(ui, &response, cam, project, mouse, mouse_pt);
+        self.show_number_edit(ui, project, lang);
         if menu_allowed {
             if response.secondary_clicked()
                 && let Some(m) = mouse
@@ -583,7 +590,12 @@ impl SchematicView {
                 && let Some(id) = component_at(&project.circuit, self.camera(rect).to_world(m))
                 && matches!(
                     project.circuit.component(id).map(|c| c.kind),
-                    Some(ComponentKind::Switch { .. } | ComponentKind::Button)
+                    Some(
+                        ComponentKind::Switch { .. }
+                            | ComponentKind::Button
+                            | ComponentKind::HexKeypad { .. }
+                            | ComponentKind::NumberInput { .. }
+                    )
                 )
             {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -629,6 +641,65 @@ impl SchematicView {
         }
     }
 
+    /// Otevře zadání čísla, je-li součástka `id` vstup s číslem.
+    ///
+    /// [en] Opens the number entry if component `id` is a number input.
+    fn open_number_edit(&mut self, project: &Project, id: CompId, at: Option<Pos2>) {
+        if let Some(c) = project.circuit.component(id)
+            && let ComponentKind::NumberInput { width, value } = c.kind
+        {
+            let shown = logicflow_core::Signal::from_value(
+                logicflow_core::circuit::bus_width(width),
+                value,
+            );
+            self.number_edit = Some((
+                id,
+                format!("0x{}", shown.hex()),
+                at.unwrap_or(pos2(200.0, 200.0)),
+                true,
+            ));
+        }
+    }
+
+    /// Okno se zadáním čísla do vstupu s číslem (hex `0x…`, binárně `0b…` nebo dekadicky).
+    ///
+    /// [en] The window for entering a number into a number input (hex `0x…`, binary `0b…` or
+    /// decimal).
+    fn show_number_edit(&mut self, ui: &Ui, project: &mut Project, lang: Lang) {
+        let Some((id, text, pos, first)) = &mut self.number_edit else {
+            return;
+        };
+        let (comp, mut apply, mut close) = (*id, false, false);
+        egui::Window::new(tr(lang, T::NumberInput))
+            .collapsible(false)
+            .resizable(false)
+            .default_pos(*pos)
+            .show(ui.ctx(), |ui| {
+                let r = ui.add(egui::TextEdit::singleline(text).desired_width(150.0));
+                if *first {
+                    r.request_focus();
+                    *first = false;
+                }
+                let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                ui.horizontal(|ui| {
+                    apply = ui.button(tr(lang, T::Ok)).clicked() || enter;
+                    close = ui.button(tr(lang, T::Cancel)).clicked();
+                });
+            });
+        if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            close = true;
+        }
+        if apply {
+            if let Some(n) = crate::panels::parse_number(text) {
+                project.set_number(comp, n);
+            }
+            close = true;
+        }
+        if close {
+            self.number_edit = None;
+        }
+    }
+
     /// Zahájí přesun vybraných součástek a vodičů.
     ///
     /// [en] Starts moving the selected components and wires.
@@ -659,7 +730,7 @@ impl SchematicView {
                 project.after_structure_change();
                 project.modified = was_modified;
             }
-            Tool::Press(id) => project.set_button(id, false),
+            Tool::Press(id) => release_press(project, id),
             _ => {}
         }
     }
@@ -739,6 +810,31 @@ impl SchematicView {
                         return;
                     }
                 }
+                // Klávesa hex klávesnice: stejně jako tlačítko, kód podle místa stisku.
+                // [en] A key of a hex keypad: like a button, the code from where it is pressed.
+                if response.is_pointer_button_down_on()
+                    && primary_down
+                    && let Some(m) = mouse
+                    && let Some(id) = component_at(&project.circuit, m)
+                    && let Some(comp) = project.circuit.component(id)
+                    && matches!(comp.kind, ComponentKind::HexKeypad { .. })
+                    && let Some(key) = keypad_key(comp, m)
+                {
+                    let double = pressed_now
+                        && self
+                            .last_button_press
+                            .is_some_and(|(last, t)| last == id && now - t < DOUBLE_CLICK_S);
+                    if pressed_now {
+                        self.last_button_press = Some((id, now));
+                    }
+                    if project.is_simulating() || double {
+                        project.set_key(id, Some(key));
+                        project.selection.clear();
+                        project.selection.comps.insert(id);
+                        self.tool = Tool::Press(id);
+                        return;
+                    }
+                }
                 if response.drag_started_by(PointerButton::Primary) {
                     let origin = ui
                         .input(|i| i.pointer.press_origin())
@@ -757,11 +853,22 @@ impl SchematicView {
                         )
                     {
                         project.toggle_switch(id);
+                    } else if let Some(m) = mouse
+                        && let Some(id) = component_at(&project.circuit, m)
+                    {
+                        self.open_number_edit(project, id, response.interact_pointer_pos());
                     }
                 } else if response.clicked()
                     && let Some(m) = mouse
                 {
                     click(project, m, shift);
+                    // V režimu simulace jedno kliknutí na vstup s číslem otevře zadání čísla.
+                    // [en] In simulation mode a single click on a number input opens the entry.
+                    if project.is_simulating()
+                        && let Some(id) = component_at(&project.circuit, m)
+                    {
+                        self.open_number_edit(project, id, response.interact_pointer_pos());
+                    }
                 }
             }
             Tool::Place { kind, rotation } => {
@@ -854,7 +961,7 @@ impl SchematicView {
             }
             Tool::Press(id) => {
                 if !primary_down {
-                    project.set_button(*id, false);
+                    release_press(project, *id);
                     self.tool = Tool::Idle;
                 }
             }
@@ -1590,6 +1697,38 @@ fn click(project: &mut Project, m: Pos2, shift: bool) {
     }
 }
 
+/// Uvolní tlačítko nebo klávesu, kterou uživatel drží (nástroj „stisk“).
+///
+/// [en] Releases the button or key the user is holding (the “press” tool).
+fn release_press(project: &mut Project, id: CompId) {
+    match project.circuit.component(id).map(|c| c.kind) {
+        Some(ComponentKind::HexKeypad { .. }) => project.set_key(id, None),
+        _ => project.set_button(id, false),
+    }
+}
+
+/// Kód klávesy hex klávesnice na světovém místě `m` (`None` mimo klávesy).
+///
+/// [en] Code of the hex keypad key at world position `m` (`None` outside the keys).
+fn keypad_key(comp: &Component, m: Pos2) -> Option<u8> {
+    let (dx, dy) = (m.x - comp.pos.x as f32, m.y - comp.pos.y as f32);
+    // Zpětné otočení do místních souřadnic.
+    // [en] Rotating back into local coordinates.
+    let inverse = match comp.rotation {
+        logicflow_core::Rotation::R0 => logicflow_core::Rotation::R0,
+        logicflow_core::Rotation::R90 => logicflow_core::Rotation::R270,
+        logicflow_core::Rotation::R180 => logicflow_core::Rotation::R180,
+        logicflow_core::Rotation::R270 => logicflow_core::Rotation::R90,
+    };
+    let (lx, ly) = inverse.apply_f(dx, dy);
+    let (col, row) = (((lx + 4.0) / 2.0).floor(), ((ly + 4.0) / 2.0).floor());
+    if (0.0..4.0).contains(&col) && (0.0..4.0).contains(&row) {
+        Some((row as u8) * 4 + col as u8)
+    } else {
+        None
+    }
+}
+
 /// Cesta nového vodiče a místa, kde by se nechtěně napojil (mimo začátek a konec).
 /// Má-li zvolené lomení taková místa a opačné ne (nebo méně), použije se opačné.
 ///
@@ -1753,6 +1892,7 @@ pub fn draw_circuit(painter: &Painter, cam: Camera, project: &Project, opts: &Dr
             continue;
         }
         let values = Values {
+            signals: project.sim.inputs_signal(comp.id),
             inputs: project.sim.inputs(comp.id),
             outputs: project.sim.output_net_values(comp.id),
             sub: symbols::SubInfo::of(project, comp.kind),
