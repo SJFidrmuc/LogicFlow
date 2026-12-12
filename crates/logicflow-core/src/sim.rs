@@ -1188,6 +1188,14 @@ impl Simulator {
         zeros & ones != 0
     }
 
+    /// Číslo sítě, do které vodič patří (vodiče téže sítě mají stejné číslo; jen pro kreslení).
+    ///
+    /// [en] Number of the net the wire belongs to (wires of the same net share the number; for
+    /// drawing only).
+    pub fn wire_net_id(&self, id: WireId) -> Option<usize> {
+        self.netlist.wire_net.get(&id).copied()
+    }
+
     /// Šířka vodiče v bitech (vodič mimo obvod má šířku 1).
     ///
     /// [en] Width of a wire in bits (a wire outside the circuit has width 1).

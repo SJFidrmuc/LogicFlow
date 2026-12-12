@@ -291,6 +291,61 @@ impl Signal {
         }
     }
 
+    /// Hodnota v šestnáctkové soustavě od nejvyšší číslice (jedna číslice na čtveřici bitů).
+    ///
+    /// Čtveřice s neurčitými bity se píše `X`, čtveřice samých Z se píše `Z`.
+    ///
+    /// [en] The value in hexadecimal from the highest digit (one digit per four bits).
+    ///
+    /// A group with undefined bits is written `X`, a group of only Z is written `Z`.
+    pub fn hex(self) -> String {
+        let digits = usize::from(self.width).div_ceil(4);
+        (0..digits)
+            .rev()
+            .map(|d| {
+                let low = (d * 4) as u8;
+                let n = (self.width - low).min(4);
+                let mut value = 0u32;
+                let (mut zs, mut xs) = (0, 0);
+                for k in 0..n {
+                    match self.bit(low + k) {
+                        LogicValue::Zero => {}
+                        LogicValue::One => value |= 1 << k,
+                        LogicValue::Z => zs += 1,
+                        LogicValue::X => xs += 1,
+                    }
+                }
+                if xs == 0 && zs == 0 {
+                    char::from_digit(value, 16).map_or('?', |c| c.to_ascii_uppercase())
+                } else if xs == 0 && zs == n {
+                    'Z'
+                } else {
+                    'X'
+                }
+            })
+            .collect()
+    }
+
+    /// Jedna hodnota, kterou se signál obarví: shodné bity dají tu hodnotu, jinak X (je-li
+    /// některý bit neurčitý), Z (smíšené Z a čísla), nebo 1 (smíšené 0 a 1).
+    ///
+    /// [en] The single value that colours the signal: equal bits give that value, otherwise X (if
+    /// any bit is undefined), Z (Z mixed with numbers), or 1 (0 and 1 mixed).
+    pub fn tint(self) -> LogicValue {
+        let first = self.bit(0);
+        if (1..self.width).all(|i| self.bit(i) == first) {
+            return first;
+        }
+        let any = |v| (0..self.width).any(|i| self.bit(i) == v);
+        if any(LogicValue::X) {
+            LogicValue::X
+        } else if any(LogicValue::Z) {
+            LogicValue::Z
+        } else {
+            LogicValue::One
+        }
+    }
+
     /// Úsek `width` bitů od bitu `offset` jako samostatný signál (bit `offset` se stane bitem 0).
     ///
     /// Úsek mimo signál je chyba programu.
@@ -567,6 +622,27 @@ mod signal_tests {
                 assert_eq!(a.as_input().not().not(), a.as_input());
             }
         }
+    }
+
+    #[test]
+    fn hex_and_tint() {
+        let v = Signal::all(8, LogicValue::Zero);
+        assert_eq!(v.hex(), "00");
+        assert_eq!(v.tint(), LogicValue::Zero);
+        let v = Signal::all(8, LogicValue::One);
+        assert_eq!(v.hex(), "FF");
+        let v = Signal::all(6, LogicValue::One);
+        assert_eq!(v.hex(), "3F");
+        let lo = Signal::all(4, LogicValue::One);
+        let hi = Signal::all(4, LogicValue::Z);
+        assert_eq!(lo.join(hi).hex(), "ZF");
+        assert_eq!(lo.join(hi).tint(), LogicValue::Z);
+        let x = Signal::all(1, LogicValue::X);
+        assert_eq!(lo.join(x).hex(), "XF");
+        assert_eq!(lo.join(x).tint(), LogicValue::X);
+        let mixed = Signal::all(1, LogicValue::One).join(Signal::all(1, LogicValue::Zero));
+        assert_eq!(mixed.hex(), "1");
+        assert_eq!(mixed.tint(), LogicValue::One);
     }
 
     #[test]
