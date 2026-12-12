@@ -38,6 +38,24 @@ LED se dvěma vývody **není výstupem obvodu**: nepočítá se do pravdivostn�
 
 Hradla mají 2 až 8 vstupů, počet se nastavuje ve Vlastnostech. Sedmisegmentovka a hex displej jsou popsané v kapitole [Funkční bloky a zobrazovače](funkcni-bloky.md).
 
+## Sběrnice, rozdělovač, slučovač a třístavový budič
+
+**Sběrnice** je vodič, který nese víc bitů najednou (1 až 64). Šířku vodiče nenastavujete – určí ji vývody, ke kterým je vodič připojen; vývod bez sběrnice má šířku 1. Sběrnice se kreslí **silnější čárou** a uprostřed nejdelšího vodiče sítě je její hodnota v šestnáctkové soustavě (při dostatečném přiblížení). Čtveřice bitů s neurčitým bitem se píše **X**, čtveřice samých Z se píše **Z**. Barva čáry odpovídá bitům: samé 0, samé 1, neurčité (X), Z; smíšené 0 a 1 mají barvu jedničky. Ve Vlastnostech vybraného vodiče je hodnota i s šířkou, např. `0xA5 (8 b)`.
+
+Součástky najdete v nabídce Shift+A → **Sběrnice**:
+
+| Součástka | Vývody | Popis |
+| --- | --- | --- |
+| Rozdělovač sběrnice | 1 vstup, výstupy po skupinách | rozdělí sběrnici na skupiny bitů |
+| Slučovač sběrnice | vstupy po skupinách, 1 výstup | složí skupiny bitů do sběrnice |
+| Třístavový budič | D, EN → Y | při EN = 1 předá D, při EN = 0 je výstup odpojený (Z) |
+
+U rozdělovače a slučovače se ve Vlastnostech zapisují **skupiny jako seznam šířek od nejnižšího bitu**, např. `4, 4` (osm bitů na dolní a horní půlbajt) nebo `1, 7` (odbočení bitu 0). Skupin je nejvýš 32 a součet šířek nejvýš 64. U třístavového budiče se nastavuje šířka 1 až 64 bitů.
+
+Když se na jedné síti potkají vývody **různé šířky**, je to chyba zapojení: vodiče sítě se podbarví oranžově, síť má hodnotu X a ve Vlastnostech vodiče je hlášení. Když dva budiče na jedné síti vedou na stejném bitu **0 proti 1** (kolize), je tento bit X a vodiče se podbarví červeně. Třístavový budič, který je vypnutý, kolizi nedělá, protože jeho výstup je Z.
+
+Rozhraní podobvodu má zatím šířku 1 bit; sběrnice do podobvodu zabalit nejde bez nesouhlasu šířek. Vstup s číslem, hex klávesnice, sonda a časový diagram se sběrnicí přibudou v dalších částech verze 0.5. Soubor se sběrnicovými součástkami otevře LogicFlow od verze 0.5.
+
 ## Značky podle normy
 
 Značky hradel odpovídají normě ČSN EN 60617-12 (obdélníkové značky se symbolem &, ≥1, =1, 1). Negace se značí **indikátorem negace**, malým pravoúhlým trojúhelníkem na vývodu.

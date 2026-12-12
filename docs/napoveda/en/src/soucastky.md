@@ -36,6 +36,24 @@ A two-pin LED is **not a circuit output**: it is not included in the truth table
 
 Gates have 2 to 8 inputs, set in Properties. The seven-segment and hex displays are described in [Function blocks and displays](funkcni-bloky.md).
 
+## Buses, splitter, merger and tri-state driver
+
+A **bus** is a wire that carries several bits at once (1 to 64). You do not set the width of a wire – it follows from the pins the wire is connected to; a pin without a bus has width 1. A bus is drawn with a **thicker line** and the middle of the longest wire of the net shows its value in hexadecimal (when zoomed in enough). A group of four bits with an undefined bit is written **X**, a group of only Z is written **Z**. The colour of the line follows the bits: all 0, all 1, undefined (X), Z; mixed 0 and 1 use the colour of 1. The Properties of a selected wire show the value with the width, e.g. `0xA5 (8 b)`.
+
+You find the components in Shift+A → **Buses**:
+
+| Component | Pins | Description |
+| --- | --- | --- |
+| Bus splitter | 1 input, outputs per group | splits a bus into groups of bits |
+| Bus merger | inputs per group, 1 output | joins groups of bits into a bus |
+| Tri-state driver | D, EN → Y | passes D at EN = 1, the output is disconnected (Z) at EN = 0 |
+
+For the splitter and the merger you write the **groups as a list of widths from the lowest bit** in Properties, e.g. `4, 4` (eight bits into the low and high nibble) or `1, 7` (branching off bit 0). There are at most 32 groups and the widths add up to at most 64. For the tri-state driver you set a width of 1 to 64 bits.
+
+When pins of **different widths** meet on one net, it is a wiring error: the wires of the net are highlighted in orange, the net has the value X and the wire’s Properties show a message. When two drivers on one net push **0 against 1** on the same bit (a collision), that bit is X and the wires are highlighted in red. A tri-state driver that is switched off causes no collision because its output is Z.
+
+The interface of a subcircuit is only 1 bit wide for now; a bus cannot be wrapped into a subcircuit without a width disagreement. The number input, hex keypad, probe and the timing diagram with a bus will arrive in the next parts of version 0.5. A file with bus components opens in LogicFlow 0.5 and later.
+
 ## Standard symbols
 
 Gate symbols follow IEC 60617-12 (rectangular symbols with &, ≥1, =1, 1). Negation is shown by the **polarity indicator**, a small right triangle on the pin.

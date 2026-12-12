@@ -42,7 +42,7 @@ pub use library::{
     ExportMeta, ExportMode, ExportReport, Library, LibraryError, LibraryInfo, LibraryItem,
 };
 pub use sim::{Netlist, PinWidths, Simulator};
-pub use value::{LogicValue, Signal};
+pub use value::{LogicValue, MAX_WIDTH, Signal};
 
 /// Verze jádra (shodná s verzí aplikace).
 ///

@@ -19,6 +19,16 @@ use logicflow_vzhled::{colors, signal_color};
 /// Barva podbarvení sítě se zkratem napájení.
 ///
 /// [en] Highlight colour of a net with a power short.
+/// Podbarvení sítě s nesouhlasem šířek vývodů (oranžová).
+///
+/// [en] Highlight of a net with a width disagreement (orange).
+const WIDTH_CONFLICT: Color32 = Color32::from_rgba_premultiplied(0xa0, 0x60, 0x10, 0xa0);
+
+/// Nejmenší zvětšení (pixely na buňku), od kterého se u sběrnice píše hodnota.
+///
+/// [en] Smallest zoom (pixels per cell) from which a bus shows its value.
+const BUS_LABEL_MIN_SCALE: f32 = 9.0;
+
 const POWER_SHORT: Color32 = Color32::from_rgba_premultiplied(0x90, 0x20, 0x18, 0xa0);
 /// Nejmenší zvětšení.
 ///
@@ -1699,11 +1709,25 @@ pub fn draw_circuit(painter: &Painter, cam: Camera, project: &Project, opts: &Dr
         if project.sim.wire_in_power_short(w.id) {
             painter.line_segment([a, b], Stroke::new(lw + 7.0, POWER_SHORT));
         }
-        painter.line_segment(
-            [a, b],
-            Stroke::new(lw, signal_color(project.sim.wire_value(w.id))),
-        );
+        // Chyba šířek a kolize na sběrnici: výrazné podbarvení.
+        // [en] Width error and bus collision: a strong highlight.
+        if project.sim.wire_width_conflict(w.id) {
+            painter.line_segment([a, b], Stroke::new(lw + 7.0, WIDTH_CONFLICT));
+        } else if project.sim.wire_collision(w.id) {
+            painter.line_segment([a, b], Stroke::new(lw + 7.0, POWER_SHORT));
+        }
+        // Sběrnice (víc než 1 bit) je silnější čára obarvená podle hodnoty bitů.
+        // [en] A bus (more than 1 bit) is a thicker line coloured by the bit values.
+        let signal = project.sim.wire_signal(w.id);
+        let bus = project.sim.wire_width(w.id) > 1;
+        let (width, tint) = if bus {
+            (lw * 2.0, signal.tint())
+        } else {
+            (lw, project.sim.wire_value(w.id))
+        };
+        painter.line_segment([a, b], Stroke::new(width, signal_color(tint)));
     }
+    draw_bus_labels(painter, cam, project, &wire_shown);
     for j in c.junctions() {
         // Bod spoje jen tam, kde se potkají aspoň tři kreslené konce.
         // [en] A junction dot only where at least three drawn ends meet.
@@ -1739,6 +1763,51 @@ pub fn draw_circuit(painter: &Painter, cam: Camera, project: &Project, opts: &Dr
             ghost: false,
         };
         symbols::draw(painter, cam, comp, &values, look);
+    }
+}
+
+/// Popisky sběrnic: u každé sítě širší než 1 bit hodnota v šestnáctkové soustavě uprostřed
+/// nejdelšího vodiče (jen při dostatečném zvětšení).
+///
+/// [en] Bus labels: for every net wider than 1 bit the hexadecimal value in the middle of the
+/// longest wire (only when zoomed in enough).
+fn draw_bus_labels(
+    painter: &Painter,
+    cam: Camera,
+    project: &Project,
+    wire_shown: &dyn Fn(WireId) -> bool,
+) {
+    if cam.scale < BUS_LABEL_MIN_SCALE {
+        return;
+    }
+    let mut longest: std::collections::HashMap<usize, (i32, WireId)> =
+        std::collections::HashMap::new();
+    for w in project
+        .circuit
+        .wires
+        .iter()
+        .filter(|w| wire_shown(w.id) && project.sim.wire_width(w.id) > 1)
+    {
+        let Some(net) = project.sim.wire_net_id(w.id) else {
+            continue;
+        };
+        let entry = longest.entry(net).or_insert((0, w.id));
+        if w.len() > entry.0 {
+            *entry = (w.len(), w.id);
+        }
+    }
+    let font = egui::FontId::monospace((cam.scale * 0.55).clamp(9.0, 15.0));
+    for &(_, id) in longest.values() {
+        let Some(w) = project.circuit.wire(id) else {
+            continue;
+        };
+        let signal = project.sim.wire_signal(id);
+        let mid = (cam.to_screen(point(w.a)).to_vec2() + cam.to_screen(point(w.b)).to_vec2()) * 0.5;
+        let text = signal.hex();
+        let galley = painter.layout_no_wrap(text, font.clone(), signal_color(signal.tint()));
+        let rect = Rect::from_center_size(mid.to_pos2(), galley.size() + egui::vec2(6.0, 2.0));
+        painter.rect_filled(rect, 3.0, colors::panel().gamma_multiply(0.92));
+        painter.galley(rect.center() - galley.size() * 0.5, galley, Color32::WHITE);
     }
 }
 
