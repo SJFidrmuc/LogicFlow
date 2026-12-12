@@ -146,7 +146,11 @@ fn kind_since(kind: &ComponentKind) -> &'static str {
         ComponentKind::Vcc | ComponentKind::Gnd | ComponentKind::LedAk { .. } => "0.4.0",
         ComponentKind::Splitter { .. }
         | ComponentKind::Merger { .. }
-        | ComponentKind::Tristate { .. } => "0.5.0",
+        | ComponentKind::Tristate { .. }
+        | ComponentKind::NumberInput { .. }
+        | ComponentKind::HexKeypad { .. }
+        | ComponentKind::HexDisplayBus { .. }
+        | ComponentKind::Probe { .. } => "0.5.0",
     }
 }
 
@@ -190,6 +194,16 @@ fn all_kinds() -> Vec<ComponentKind> {
             groups: logicflow_core::GroupLayout::from_widths(&[1, 7]).expect("rozdělení"),
         },
         ComponentKind::Tristate { width: 8 },
+        ComponentKind::NumberInput {
+            width: 16,
+            value: 0xBEEF,
+        },
+        ComponentKind::HexKeypad { key: 9 },
+        ComponentKind::HexDisplayBus {
+            width: 12,
+            pins: PinSide::Bottom,
+        },
+        ComponentKind::Probe { width: 32 },
     ]
 }
 

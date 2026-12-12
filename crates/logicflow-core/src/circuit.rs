@@ -13,7 +13,7 @@
 //! cross each other are not connected.
 
 use crate::value::MAX_WIDTH;
-use crate::{BlockKind, GateKind, GroupLayout, LogicValue};
+use crate::{BlockKind, GateKind, GroupLayout, LogicValue, Signal};
 use serde::{Deserialize, Serialize};
 
 /// Bod mřížky.
@@ -287,6 +287,55 @@ pub enum ComponentKind {
         /// Šířka sběrnice (1 až 64 bitů).
         ///
         /// [en] Bus width (1 to 64 bits).
+        width: u8,
+    },
+    /// Vstup s číslem: zdroj sběrnice o šířce `width`, jejíž hodnotu zadává uživatel.
+    ///
+    /// [en] Number input: a bus source of width `width` whose value the user enters.
+    NumberInput {
+        /// Šířka sběrnice (1 až 64 bitů).
+        ///
+        /// [en] Bus width (1 to 64 bits).
+        width: u8,
+        /// Zadané číslo (bity nad šířkou se zahodí).
+        ///
+        /// [en] The entered number (bits above the width are dropped).
+        #[serde(default)]
+        value: u64,
+    },
+    /// Hex klávesnice (tlačítka 0 až F): výstup `Y` je kód poslední stisknuté klávesy (4 bity),
+    /// výstup `K` je 1, dokud je některá klávesa stisknutá.
+    ///
+    /// [en] Hex keypad (keys 0 to F): output `Y` is the code of the last pressed key (4 bits),
+    /// output `K` is 1 while a key is held down.
+    HexKeypad {
+        /// Kód poslední stisknuté klávesy (0 až 15).
+        ///
+        /// [en] Code of the last pressed key (0 to 15).
+        #[serde(default)]
+        key: u8,
+    },
+    /// Hex displej se sběrnicovým vstupem `D` o šířce `width` (jedna číslice na čtveřici bitů).
+    ///
+    /// [en] Hex display with a bus input `D` of width `width` (one digit per four bits).
+    HexDisplayBus {
+        /// Šířka vstupu (1 až 32 bitů).
+        ///
+        /// [en] Input width (1 to 32 bits).
+        width: u8,
+        /// Strana, na které je vývod.
+        ///
+        /// [en] Side on which the pin is.
+        #[serde(default)]
+        pins: PinSide,
+    },
+    /// Logická sonda se sběrnicovým vstupem: ukazuje hodnotu v hex a binárně.
+    ///
+    /// [en] Logic probe with a bus input: shows the value in hex and in binary.
+    Probe {
+        /// Šířka vstupu (1 až 64 bitů).
+        ///
+        /// [en] Input width (1 to 64 bits).
         width: u8,
     },
     /// Instance podobvodu (definice `id` v projektu). Počty vývodů jsou kopií
@@ -651,6 +700,22 @@ impl ComponentKind {
         )
     }
 
+    /// Je to sběrnicový ovládací prvek (vstup s číslem, hex klávesnice)? Do rozhraní podobvodu
+    /// ani do pravdivostní tabulky nepatří.
+    ///
+    /// [en] Is it a bus control element (number input, hex keypad)? It is not part of a
+    /// subcircuit interface or of the truth table.
+    pub fn is_bus_control(&self) -> bool {
+        matches!(self, Self::NumberInput { .. } | Self::HexKeypad { .. })
+    }
+
+    /// Je to sběrnicový zobrazovací prvek (hex displej se sběrnicí, sonda)?
+    ///
+    /// [en] Is it a bus display element (hex display with a bus, probe)?
+    pub fn is_bus_display(&self) -> bool {
+        matches!(self, Self::HexDisplayBus { .. } | Self::Probe { .. })
+    }
+
     /// Je to vstup obvodu (zdroj signálu ovládaný uživatelem)?
     ///
     /// [en] Is it a circuit input (signal source controlled by the user)?
@@ -689,6 +754,10 @@ impl ComponentKind {
             Self::Subcircuit { .. } => "P",
             Self::Splitter { .. } | Self::Merger { .. } => "SB",
             Self::Tristate { .. } => "TB",
+            Self::NumberInput { .. } => "N",
+            Self::HexKeypad { .. } => "KL",
+            Self::HexDisplayBus { .. } => "Y",
+            Self::Probe { .. } => "SD",
             Self::FlipFlop { .. } => "KO",
             Self::Clock { .. } => "CLK",
         }
@@ -729,6 +798,12 @@ impl ComponentKind {
             Self::Splitter { groups } => crate::block::rect_body(1, groups.count()),
             Self::Merger { groups } => crate::block::rect_body(groups.count(), 1),
             Self::Tristate { .. } => crate::block::rect_body(2, 1),
+            Self::NumberInput { .. } => (-3.2, -1.0, 3.2, 1.0),
+            Self::HexKeypad { .. } => (-4.0, -4.0, 4.0, 4.0),
+            Self::HexDisplayBus { width, pins } => {
+                pins.display_layout(1, 2.0, display_across(*width)).0
+            }
+            Self::Probe { .. } => (-1.0, -1.2, 6.0, 1.2),
         }
     }
 
@@ -748,6 +823,10 @@ impl ComponentKind {
                 let w = bus_width(*width);
                 (vec![w, 1], vec![w])
             }
+            Self::NumberInput { width, .. } => (vec![], vec![bus_width(*width)]),
+            Self::HexKeypad { .. } => (vec![], vec![4, 1]),
+            Self::HexDisplayBus { width, .. } => (vec![display_width(*width)], vec![]),
+            Self::Probe { width } => (vec![bus_width(*width)], vec![]),
             _ => {
                 let (ins, outs) = self.pins_local();
                 (vec![1; ins.len()], vec![1; outs.len()])
@@ -787,8 +866,41 @@ impl ComponentKind {
             Self::Splitter { groups } => crate::block::rect_pins(1, groups.count()),
             Self::Merger { groups } => crate::block::rect_pins(groups.count(), 1),
             Self::Tristate { .. } => crate::block::rect_pins(2, 1),
+            Self::NumberInput { .. } => (vec![], vec![(4, 0)]),
+            Self::HexKeypad { .. } => (vec![], vec![(5, -1), (5, 1)]),
+            Self::HexDisplayBus { width, pins } => {
+                pins.display_layout(1, 2.0, display_across(*width)).1
+            }
+            Self::Probe { .. } => (vec![(-2, 0)], vec![]),
         }
     }
+}
+
+/// Šířka sběrnicového hex displeje v mezích 1 až 32 bitů.
+///
+/// [en] Width of a bus hex display within 1 to 32 bits.
+pub const fn display_width(width: u8) -> u8 {
+    if width < 1 {
+        1
+    } else if width > 32 {
+        32
+    } else {
+        width
+    }
+}
+
+/// Počet hexadecimálních číslic displeje o dané šířce.
+///
+/// [en] Number of hexadecimal digits of a display of the given width.
+pub const fn display_digits(width: u8) -> u8 {
+    display_width(width).div_ceil(4)
+}
+
+/// Poloviční šířka těla sběrnicového hex displeje (podle počtu číslic).
+///
+/// [en] Half the width of the body of a bus hex display (by the number of digits).
+fn display_across(width: u8) -> f32 {
+    1.5 * f32::from(display_digits(width)) + 1.0
 }
 
 /// Místní souřadnice vývodů: (vstupy, výstupy).
@@ -905,6 +1017,24 @@ impl Component {
             px + ax.max(bx),
             py + ay.max(by),
         )
+    }
+
+    /// Hodnota zdroje jako vektor: u vstupu s číslem jeho číslo, u hex klávesnice 5 bitů
+    /// (nízké 4 jsou kód klávesy, bit 4 je „stisknuto“), jinak skalární zdroj.
+    ///
+    /// [en] The value of a source as a vector: the number of a number input, 5 bits for a hex
+    /// keypad (the low 4 are the key code, bit 4 is “pressed”), otherwise a scalar source.
+    pub fn source_signal(&self) -> Option<Signal> {
+        match self.kind {
+            ComponentKind::NumberInput { width, value } => {
+                Some(Signal::from_value(bus_width(width), value))
+            }
+            ComponentKind::HexKeypad { key } => Some(Signal::from_value(
+                5,
+                u64::from(key & 15) | (u64::from(self.pressed) << 4),
+            )),
+            _ => self.source_value().map(Signal::from),
+        }
     }
 
     /// Hodnota, kterou součástka sama vytváří (zdroje signálu).

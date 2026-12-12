@@ -117,6 +117,10 @@ Objekt `kind` má vždy klíč **`type`** a podle něj další parametry.
 | `splitter` | `groups` | 1 | 1–32 | 0.5.0 | rozdělovač sběrnice (9.8) |
 | `merger` | `groups` | 1–32 | 1 | 0.5.0 | slučovač sběrnice (9.8) |
 | `tristate` | `width` | 2 | 1 | 0.5.0 | třístavový budič (9.8) |
+| `number_input` | `width`, `value` | 0 | 1 | 0.5.0 | vstup s číslem (9.9) |
+| `hex_keypad` | `key` | 0 | 2 | 0.5.0 | hex klávesnice (9.9) |
+| `hex_display_bus` | `width`, `pins` | 1 | 0 | 0.5.0 | hex displej se sběrnicí (9.9) |
+| `probe` | `width` | 1 | 0 | 0.5.0 | logická sonda (9.9) |
 
 Čtenář, který `type` nezná, **musí** soubor odmítnout (nesmí součástku tiše vynechat – změnilo by to zapojení).
 
@@ -227,6 +231,10 @@ Místní souřadnice pro `R0` (otočení viz kapitola 7). Vývody se počítají
 | `hex_display` `left` / `right` | (∓4, −3 + 2*k*) | – |
 | `hex_display` `top` / `bottom` | (−3 + 2*k*, ∓5) | – |
 | `splitter`, `merger`, `tristate` (obdélník), *m* = max(vstupy, výstupy) | (−4, 2 − *m* + 2*k*) | (4, 2 − *m* + 2*k*) |
+| `number_input` | – | (4, 0) |
+| `hex_keypad` | – | Y (5, −1), K (5, 1) |
+| `hex_display_bus` | jeden vývod na straně `pins`, jako u `hex_display` | – |
+| `probe` | (−2, 0) | – |
 
 (U `∓` platí horní znaménko pro `left` / `top`.)
 
@@ -241,6 +249,17 @@ Od 0.5.0. **Sběrnice** je vodič o šířce 1 až 64 bitů; šířka se v soubo
 `groups` je **seznam šířek skupin od nejnižšího bitu**, např. `{"type": "splitter", "groups": [4, 4]}` rozdělí osmibitovou sběrnici na dolní a horní půlbajt a `[1, 7]` oddělí bit 0. Skupin je 1–32, každá má šířku aspoň 1 a součet šířek je nejvýš 64; jiný zápis čtenář **musí** odmítnout. Vývody `splitter` jsou vstup D a výstupy po skupinách od nejnižší, u `merger` vstupy po skupinách od nejnižší a výstup Y; `tristate` má vstupy D, EN a výstup Y.
 
 Jde o samostatné `type` (ne parametr jiné součástky), aby starší verze soubor odmítly místo tichého otevření se špatným zapojením.
+
+### 9.9 Sběrnicové vstupy a výstupy (`number_input`, `hex_keypad`, `hex_display_bus`, `probe`)
+
+Od 0.5.0. Šířky vývodů se řídí pravidly z oddílu 9.8.
+
+- `number_input` – vstup s číslem: jeden výstup **Y** o šířce `width` (1–64). `value` je zadané číslo jako nezáporné celé číslo; bity nad šířkou se zahodí. Čtečka **musí** přijmout `value` až do 2^64 − 1; zapisovače v jazycích s číslem o dvojnásobné přesnosti (JSON v prohlížeči) mohou hodnoty nad 2^53 zaokrouhlit.
+- `hex_keypad` – hex klávesnice s klávesami 0 až F: výstup **Y** (4 bity) je kód poslední stisknuté klávesy, výstup **K** (1 bit) je 1, dokud je klávesa stisknutá. `key` (0–15, výchozí 0) je kód poslední klávesy; stisknutí samo se do souboru neukládá.
+- `hex_display_bus` – hex displej: jeden vstup **D** o šířce `width` (1–32); číslic je `width` / 4 nahoru. `pins` je strana vývodu (`left`, `right`, `top`, `bottom`; výchozí `left`).
+- `probe` – logická sonda: jeden vstup o šířce `width` (1–64), nemá výstup; ukazuje hodnotu v hex a binárně.
+
+Šířka mimo uvedený rozsah se při čtení upraví na nejbližší platnou (stejně jako u třístavového budiče). Nezapojený vstup displeje nebo sondy čte samé Z. Součástky nejsou součástí rozhraní podobvodu ani pravdivostní tabulky. Jde o samostatná `type`, takže starší verze soubor odmítnou.
 
 ## 10. Vodiče a propojení
 
@@ -306,6 +325,7 @@ Jiný zapisovač **musí** dodržet povinná pole a rozsahy z kapitol 4–11; os
 | funkční bloky, zobrazovače, podobvody | odmítne | odmítne | ano | ano  ano |
 | `vcc`, `gnd`, `led_ak` | odmítne | odmítne | odmítne | ano  ano |
 | `splitter`, `merger`, `tristate` | odmítne | odmítne | odmítne | odmítne | ano |
+| `number_input`, `hex_keypad`, `hex_display_bus`, `probe` | odmítne | odmítne | odmítne | odmítne | ano |
 | `color` u `led` | otevře, LED je červená, při uložení barvu zahodí | totéž | totéž | ano  ano |
 | část `info` | otevře, při uložení zahodí | totéž | totéž | ano  ano |
 | `origin` u podobvodu | – | – | otevře, při uložení zahodí | ano  ano |

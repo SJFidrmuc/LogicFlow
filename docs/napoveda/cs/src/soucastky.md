@@ -56,6 +56,17 @@ Když se na jedné síti potkají vývody **různé šířky**, je to chyba zapo
 
 Rozhraní podobvodu má zatím šířku 1 bit; sběrnice do podobvodu zabalit nejde bez nesouhlasu šířek. Vstup s číslem, hex klávesnice, sonda a časový diagram se sběrnicí přibudou v dalších částech verze 0.5. Soubor se sběrnicovými součástkami otevře LogicFlow od verze 0.5.
 
+## Vstup s číslem, hex klávesnice, hex displej a sonda pro sběrnice
+
+Čtyři prvky slouží k zadávání a zobrazování celých čísel na sběrnici. Najdete je v nabídce Shift+A: **Vstup s číslem** a **Hex klávesnice** v kategorii Vstupy, **Hex displej (sběrnice)** a **Logická sonda** v kategorii Výstupy.
+
+- **Vstup s číslem** má jeden výstup Y o šířce 1 až 64 bitů a na symbolu ukazuje své číslo v šestnáctkové soustavě. V režimu simulace na něj stačí kliknout (v režimu úprav dvakrát), otevře se okno pro zadání čísla: `0xA5` hexadecimálně, `0b10100101` binárně nebo `165` dekadicky. Číslo i šířku lze nastavit také ve Vlastnostech. Bity nad zvolenou šířkou se zahodí.
+- **Hex klávesnice** má šestnáct kláves 0 až F. Klávesa se v simulaci stiskne kliknutím a drží se, dokud tlačítko myši držíte. Výstup **Y** (4 bity) nese kód poslední stisknuté klávesy a zůstává na něm i po uvolnění; výstup **K** je 1 jen tehdy, když je některá klávesa stisknutá.
+- **Hex displej (sběrnice)** má jeden vstup D o šířce 1 až 32 bitů (šířka a strana vývodu se nastavují ve Vlastnostech) a ukazuje tolik hexadecimálních číslic, kolik je čtveřic bitů. Neurčitá čtveřice se zobrazí jako **X**, čtveřice samých Z jako **Z**. Původní hex displej se čtyřmi vývody zůstává.
+- **Logická sonda** má jeden vstup o šířce 1 až 64 bitů a ukazuje hodnotu v hex i binárně (binárně do 16 bitů). Barva odpovídá bitům jako u sběrnice.
+
+Šířka vstupu displeje nebo sondy musí souhlasit se sběrnicí, ke které je připojena; jinak jde o chybu šířek (viz výše). Tyto prvky nejsou součástí rozhraní podobvodu ani pravdivostní tabulky. Soubor s nimi otevře LogicFlow od verze 0.5.
+
 ## Značky podle normy
 
 Značky hradel odpovídají normě ČSN EN 60617-12 (obdélníkové značky se symbolem &, ≥1, =1, 1). Negace se značí **indikátorem negace**, malým pravoúhlým trojúhelníkem na vývodu.

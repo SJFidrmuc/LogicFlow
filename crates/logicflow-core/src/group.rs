@@ -87,7 +87,11 @@ pub enum GroupError {
 ///
 /// [en] Does the component stay outside when creating a subcircuit? (Control and display elements.)
 pub fn stays_outside(kind: &ComponentKind) -> bool {
-    kind.is_input() || kind.is_display() || matches!(kind, ComponentKind::Clock { .. })
+    kind.is_input()
+        || kind.is_display()
+        || kind.is_bus_control()
+        || kind.is_bus_display()
+        || matches!(kind, ComponentKind::Clock { .. })
 }
 
 /// Vývod součástky v obvodu: index součástky, poloha, je to výstup?

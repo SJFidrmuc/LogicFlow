@@ -271,7 +271,7 @@ type Flat = (
     Netlist,
     Vec<Vec<CompId>>,
     Vec<ComponentKind>,
-    Vec<Option<LogicValue>>,
+    Vec<Option<Signal>>,
     HashMap<CompId, (Vec<usize>, Vec<usize>)>,
 );
 
@@ -306,7 +306,7 @@ struct Flattener<'a> {
     /// Hodnota zdroje každé součástky (přepínače, konstanty, hodiny).
     ///
     /// [en] Source value of each component (switches, constants, clocks).
-    sources: Vec<Option<LogicValue>>,
+    sources: Vec<Option<Signal>>,
     /// Sítě vstupů každé součástky.
     ///
     /// [en] Nets of each component's inputs.
@@ -394,7 +394,7 @@ impl Flattener<'_> {
             }
             self.keys.push(key);
             self.kinds.push(c.kind);
-            self.sources.push(c.source_value());
+            self.sources.push(c.source_signal());
             self.input_nets
                 .push(nl.input_nets[i].iter().map(|n| n + base).collect());
             self.output_nets
@@ -723,7 +723,7 @@ impl Simulator {
             key_index,
             top_nets,
             kinds,
-            sources: sources.into_iter().map(|s| s.map(Signal::from)).collect(),
+            sources,
             out_start,
             out_owner,
             net_drivers,
@@ -894,7 +894,21 @@ impl Simulator {
             ComponentKind::Led { .. }
             | ComponentKind::LedAk { .. }
             | ComponentKind::SevenSegment { .. }
-            | ComponentKind::HexDisplay { .. } => {
+            | ComponentKind::HexDisplay { .. }
+            | ComponentKind::HexDisplayBus { .. }
+            | ComponentKind::Probe { .. } => {
+                return;
+            }
+            ComponentKind::NumberInput { .. } => {
+                let out: Vec<Signal> = self.sources[i].into_iter().collect();
+                self.schedule_signals(i, out);
+                return;
+            }
+            ComponentKind::HexKeypad { .. } => {
+                let out = self.sources[i]
+                    .map(|s| vec![s.slice(0, 4), s.slice(4, 1)])
+                    .unwrap_or_default();
+                self.schedule_signals(i, out);
                 return;
             }
             ComponentKind::Block { block } if block.is_sequential() => {
@@ -1041,6 +1055,16 @@ impl Simulator {
     pub fn set_source(&mut self, id: CompId, value: LogicValue) {
         if let Some(&i) = self.index.get(&id) {
             self.sources[i] = Some(Signal::from(value));
+            self.evaluate(i);
+        }
+    }
+
+    /// Změní hodnotu zdroje, který dává sběrnici (vstup s číslem, hex klávesnice).
+    ///
+    /// [en] Changes the value of a source that gives a bus (number input, hex keypad).
+    pub fn set_source_signal(&mut self, id: CompId, value: Signal) {
+        if let Some(&i) = self.index.get(&id) {
+            self.sources[i] = Some(value);
             self.evaluate(i);
         }
     }
@@ -1254,6 +1278,15 @@ impl Simulator {
             ins.iter()
                 .map(|&n| self.net_values[n].scalar_or_x())
                 .collect()
+        })
+    }
+
+    /// Hodnoty na vstupních vývodech součástky jako vektory (celá šířka sběrnice).
+    ///
+    /// [en] Values at the component's input pins as vectors (the whole bus width).
+    pub fn inputs_signal(&self, id: CompId) -> Vec<Signal> {
+        self.top_nets.get(&id).map_or_else(Vec::new, |(ins, _)| {
+            ins.iter().map(|&n| self.net_values[n]).collect()
         })
     }
 

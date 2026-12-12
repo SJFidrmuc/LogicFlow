@@ -54,6 +54,17 @@ When pins of **different widths** meet on one net, it is a wiring error: the wir
 
 The interface of a subcircuit is only 1 bit wide for now; a bus cannot be wrapped into a subcircuit without a width disagreement. The number input, hex keypad, probe and the timing diagram with a bus will arrive in the next parts of version 0.5. A file with bus components opens in LogicFlow 0.5 and later.
 
+## Number input, hex keypad, hex display and probe for buses
+
+Four elements enter and show whole numbers on a bus. You find them in Shift+A: **Number input** and **Hex keypad** in the Inputs category, **Hex display (bus)** and **Logic probe** in the Outputs category.
+
+- The **number input** has one output Y of 1 to 64 bits and shows its number in hexadecimal on the symbol. In simulation mode just click it (double-click in edit mode) and a window for entering the number opens: `0xA5` in hexadecimal, `0b10100101` in binary or `165` in decimal. You can also set the number and the width in Properties. Bits above the chosen width are dropped.
+- The **hex keypad** has sixteen keys 0 to F. In simulation a key is pressed by clicking and stays pressed while you hold the mouse button. Output **Y** (4 bits) carries the code of the last pressed key and keeps it after release; output **K** is 1 only while a key is held down.
+- The **hex display (bus)** has one input D of 1 to 32 bits (the width and the side of the pin are set in Properties) and shows as many hexadecimal digits as there are groups of four bits. An undefined group is shown as **X**, a group of only Z as **Z**. The original hex display with four pins stays.
+- The **logic probe** has one input of 1 to 64 bits and shows the value in hex and in binary (binary up to 16 bits). The colour follows the bits as with a bus.
+
+The width of a display or probe input must match the bus it is connected to; otherwise it is a width error (see above). These elements are not part of a subcircuit interface or of the truth table. A file with them opens in LogicFlow 0.5 and later.
+
 ## Standard symbols
 
 Gate symbols follow IEC 60617-12 (rectangular symbols with &, ≥1, =1, 1). Negation is shown by the **polarity indicator**, a small right triangle on the pin.
