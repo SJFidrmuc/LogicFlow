@@ -442,7 +442,9 @@ fn component_properties(
                         project.set_clock_period(id, p, undo);
                     }
                 }
-                ComponentKind::Block { block } => {
+                ComponentKind::Block { block } | ComponentKind::BlockBus { block } => {
+                    let bus = matches!(comp.kind, ComponentKind::BlockBus { .. });
+                    let mut new_bus = bus;
                     let mut new_block = block;
                     if let Some(n) = block.param() {
                         let (lo, hi) = block.param_range();
@@ -484,6 +486,9 @@ fn component_properties(
                         }
                         ui.end_row();
                     }
+                    ui.label(weak(tr(lang, T::BlockBusPins)));
+                    ui.add_enabled(editable, egui::Checkbox::without_text(&mut new_bus));
+                    ui.end_row();
                     if let Some(st) = project.sim.block_state(id) {
                         ui.label(weak(tr(lang, T::BlockState)));
                         let bits: String = st.iter().rev().map(|v| v.symbol()).collect();
@@ -501,10 +506,14 @@ fn component_properties(
                         tr(lang, T::Ticks)
                     ));
                     ui.end_row();
-                    if new_block != block {
+                    if new_block != block || new_bus != bus {
                         project.checkpoint();
                         if let Some(c) = project.circuit.component_mut(id) {
-                            c.kind = ComponentKind::Block { block: new_block };
+                            c.kind = if new_bus {
+                                ComponentKind::BlockBus { block: new_block }
+                            } else {
+                                ComponentKind::Block { block: new_block }
+                            };
                         }
                         structure_changed = true;
                     }
@@ -796,6 +805,7 @@ fn component_properties(
             let multi = matches!(
                 comp.kind,
                 ComponentKind::Block { .. }
+                    | ComponentKind::BlockBus { .. }
                     | ComponentKind::SevenSegment { .. }
                     | ComponentKind::HexDisplay { .. }
                     | ComponentKind::Subcircuit { .. }
@@ -839,6 +849,7 @@ fn component_properties(
             if matches!(
                 comp.kind,
                 ComponentKind::Block { .. }
+                    | ComponentKind::BlockBus { .. }
                     | ComponentKind::Subcircuit { .. }
                     | ComponentKind::Splitter { .. }
                     | ComponentKind::Merger { .. }
@@ -1272,6 +1283,7 @@ pub fn hierarchy(ui: &mut Ui, project: &mut Project, lang: Lang) {
                             | ComponentKind::Probe { .. } => group == 2,
                             ComponentKind::FlipFlop { .. } => group == 3,
                             ComponentKind::Block { .. }
+                            | ComponentKind::BlockBus { .. }
                             | ComponentKind::Splitter { .. }
                             | ComponentKind::Merger { .. }
                             | ComponentKind::Tristate { .. } => group == 4,

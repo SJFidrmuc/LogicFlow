@@ -196,6 +196,9 @@ pub fn kind_name(kind: &ComponentKind, lang: Lang) -> String {
         }
         ComponentKind::Clock { .. } => tr(lang, T::Clock).to_owned(),
         ComponentKind::Block { block } => block_name(*block, lang),
+        ComponentKind::BlockBus { block } => {
+            format!("{} ({})", block_name(*block, lang), tr(lang, T::BusSuffix))
+        }
         ComponentKind::SevenSegment { .. } => tr(lang, T::SevenSegment).to_owned(),
         ComponentKind::HexDisplay { .. } => tr(lang, T::HexDisplay).to_owned(),
         ComponentKind::Subcircuit { .. } => tr(lang, T::Subcircuit).to_owned(),

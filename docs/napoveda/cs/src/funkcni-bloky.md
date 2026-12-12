@@ -16,6 +16,12 @@ Hotové bloky najdete v **Shift+A → Funkční bloky**. Vstupy jsou vlevo, výs
 
 > **Tip:** Vstupy R a EN můžete nechat nepřipojené: nepřipojený R znamená „nenulovat“ a nepřipojený EN „povoleno“. U ostatních vstupů dává nepřipojený vývod neznámou hodnotu X.
 
+### Bloky se sběrnicovými vývody
+
+Ve **Vlastnostech** bloku zapněte **Vývody jako sběrnice**. Blok se chová stejně, ale vývody téhož názvu se sloučí do jednoho vývodu o šířce skupiny: u čtyřbitové sčítačky tak místo A0 až A3 a B0 až B3 vznikne jediné A[4] a B[4] a výsledek je jedno S[4]. Vývody bez řady (EN, CI, CO, R, C) zůstávají jednobitové. Šířka připojené sběrnice musí souhlasit se skupinou, jinak jde o chybu šířek (viz Sběrnice) a výstupy jsou X. Přepnutím se mění počet vývodů, takže vodiče na přesunutých vývodech je třeba zapojit znovu.
+
+Skupiny vývodů: Multiplexor S[s], D[2ˢ], EN → Y; Dekodér A[n], EN → Y[2ⁿ]; Prioritní kodér I[2ⁿ] → A[n], V; Sčítačka A[n], B[n], CI → S[n], CO; Komparátor A[n], B[n]; BCD/7SEG D[4] → SEG[7]; Čítač R, EN, C → Q[n], CO; Registr D[n], R, C → Q[n]; Posuvný registr SI, R, C → Q[n].
+
 ## Zobrazovače
 
 - **Sedmisegmentovka** má vstupy a–g a desetinnou tečku dp. Každý segment svítí při 1.

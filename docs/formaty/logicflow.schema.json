@@ -195,6 +195,12 @@
           "additionalProperties": false
         },
         {
+          "x-since": "0.5.0",
+          "properties": { "type": { "const": "block_bus" }, "block": { "$ref": "#/$defs/blockKind" } },
+          "required": ["type", "block"],
+          "additionalProperties": false
+        },
+        {
           "x-since": "0.3.0",
           "properties": { "type": { "const": "seven_segment" }, "pins": { "$ref": "#/$defs/pinSide" } },
           "additionalProperties": false

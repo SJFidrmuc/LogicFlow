@@ -16,6 +16,12 @@ Ready-made blocks are under **Shift+A → Function blocks**. Inputs are on the l
 
 > **Tip:** R and EN may stay unconnected: unconnected R means “no reset”, unconnected EN means “enabled”. Other unconnected inputs read as unknown X.
 
+### Blocks with bus pins
+
+In the block's **Properties** turn on **Pins as buses**. The block behaves the same, but the pins of one name merge into a single pin of the group width: a four-bit adder gets a single A[4] and B[4] instead of A0 to A3 and B0 to B3, and the result is one S[4]. Pins without a series (EN, CI, CO, R, C) stay one bit wide. The width of the connected bus must match the group, otherwise it is a width error (see Buses) and the outputs are X. Switching changes the number of pins, so wires at the moved pins have to be connected again.
+
+Pin groups: Multiplexer S[s], D[2ˢ], EN → Y; Decoder A[n], EN → Y[2ⁿ]; Priority encoder I[2ⁿ] → A[n], V; Adder A[n], B[n], CI → S[n], CO; Comparator A[n], B[n]; BCD/7SEG D[4] → SEG[7]; Counter R, EN, C → Q[n], CO; Register D[n], R, C → Q[n]; Shift register SI, R, C → Q[n].
+
 ## Displays
 
 - The **seven-segment display** has inputs a–g and the decimal point dp. A segment is lit at 1.

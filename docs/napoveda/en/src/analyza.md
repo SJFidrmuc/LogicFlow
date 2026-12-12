@@ -2,7 +2,7 @@
 
 ## Timing diagram
 
-The timing diagram records all switches, buttons and LEDs over the last 20 seconds. Signals are sorted by label, clocks are always at the top. While paused, every step moves the diagram by a quarter of a second. It is most convenient in the **Simulation** workspace.
+The timing diagram records all switches, buttons and LEDs over the last 20 seconds. Buses (number input, logic probe, hex display with a bus) have a single **strip** with the value in hexadecimal; an undefined bit colours it as X and a bus of all Z is a line in the middle. A click on the bus name expands a row per bit under the strip, another click collapses it. Signals are sorted by label, clocks are always at the top. While paused, every step moves the diagram by a quarter of a second. It is most convenient in the **Simulation** workspace.
 
 ## Truth table
 

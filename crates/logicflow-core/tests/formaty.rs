@@ -150,7 +150,8 @@ fn kind_since(kind: &ComponentKind) -> &'static str {
         | ComponentKind::NumberInput { .. }
         | ComponentKind::HexKeypad { .. }
         | ComponentKind::HexDisplayBus { .. }
-        | ComponentKind::Probe { .. } => "0.5.0",
+        | ComponentKind::Probe { .. }
+        | ComponentKind::BlockBus { .. } => "0.5.0",
     }
 }
 
@@ -204,6 +205,12 @@ fn all_kinds() -> Vec<ComponentKind> {
             pins: PinSide::Bottom,
         },
         ComponentKind::Probe { width: 32 },
+        ComponentKind::BlockBus {
+            block: BlockKind::Counter {
+                bits: 8,
+                down: true,
+            },
+        },
     ]
 }
 

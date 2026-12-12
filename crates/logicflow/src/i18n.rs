@@ -216,6 +216,8 @@ pub enum T {
     Probe,
     NumberValue,
     DisplayWidth,
+    BlockBusPins,
+    BusSuffix,
     BlkMux,
     BlkDecoder,
     BlkEncoder,

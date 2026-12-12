@@ -17,7 +17,7 @@
 //! The control inputs R (reset) and EN (enable) may stay unconnected:
 //! an unconnected R behaves as 0, an unconnected EN as 1.
 
-use crate::LogicValue;
+use crate::{LogicValue, Signal};
 use serde::{Deserialize, Serialize};
 
 /// Druh funkčního bloku.
@@ -358,6 +358,118 @@ impl BlockKind {
     /// [en] Index of the clock input (drawn with a dynamic input – a triangle).
     pub fn clock_input(self) -> Option<usize> {
         self.is_sequential().then(|| self.input_names().len() - 1)
+    }
+
+    /// Skupiny vstupních vývodů sběrnicové podoby: (název, šířka); součet šířek je počet
+    /// vstupů bloku a pořadí odpovídá [`BlockKind::input_names`].
+    ///
+    /// [en] Input pin groups of the bus form: (name, width); the widths add up to the number
+    /// of block inputs and the order matches [`BlockKind::input_names`].
+    pub fn input_groups(self) -> Vec<(String, u8)> {
+        let g = |v: &[(&str, u8)]| v.iter().map(|&(n, w)| (n.to_owned(), w)).collect();
+        match self {
+            Self::Mux { select } => g(&[("S", select), ("D", 1 << select), ("EN", 1)]),
+            Self::Decoder { bits } => g(&[("A", bits), ("EN", 1)]),
+            Self::Encoder { bits } => g(&[("I", 1 << bits)]),
+            Self::Adder { bits } => g(&[("A", bits), ("B", bits), ("CI", 1)]),
+            Self::Comparator { bits } => g(&[("A", bits), ("B", bits)]),
+            Self::BcdTo7Seg => g(&[("D", 4)]),
+            Self::Counter { .. } => g(&[("R", 1), ("EN", 1), ("C", 1)]),
+            Self::Register { bits } => g(&[("D", bits), ("R", 1), ("C", 1)]),
+            Self::ShiftRegister { .. } => g(&[("SI", 1), ("R", 1), ("C", 1)]),
+        }
+    }
+
+    /// Skupiny výstupních vývodů sběrnicové podoby (viz [`BlockKind::input_groups`]).
+    ///
+    /// [en] Output pin groups of the bus form (see [`BlockKind::input_groups`]).
+    pub fn output_groups(self) -> Vec<(String, u8)> {
+        let g = |v: &[(&str, u8)]| v.iter().map(|&(n, w)| (n.to_owned(), w)).collect();
+        match self {
+            Self::Mux { .. } => g(&[("Y", 1)]),
+            Self::Decoder { bits } => g(&[("Y", 1 << bits)]),
+            Self::Encoder { bits } => g(&[("A", bits), ("V", 1)]),
+            Self::Adder { bits } => g(&[("S", bits), ("CO", 1)]),
+            Self::Comparator { .. } => g(&[("A<B", 1), ("A=B", 1), ("A>B", 1)]),
+            Self::BcdTo7Seg => g(&[("SEG", 7)]),
+            Self::Counter { bits, .. } => g(&[("Q", bits), ("CO", 1)]),
+            Self::Register { bits } | Self::ShiftRegister { bits } => g(&[("Q", bits)]),
+        }
+    }
+
+    /// Šířky vstupních vývodů sběrnicové podoby.
+    ///
+    /// [en] Widths of the input pins of the bus form.
+    pub fn input_widths(self) -> Vec<u8> {
+        self.input_groups().into_iter().map(|g| g.1).collect()
+    }
+
+    /// Šířky výstupních vývodů sběrnicové podoby.
+    ///
+    /// [en] Widths of the output pins of the bus form.
+    pub fn output_widths(self) -> Vec<u8> {
+        self.output_groups().into_iter().map(|g| g.1).collect()
+    }
+
+    /// Obrys sběrnicové podoby (jeden řádek na skupinu).
+    ///
+    /// [en] Body of the bus form (one row per group).
+    pub fn bus_body_local(self) -> (f32, f32, f32, f32) {
+        rect_body(self.input_groups().len(), self.output_groups().len())
+    }
+
+    /// Vývody sběrnicové podoby (jeden na skupinu).
+    ///
+    /// [en] Pins of the bus form (one per group).
+    pub fn bus_pins_local(self) -> crate::circuit::LocalPins {
+        rect_pins(self.input_groups().len(), self.output_groups().len())
+    }
+
+    /// Hodiny sběrnicové podoby: index vstupní skupiny.
+    ///
+    /// [en] Clock of the bus form: index of the input group.
+    pub fn bus_clock_input(self) -> Option<usize> {
+        self.is_sequential().then(|| self.input_groups().len() - 1)
+    }
+
+    /// Rozloží vstupní sběrnice do jednotlivých bitů (od nejnižšího), jak je čeká
+    /// [`BlockKind::eval`] a [`BlockKind::step`]. Skupina jiné šířky než očekávaná
+    /// dá samé X.
+    ///
+    /// [en] Unpacks the input buses into single bits (lowest first), as
+    /// [`BlockKind::eval`] and [`BlockKind::step`] expect them. A group of a width other
+    /// than expected gives all X.
+    pub fn unpack_inputs(self, ins: &[Signal]) -> Vec<LogicValue> {
+        let mut bits = Vec::new();
+        for (k, (_, w)) in self.input_groups().into_iter().enumerate() {
+            match ins.get(k) {
+                Some(s) if s.width() == w => bits.extend((0..w).map(|i| s.bit(i))),
+                _ => bits.extend((0..w).map(|_| LogicValue::X)),
+            }
+        }
+        bits
+    }
+
+    /// Složí výstupní bity (od nejnižšího) do sběrnic podle skupin výstupů.
+    ///
+    /// [en] Packs the output bits (lowest first) into buses according to the output groups.
+    pub fn pack_outputs(self, outs: &[LogicValue]) -> Vec<Signal> {
+        let mut offset = 0usize;
+        let mut result = Vec::new();
+        for (_, w) in self.output_groups() {
+            let bit = |i: u8| {
+                outs.get(offset + i as usize)
+                    .copied()
+                    .unwrap_or(LogicValue::X)
+            };
+            let mut s = Signal::from(bit(0));
+            for i in 1..w {
+                s = s.join(Signal::from(bit(i)));
+            }
+            offset += w as usize;
+            result.push(s);
+        }
+        result
     }
 
     /// Ohraničení těla v místních souřadnicích.

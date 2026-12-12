@@ -703,11 +703,15 @@ impl Simulator {
             .collect();
         let reg = (0..n)
             .map(|i| match kinds[i] {
-                ComponentKind::Block { block } if block.is_sequential() => previous
-                    .zip(prev[i])
-                    .map(|(p, j)| p.reg[j].clone())
-                    .filter(|s| s.len() == block.state_bits())
-                    .unwrap_or_else(|| vec![LogicValue::Zero; block.state_bits()]),
+                ComponentKind::Block { block } | ComponentKind::BlockBus { block }
+                    if block.is_sequential() =>
+                {
+                    previous
+                        .zip(prev[i])
+                        .map(|(p, j)| p.reg[j].clone())
+                        .filter(|s| s.len() == block.state_bits())
+                        .unwrap_or_else(|| vec![LogicValue::Zero; block.state_bits()])
+                }
                 _ => Vec::new(),
             })
             .collect();
@@ -765,7 +769,12 @@ impl Simulator {
             sim.net_values[net] = sim.resolve_net(net);
         }
         for i in 0..n {
-            if let ComponentKind::Block { block } = sim.kinds[i]
+            if let ComponentKind::BlockBus { block } = sim.kinds[i]
+                && block.is_sequential()
+            {
+                let out = block.pack_outputs(&block.outputs_from_state(&sim.reg[i]));
+                sim.schedule_signals(i, out);
+            } else if let ComponentKind::Block { block } = sim.kinds[i]
                 && block.is_sequential()
             {
                 let out = block.outputs_from_state(&sim.reg[i]);
@@ -790,6 +799,7 @@ impl Simulator {
             ComponentKind::Gate { .. }
             | ComponentKind::FlipFlop { .. }
             | ComponentKind::Block { .. }
+            | ComponentKind::BlockBus { .. }
             | ComponentKind::Tristate { .. } => GATE_DELAY,
             _ => 0,
         }
@@ -919,6 +929,19 @@ impl Simulator {
                 out
             }
             ComponentKind::Block { block } => block.eval(&self.input_values(i)),
+            ComponentKind::BlockBus { block } => {
+                let ins = block.unpack_inputs(&self.input_signals(i));
+                let bits = if block.is_sequential() {
+                    let mut state = std::mem::take(&mut self.reg[i]);
+                    let out = block.step(&ins, &mut state, &mut self.ff_clock[i]);
+                    self.reg[i] = state;
+                    out
+                } else {
+                    block.eval(&ins)
+                };
+                self.schedule_signals(i, block.pack_outputs(&bits));
+                return;
+            }
             ComponentKind::Splitter { .. }
             | ComponentKind::Merger { .. }
             | ComponentKind::Tristate { .. } => {
@@ -1301,6 +1324,19 @@ impl Simulator {
         })
     }
 
+    /// Výstupy součástky jako signály se šířkou (sběrnice zůstanou sběrnicemi).
+    ///
+    /// [en] Outputs of a component as signals with a width (buses stay buses).
+    pub fn output_signals(&self, id: CompId) -> Vec<Signal> {
+        match self.index.get(&id) {
+            Some(&i) => {
+                let start = self.out_start[i];
+                self.outputs[start..start + self.netlist.output_nets[i].len()].to_vec()
+            }
+            None => Vec::new(),
+        }
+    }
+
     /// Hodnota sítě na prvním výstupu.
     ///
     /// [en] Net value at the first output.
@@ -1322,7 +1358,11 @@ impl Simulator {
     pub fn block_state(&self, id: CompId) -> Option<Vec<LogicValue>> {
         let &i = self.index.get(&id)?;
         match self.kinds[i] {
-            ComponentKind::Block { block } if block.is_sequential() => Some(self.reg[i].clone()),
+            ComponentKind::Block { block } | ComponentKind::BlockBus { block }
+                if block.is_sequential() =>
+            {
+                Some(self.reg[i].clone())
+            }
             _ => None,
         }
     }
