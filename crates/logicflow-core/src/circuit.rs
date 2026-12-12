@@ -235,6 +235,19 @@ pub enum ComponentKind {
         /// [en] Kind and settings of the block.
         block: BlockKind,
     },
+    /// Funkční blok se sběrnicovými vývody: stejné chování jako [`ComponentKind::Block`],
+    /// ale vývody téhož názvu (A0–A3, Q0–Q3, …) jsou sloučeny do jednoho vývodu o šířce
+    /// skupiny (A[4], Q[4], …). Samostatný `type`, protože mění zapojení.
+    ///
+    /// [en] Function block with bus pins: the same behaviour as [`ComponentKind::Block`],
+    /// but the pins of one name (A0–A3, Q0–Q3, …) are merged into a single pin of the
+    /// group width (A[4], Q[4], …). A separate `type` because it changes the wiring.
+    BlockBus {
+        /// Druh a nastavení bloku.
+        ///
+        /// [en] Kind and settings of the block.
+        block: BlockKind,
+    },
     /// Sedmisegmentový zobrazovač se vstupy a–g a desetinnou tečkou.
     ///
     /// [en] Seven-segment display with inputs a–g and a decimal point.
@@ -682,7 +695,7 @@ impl ComponentKind {
     pub fn is_sequential(&self) -> bool {
         match self {
             Self::FlipFlop { .. } => true,
-            Self::Block { block } => block.is_sequential(),
+            Self::Block { block } | Self::BlockBus { block } => block.is_sequential(),
             _ => false,
         }
     }
@@ -750,7 +763,7 @@ impl ComponentKind {
             | Self::LedAk { .. }
             | Self::SevenSegment { .. }
             | Self::HexDisplay { .. } => "Y",
-            Self::Block { .. } => "IO",
+            Self::Block { .. } | Self::BlockBus { .. } => "IO",
             Self::Subcircuit { .. } => "P",
             Self::Splitter { .. } | Self::Merger { .. } => "SB",
             Self::Tristate { .. } => "TB",
@@ -790,6 +803,7 @@ impl ComponentKind {
             Self::FlipFlop { .. } => (-2.0, -2.5, 2.0, 2.5),
             Self::Clock { .. } => (-1.4, -1.0, 1.4, 1.0),
             Self::Block { block } => block.body_local(),
+            Self::BlockBus { block } => block.bus_body_local(),
             Self::SevenSegment { pins } => pins.display_layout(8, 8.0, 3.0).0,
             Self::HexDisplay { pins } => pins.display_layout(4, 4.0, 3.0).0,
             Self::Subcircuit {
@@ -823,6 +837,7 @@ impl ComponentKind {
                 let w = bus_width(*width);
                 (vec![w, 1], vec![w])
             }
+            Self::BlockBus { block } => (block.input_widths(), block.output_widths()),
             Self::NumberInput { width, .. } => (vec![], vec![bus_width(*width)]),
             Self::HexKeypad { .. } => (vec![], vec![4, 1]),
             Self::HexDisplayBus { width, .. } => (vec![display_width(*width)], vec![]),
@@ -858,6 +873,7 @@ impl ComponentKind {
             Self::FlipFlop { .. } => (vec![(-3, -1), (-3, 1)], vec![(3, -1), (3, 1)]),
             Self::Clock { .. } => (vec![], vec![(3, 0)]),
             Self::Block { block } => block.pins_local(),
+            Self::BlockBus { block } => block.bus_pins_local(),
             Self::SevenSegment { pins } => pins.display_layout(8, 8.0, 3.0).1,
             Self::HexDisplay { pins } => pins.display_layout(4, 4.0, 3.0).1,
             Self::Subcircuit {

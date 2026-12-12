@@ -121,6 +121,7 @@ The `kind` object always has the key **`type`** and further parameters depending
 | `hex_keypad` | `key` | 0 | 2 | 0.5.0 | hex keypad (9.9) |
 | `hex_display_bus` | `width`, `pins` | 1 | 0 | 0.5.0 | hex display with a bus (9.9) |
 | `probe` | `width` | 1 | 0 | 0.5.0 | logic probe (9.9) |
+| `block_bus` | `block` (object) | per block | per block | 0.5.0 | function block with bus pins (9.10) |
 
 A reader that does not know a `type` **must** refuse the file (it must not silently skip the component – that would change the circuit).
 
@@ -235,6 +236,7 @@ Local coordinates for `R0` (rotation in chapter 7). Pins are counted from the to
 | `hex_keypad` | – | Y (5, −1), K (5, 1) |
 | `hex_display_bus` | one pin on the side `pins`, like `hex_display` | – |
 | `probe` | (−2, 0) | – |
+| `block_bus`, *m* = max(input groups, output groups) | (−4, 2 − *m* + 2*k*) | (4, 2 − *m* + 2*k*) |
 
 (For `∓` the upper sign applies to `left` / `top`.)
 
@@ -260,6 +262,24 @@ Since 0.5.0. Pin widths follow the rules of section 9.8.
 - `probe` – logic probe: one input of width `width` (1–64), no output; it shows the value in hex and in binary.
 
 A width outside the stated range is adjusted to the nearest valid one when read (as with the tri-state driver). An unconnected input of a display or a probe reads all Z. The components are not part of a subcircuit interface or of the truth table. They are separate `type`s, so older versions refuse the file.
+
+### 9.10 Function blocks with bus pins (`block_bus`)
+
+Since 0.5.0. `{"type": "block_bus", "block": {"kind": "adder", "bits": 4}}` – the nested `block` object is the same as for `block` (section 9.5), including the parameter ranges. The behaviour is **the same** as in the bit form; only the pins differ: the pins of one name and series (A0…A3) are merged into **one pin of the group width**, bits from the lowest (A0 = bit 0). Pins without a series (EN, CI, CO, …) stay one bit wide.
+
+| `kind` | Inputs (groups from the top) | Outputs (groups from the top) |
+| --- | --- | --- |
+| `mux` | S[s], D[2ˢ], EN | Y |
+| `decoder` | A[n], EN | Y[2ⁿ] |
+| `encoder` | I[2ⁿ] | A[n], V |
+| `adder` | A[n], B[n], CI | S[n], CO |
+| `comparator` | A[n], B[n] | A<B, A=B, A>B |
+| `bcd_to7_seg` | D[4] | SEG[7] (a to g, a = lowest bit) |
+| `counter` | R, EN, C | Q[n], CO |
+| `register` | D[n], R, C | Q[n] |
+| `shift_register` | SI, R, C | Q[n] |
+
+A bus of a width other than the group requires gives all X on the outputs (a width mismatch, section 9.8). It is a separate `type` because it changes the wiring; older versions refuse the file. Version 0.5 reads the bit form `block` unchanged.
 
 ## 10. Wires and connections
 
@@ -325,6 +345,7 @@ Another writer **must** follow the required fields and ranges of chapters 4–11
 | function blocks, displays, subcircuits | refuses | refuses | yes | yes  yes |
 | `vcc`, `gnd`, `led_ak` | refuses | refuses | refuses | yes  yes |
 | `splitter`, `merger`, `tristate` | refuses | refuses | refuses | refuses | yes |
+| `block_bus` | refuses | refuses | refuses | refuses | yes |
 | `number_input`, `hex_keypad`, `hex_display_bus`, `probe` | refuses | refuses | refuses | refuses | yes |
 | `color` on `led` | opens, the LED is red, drops the colour on saving | same | same | yes  yes |
 | the `info` part | opens, drops it on saving | same | same | yes  yes |

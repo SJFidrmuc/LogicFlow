@@ -538,7 +538,12 @@ pub fn draw(painter: &Painter, cam: Camera, comp: &Component, values: &Values, l
                 draw_label(painter, cam, comp, 1.6, look);
             }
         }
-        ComponentKind::Block { block } => draw_block(painter, cam, comp, block, outline, look),
+        ComponentKind::Block { block } => {
+            draw_block(painter, cam, comp, block, false, outline, look);
+        }
+        ComponentKind::BlockBus { block } => {
+            draw_block(painter, cam, comp, block, true, outline, look);
+        }
         ComponentKind::Subcircuit { .. } => {
             draw_subcircuit(painter, cam, comp, values.sub.as_ref(), outline, look);
         }
@@ -986,18 +991,41 @@ fn draw_block(
     cam: Camera,
     comp: &Component,
     block: BlockKind,
+    bus: bool,
     outline: Stroke,
     look: Look,
 ) {
     let body = cam.rect(comp.body());
     painter.rect_filled(body, cam.len(0.15), fade(colors::symbol_fill(), look));
     painter.rect_stroke(body, cam.len(0.15), outline, egui::StrokeKind::Middle);
-    let (x0, y0, x1, _) = block.body_local();
-    let (ins, outs) = block.pins_local();
+    let ((x0, y0, x1, _), (ins, outs)) = if bus {
+        (block.bus_body_local(), block.bus_pins_local())
+    } else {
+        (block.body_local(), block.pins_local())
+    };
+    // Sběrnicová podoba: název skupiny s šířkou v hranatých závorkách (A[4]).
+    // [en] The bus form: the group name with the width in square brackets (A[4]).
+    let label = |(name, w): (String, u8)| {
+        if w > 1 { format!("{name}[{w}]") } else { name }
+    };
+    let in_names: Vec<String> = if bus {
+        block.input_groups().into_iter().map(label).collect()
+    } else {
+        block.input_names()
+    };
+    let out_names: Vec<String> = if bus {
+        block.output_groups().into_iter().map(label).collect()
+    } else {
+        block.output_names()
+    };
     let ink = fade(colors::text(), look);
     let size = 0.75;
-    let clock = block.clock_input();
-    for (i, ((_, py), name)) in ins.iter().zip(block.input_names()).enumerate() {
+    let clock = if bus {
+        block.bus_clock_input()
+    } else {
+        block.clock_input()
+    };
+    for (i, ((_, py), name)) in ins.iter().zip(in_names).enumerate() {
         let y = *py as f32;
         let mut x = x0 + 0.35;
         let mut name = name;
@@ -1018,7 +1046,7 @@ fn draw_block(
             ink,
         );
     }
-    for ((_, py), name) in outs.iter().zip(block.output_names()) {
+    for ((_, py), name) in outs.iter().zip(out_names) {
         text(
             painter,
             cam,

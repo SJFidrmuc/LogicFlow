@@ -121,6 +121,7 @@ Objekt `kind` má vždy klíč **`type`** a podle něj další parametry.
 | `hex_keypad` | `key` | 0 | 2 | 0.5.0 | hex klávesnice (9.9) |
 | `hex_display_bus` | `width`, `pins` | 1 | 0 | 0.5.0 | hex displej se sběrnicí (9.9) |
 | `probe` | `width` | 1 | 0 | 0.5.0 | logická sonda (9.9) |
+| `block_bus` | `block` (objekt) | podle bloku | podle bloku | 0.5.0 | funkční blok se sběrnicovými vývody (9.10) |
 
 Čtenář, který `type` nezná, **musí** soubor odmítnout (nesmí součástku tiše vynechat – změnilo by to zapojení).
 
@@ -235,6 +236,7 @@ Místní souřadnice pro `R0` (otočení viz kapitola 7). Vývody se počítají
 | `hex_keypad` | – | Y (5, −1), K (5, 1) |
 | `hex_display_bus` | jeden vývod na straně `pins`, jako u `hex_display` | – |
 | `probe` | (−2, 0) | – |
+| `block_bus`, *m* = max(input groups, output groups) | (−4, 2 − *m* + 2*k*) | (4, 2 − *m* + 2*k*) |
 
 (U `∓` platí horní znaménko pro `left` / `top`.)
 
@@ -260,6 +262,24 @@ Od 0.5.0. Šířky vývodů se řídí pravidly z oddílu 9.8.
 - `probe` – logická sonda: jeden vstup o šířce `width` (1–64), nemá výstup; ukazuje hodnotu v hex a binárně.
 
 Šířka mimo uvedený rozsah se při čtení upraví na nejbližší platnou (stejně jako u třístavového budiče). Nezapojený vstup displeje nebo sondy čte samé Z. Součástky nejsou součástí rozhraní podobvodu ani pravdivostní tabulky. Jde o samostatná `type`, takže starší verze soubor odmítnou.
+
+### 9.10 Funkční bloky se sběrnicovými vývody (`block_bus`)
+
+Od 0.5.0. `{"type": "block_bus", "block": {"kind": "adder", "bits": 4}}` – vnořený objekt `block` je stejný jako u `block` (oddíl 9.5), včetně rozsahů parametrů. Chování je **totéž** jako u bitové podoby; liší se jen vývody: vývody téhož názvu a řady (A0…A3) jsou sloučeny do **jednoho vývodu o šířce skupiny**, bity od nejnižšího (A0 = bit 0). Vývody bez řady (EN, CI, CO, …) zůstávají jednobitové.
+
+| `kind` | Vstupy (skupiny shora) | Výstupy (skupiny shora) |
+| --- | --- | --- |
+| `mux` | S[s], D[2ˢ], EN | Y |
+| `decoder` | A[n], EN | Y[2ⁿ] |
+| `encoder` | I[2ⁿ] | A[n], V |
+| `adder` | A[n], B[n], CI | S[n], CO |
+| `comparator` | A[n], B[n] | A<B, A=B, A>B |
+| `bcd_to7_seg` | D[4] | SEG[7] (a až g, a = nejnižší bit) |
+| `counter` | R, EN, C | Q[n], CO |
+| `register` | D[n], R, C | Q[n] |
+| `shift_register` | SI, R, C | Q[n] |
+
+Sběrnice o jiné šířce, než skupina vyžaduje, dá na výstupech samé X (nesouhlas šířek, oddíl 9.8). Jde o samostatný `type`, protože mění zapojení; starší verze soubor odmítnou. Bitovou podobu `block` verze 0.5 čte beze změny.
 
 ## 10. Vodiče a propojení
 
@@ -325,6 +345,7 @@ Jiný zapisovač **musí** dodržet povinná pole a rozsahy z kapitol 4–11; os
 | funkční bloky, zobrazovače, podobvody | odmítne | odmítne | ano | ano  ano |
 | `vcc`, `gnd`, `led_ak` | odmítne | odmítne | odmítne | ano  ano |
 | `splitter`, `merger`, `tristate` | odmítne | odmítne | odmítne | odmítne | ano |
+| `block_bus` | odmítne | odmítne | odmítne | odmítne | ano |
 | `number_input`, `hex_keypad`, `hex_display_bus`, `probe` | odmítne | odmítne | odmítne | odmítne | ano |
 | `color` u `led` | otevře, LED je červená, při uložení barvu zahodí | totéž | totéž | ano  ano |
 | část `info` | otevře, při uložení zahodí | totéž | totéž | ano  ano |

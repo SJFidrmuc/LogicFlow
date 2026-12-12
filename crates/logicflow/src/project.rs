@@ -144,7 +144,11 @@ pub struct Signal {
     /// Změny hodnoty: (čas v sekundách, hodnota).
     ///
     /// [en] Value changes: (time in seconds, value).
-    pub changes: Vec<(f64, LogicValue)>,
+    pub changes: Vec<(f64, logicflow_core::Signal)>,
+    /// Šířka signálu v bitech (1 = jednobitový signál, víc = sběrnice).
+    ///
+    /// [en] Signal width in bits (1 = a one-bit signal, more = a bus).
+    pub width: u8,
 }
 
 /// Uložený stav hlavního obvodu po dobu úprav podobvodu.
@@ -1792,6 +1796,30 @@ impl Project {
         }
     }
 
+    /// Hodnota součástky pro časový diagram jako signál: sběrnicové prvky (vstup s číslem,
+    /// sonda, hex displej) dávají celou sběrnici, ostatní jeden bit.
+    ///
+    /// [en] Component value for the timing diagram as a signal: bus elements (number input,
+    /// probe, hex display) give the whole bus, the others one bit.
+    pub fn signal_bus(&self, id: CompId) -> logicflow_core::Signal {
+        use logicflow_core::Signal;
+        match self.circuit.component(id).map(|c| c.kind) {
+            Some(ComponentKind::NumberInput { .. }) => self
+                .sim
+                .output_signals(id)
+                .first()
+                .copied()
+                .unwrap_or_else(|| Signal::from(LogicValue::Z)),
+            Some(ComponentKind::Probe { .. } | ComponentKind::HexDisplayBus { .. }) => self
+                .sim
+                .inputs_signal(id)
+                .first()
+                .copied()
+                .unwrap_or_else(|| Signal::from(LogicValue::Z)),
+            _ => Signal::from(self.signal_value(id)),
+        }
+    }
+
     /// Vstupy a výstupy obvodu seřazené podle popisku.
     ///
     /// [en] Circuit inputs and outputs sorted by label.
@@ -1815,7 +1843,31 @@ impl Project {
             .filter(|c| matches!(c.kind, ComponentKind::Clock { .. }))
             .collect();
         clocks.sort_by(|a, b| natural_cmp(&a.label, &b.label));
-        let ids: Vec<CompId> = clocks.iter().map(|c| c.id).chain(ins).chain(outs).collect();
+        let sorted_bus = |pred: fn(&ComponentKind) -> bool| {
+            let mut v: Vec<&logicflow_core::Component> = self
+                .circuit
+                .components
+                .iter()
+                .filter(|c| pred(&c.kind))
+                .collect();
+            v.sort_by(|a, b| natural_cmp(&a.label, &b.label));
+            v.into_iter().map(|c| c.id).collect::<Vec<CompId>>()
+        };
+        let bus_in = sorted_bus(|k| matches!(k, ComponentKind::NumberInput { .. }));
+        let bus_out = sorted_bus(|k| {
+            matches!(
+                k,
+                ComponentKind::Probe { .. } | ComponentKind::HexDisplayBus { .. }
+            )
+        });
+        let ids: Vec<CompId> = clocks
+            .iter()
+            .map(|c| c.id)
+            .chain(ins)
+            .chain(bus_in)
+            .chain(outs)
+            .chain(bus_out)
+            .collect();
         let mut old: HashMap<CompId, Signal> = self.signals.drain(..).map(|s| (s.id, s)).collect();
         for id in ids {
             let label = self
@@ -1823,13 +1875,15 @@ impl Project {
                 .component(id)
                 .map(|c| c.label.clone())
                 .unwrap_or_default();
-            let v = self.signal_value(id);
+            let v = self.signal_bus(id);
             let mut s = old.remove(&id).unwrap_or(Signal {
                 id,
                 label: String::new(),
                 changes: Vec::new(),
+                width: 1,
             });
             s.label = label;
+            s.width = v.width();
             match s.changes.last_mut() {
                 Some(last) if last.1 == v => {}
                 Some(last) if (last.0 - self.time).abs() < 1e-9 => last.1 = v,
@@ -2256,6 +2310,32 @@ mod tests {
             p.circuit.component(a).unwrap().kind,
             ComponentKind::Switch { on: true }
         );
+    }
+
+    #[test]
+    fn bus_signals_are_recorded_with_their_width() {
+        // Vstup s číslem → sonda: v záznamu jsou obě sběrnice (8 b), změna čísla se zapíše.
+        // [en] Number input → probe: both buses (8 b) are recorded, a change of the number is logged.
+        let mut c = Circuit::default();
+        let n = c.add_component(
+            ComponentKind::NumberInput {
+                width: 8,
+                value: 0x12,
+            },
+            Point::new(0, 0),
+        );
+        c.add_component(ComponentKind::Probe { width: 8 }, Point::new(10, 0));
+        c.add_wire(Point::new(4, 0), Point::new(8, 0));
+        let mut p = Project::new(c);
+        p.start_simulation();
+        p.update(0.5);
+        p.set_number(n, 0xA5);
+        p.update(0.5);
+        assert_eq!(p.signals.len(), 2);
+        let s = p.signals.iter().find(|s| s.id == n).unwrap();
+        assert_eq!(s.width, 8);
+        assert_eq!(s.changes.last().unwrap().1.to_value(), Some(0xA5));
+        assert!(s.changes.len() >= 2);
     }
 
     #[test]
