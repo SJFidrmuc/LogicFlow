@@ -392,6 +392,7 @@ impl LogicFlowApp {
             // Nejvýš jednou denně, na pozadí – start programu nezdrží.
             // [en] At most once a day, in the background – it does not delay the start.
             update_pending: (settings.updates.check
+                && !update::managed_by_store()
                 && settings.updates.last_check != update::today())
             .then(|| update::Pending::start(false)),
             update_found: None,
@@ -898,7 +899,11 @@ impl LogicFlowApp {
                         {
                             ui.ctx().open_url(egui::OpenUrl::new_tab(WEBSITE));
                         }
-                        if ui.button(tr(lang, T::CheckUpdates)).clicked() {
+                        // Ve verzi ze Storu aktualizuje obchod, položka se nezobrazí.
+                        // [en] In the Store version the Store updates the program, the item is hidden.
+                        if !update::managed_by_store()
+                            && ui.button(tr(lang, T::CheckUpdates)).clicked()
+                        {
                             self.check_updates();
                         }
                         if ui.button(tr(lang, T::About)).clicked() {
@@ -1088,6 +1093,9 @@ impl LogicFlowApp {
     ///
     /// [en] Manual update check (Help → Check for updates…).
     fn check_updates(&mut self) {
+        if update::managed_by_store() {
+            return;
+        }
         self.update_pending = Some(update::Pending::start(true));
         self.update_message = Some(tr(self.lang, T::UpdateChecking).to_owned());
     }
@@ -1459,20 +1467,26 @@ impl LogicFlowApp {
                     tr(lang, T::EditWhileSimulating),
                 );
                 ui.checkbox(&mut self.settings.splash, tr(lang, T::ShowSplash));
-                ui.checkbox(
-                    &mut self.settings.updates.check,
-                    tr(lang, T::SettingsCheckUpdates),
-                );
-                let last = if self.settings.updates.last_check.is_empty() {
-                    tr(lang, T::UpdateNever).to_owned()
+                // Ve verzi ze Storu aktualizuje obchod, volba kontroly se nezobrazí.
+                // [en] In the Store version the Store updates the program, the check setting is hidden.
+                if update::managed_by_store() {
+                    ui.label(tr(lang, T::SettingsUpdatesByStore));
                 } else {
-                    update::date_text(&self.settings.updates.last_check, lang)
-                };
-                ui.label(
-                    RichText::new(tr_args(lang, T::UpdateLastCheck, &[("d", &last)]))
-                        .small()
-                        .color(colors::text_weak()),
-                );
+                    ui.checkbox(
+                        &mut self.settings.updates.check,
+                        tr(lang, T::SettingsCheckUpdates),
+                    );
+                    let last = if self.settings.updates.last_check.is_empty() {
+                        tr(lang, T::UpdateNever).to_owned()
+                    } else {
+                        update::date_text(&self.settings.updates.last_check, lang)
+                    };
+                    ui.label(
+                        RichText::new(tr_args(lang, T::UpdateLastCheck, &[("d", &last)]))
+                            .small()
+                            .color(colors::text_weak()),
+                    );
+                }
 
                 ui.add_space(8.0);
                 ui.heading(tr(lang, T::SettingsAuthorSection));

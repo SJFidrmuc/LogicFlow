@@ -207,6 +207,7 @@ update-up-to-date = Máte nejnovější verzi ({ $v }).
 update-failed = Nepodařilo se zjistit, zda je k dispozici nová verze. Zkontrolujte připojení k internetu.
 update-not-published = Na serveru zatím není informace o nejnovější verzi – kontrola aktualizací bude fungovat od vydání verze 0.4.
 settings-check-updates = Kontrolovat aktualizace (jednou denně; stáhne se jen malý soubor, nic se neodesílá)
+settings-updates-by-store = Aktualizace zajišťuje Microsoft Store.
 update-last-check = Poslední kontrola: { $d }
 update-never = zatím ne
 version = verze
