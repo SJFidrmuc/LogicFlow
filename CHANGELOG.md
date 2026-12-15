@@ -164,6 +164,7 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 - Panel nástrojů s ikonami ve dvou podobách: kompaktní a velké ikony se záložkami (dotyk, projektor).
 - Plošky rozhraní podobvodu (vstupy a výstupy podobvodu s názvem a pořadím, i sběrnicové), LED uvnitř podobvodu jako indikátory na jeho značce (malá tečka u popisku) a návěští sítí – propojení podle názvu bez vodičů, i pro VCC a GND.
 - **Maticová zapojení:** maticová klávesnice 4×4 a 3×4, bodová matice LED 5×7 a 8×8 s dosvitem (skenování a multiplexování displejů).
+- **Barva segmentů zobrazovačů:** sedmisegmentovku a hex displeje lze nastavit na červenou, zelenou, žlutou, modrou nebo bílou stejně jako LED; pozadí displeje zůstává tmavé.
 - **Podpisy učitelů (edice Škola):** učitel si v programu vytvoří klíč a pošle žádost o certifikát; podepsané knihovny a zadání úloh žák pozná podle značky „✓ jméno učitele, škola“ a upozornění na změnu po podpisu. Žádosti vyřizuje autor v programu LogicFlow Klíče.
 
 ### 0.7 (2027)
