@@ -11,6 +11,11 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 
 ## [Nevydáno]
 
+## [0.4.1] – 2026-12-15
+
+### Změněno
+- **Verze z Microsoft Storu nekontroluje aktualizace:** program to pozná podle složky `WindowsApps`, kam Windows balíčky MSIX instaluje, a v ní nespouští kontrolu nové verze na GitHubu, neukazuje položku Nápověda → Zkontrolovat aktualizace… ani volbu v Nastavení (místo ní je poznámka, že aktualizuje obchod). Ostatní verze se nemění. Verze 0.4.1 je jinak shodná s 0.4.0.
+
 ## [0.4.0] – 2026-12-04
 
 ### Přidáno
@@ -163,6 +168,7 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 - Verilog, Karnaughovy mapy, nahrání do FPGA, úlohy s automatickou kontrolou.
 
 [Nevydáno]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.4.0...HEAD
+[0.4.1]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/SJFidrmuc/LogicFlow/releases/tag/v0.3.1
 [0.3.0]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.2.0...v0.3.1

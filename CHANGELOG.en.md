@@ -11,6 +11,11 @@ Ready-made programs to download: [Releases](https://github.com/SJFidrmuc/LogicFl
 
 ## [Unreleased]
 
+## [0.4.1] – 2026-12-15
+
+### Changed
+- **The Microsoft Store version does not check for updates:** the program recognises it by the `WindowsApps` folder, where Windows installs MSIX packages, and in it does not check for a new version on GitHub, does not show Help → Check for updates… or the setting (a note that the Store updates it appears instead). Other versions are unchanged. Otherwise 0.4.1 is identical to 0.4.0.
+
 ## [0.4.0] – 2026-12-04
 
 ### Added
@@ -163,6 +168,7 @@ Approximate – the order and content may change. The detailed plan is kept by t
 - Verilog, Karnaugh maps, uploading to an FPGA, exercises with automatic checking.
 
 [Unreleased]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.4.0...HEAD
+[0.4.1]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/SJFidrmuc/LogicFlow/releases/tag/v0.3.1
 [0.3.0]: https://github.com/SJFidrmuc/LogicFlow/compare/v0.2.0...v0.3.1
