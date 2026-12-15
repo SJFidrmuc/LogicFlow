@@ -11,7 +11,7 @@ Tato složka je **závazný popis souborů**, které LogicFlow čte a zapisuje. 
 
 Uživatelský přehled knihoven a vzorové knihovny jsou v [docs/knihovny](../knihovny/README.md), soubor s nastavením `logicflow.toml` popisuje nápověda (kapitola Soubory, příklady a nastavení).
 
-**Stav dokumentace:** odpovídá LogicFlow **0.4.0**. Aktuální verze formátu: `.logicflow` **1**, `.lflib` **1**.
+**Stav dokumentace:** odpovídá LogicFlow **0.4.1**. Aktuální verze formátu: `.logicflow` **1**, `.lflib` **1**.
 
 ## Verze formátu a verze programu
 
@@ -29,6 +29,7 @@ Uživatelský přehled knihoven a vzorové knihovny jsou v [docs/knihovny](../kn
 | 0.3.0 | 1 | – | funkční bloky (`block`: MUX, dekodér, kodér, sčítačka, komparátor, BCD/7SEG, čítač, registr, posuvný registr), sedmisegmentovka a hex displej (`pins`), podobvody (`subcircuit`, část `subcircuits`); vyšlo jako 0.3.1 |
 | 0.3.1 | 1 | – | beze změny formátu |
 | 0.4.0 | 1 | 1 | napájení `vcc` a zem `gnd`; barva LED (`color`) a LED se dvěma vývody `led_ak`; informace o obvodu (část `info`, neznámé klíče se zachovají); knihovna prvků `.lflib`; původ podobvodu z knihovny (`origin`) |
+| 0.4.1 | 1 | 1 | beze změny formátu |
 
 Verze **0.3.0** nevyšla samostatně, její obsah vyšel ve 0.3.1 – v praxi tedy „od 0.3.0“ znamená „od 0.3.1“.
 
@@ -56,7 +57,7 @@ This folder is the **normative description of the files** LogicFlow reads and wr
 | Project (a circuit with all its subcircuits); the clipboard has the same shape | `.logicflow` | [logicflow.en.md](logicflow.en.md) · [česky](logicflow.md) | [logicflow.schema.json](logicflow.schema.json) |
 | Element library | `.lflib` | [lflib.en.md](lflib.en.md) · [česky](lflib.md) | [lflib.schema.json](lflib.schema.json) |
 
-**Documentation status:** matches LogicFlow **0.4.0**. Current format version: `.logicflow` **1**, `.lflib` **1**.
+**Documentation status:** matches LogicFlow **0.4.1**. Current format version: `.logicflow` **1**, `.lflib` **1**.
 
 ### Format version and program version
 
@@ -74,6 +75,7 @@ This folder is the **normative description of the files** LogicFlow reads and wr
 | 0.3.0 | 1 | – | function blocks (`block`: MUX, decoder, encoder, adder, comparator, BCD/7SEG, counter, register, shift register), seven-segment and hex display (`pins`), subcircuits (`subcircuit`, the `subcircuits` part); released as 0.3.1 |
 | 0.3.1 | 1 | – | no format change |
 | 0.4.0 | 1 | 1 | supply `vcc` and ground `gnd`; LED colour (`color`) and the two-pin LED `led_ak`; circuit information (the `info` part, unknown keys kept); element library `.lflib`; library origin of a subcircuit (`origin`) |
+| 0.4.1 | 1 | 1 | no format change |
 
 Version **0.3.0** was not released on its own; its content shipped in 0.3.1, so “since 0.3.0” means “since 0.3.1” in practice.
 

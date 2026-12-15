@@ -1,6 +1,6 @@
 # LogicFlow element library format (`.lflib`)
 
-**Format 1 specification** · status: LogicFlow 0.4.0 · [Česky](lflib.md) · [Format overview and history](README.md#english) · [JSON Schema](lflib.schema.json)
+**Format 1 specification** · status: LogicFlow 0.4.1 · [Česky](lflib.md) · [Format overview and history](README.md#english) · [JSON Schema](lflib.schema.json)
 
 ## 1. Purpose and scope
 
