@@ -26,6 +26,9 @@ Hotové programy ke stažení: [Releases](https://github.com/SJFidrmuc/LogicFlow
 - **Snímky v nápovědě z verze 0.4:** úvodní obrazovka (ukazovala „verze 0.3.1“), okno s popisky oblastí, simulace s časovým diagramem, pravdivostní tabulka, funkční bloky, podobvody a Vlastnosti klopného obvodu odpovídají vzhledu 0.4 (režim simulace, napájení VCC/GND v knihovně, nový stavový řádek).
 - **Semafor ve výukové knihovně má barevná světla:** LED L1 červená, L2 žlutá (oranžová), L3 zelená. Sestavovač knihovny umí výstup s barvou LED (`vystup_barva`).
 
+### Opraveno
+- **Ikona programu ve Windows:** soubor `logicflow.exe` měl ikonu jen v okně a na hlavním panelu, v Průzkumníku, na ploše a v seznamu úloh ne. Ikona (zelený průběh na tmavém čtverci) je nově vložená přímo v programu spolu s údaji o verzi (Vlastnosti → Podrobnosti). Soubor s ikonou vzniká skriptem `scripts/ikona.py`.
+
 ## [0.4.0] – 2026-12-04
 
 ### Přidáno
