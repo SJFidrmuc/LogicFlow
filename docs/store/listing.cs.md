@@ -58,7 +58,7 @@ DigitalWorks
 výuka elektroniky
 
 ## Copyright a ochranná známka (do 200 znaků)
-© 2026 Stanislav Jan Fidrmuc. Program je vydán pod licencí MIT.
+© 2026 Mgr. Stanislav Jan Fidrmuc. Program je vydán pod licencí MIT.
 
 ## Dodatečné licenční podmínky (nepovinné)
 Program je open source pod licencí MIT: https://github.com/SJFidrmuc/LogicFlow/blob/main/LICENSE

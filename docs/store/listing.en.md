@@ -58,7 +58,7 @@ timing diagram
 DigitalWorks
 
 ## Copyright and trademark info (up to 200 characters)
-© 2026 Stanislav Jan Fidrmuc. Released under the MIT licence.
+© 2026 Mgr. Stanislav Jan Fidrmuc. Released under the MIT licence.
 
 ## Additional license terms (optional)
 Open source under the MIT licence: https://github.com/SJFidrmuc/LogicFlow/blob/main/LICENSE
