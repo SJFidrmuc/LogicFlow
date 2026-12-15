@@ -27,6 +27,9 @@ Ready-made programs to download: [Releases](https://github.com/SJFidrmuc/LogicFl
 - **Help screenshots from version 0.4:** the splash screen (it showed “version 0.3.1”), the window with labelled areas, simulation with the timing diagram, the truth table, function blocks, subcircuits and the flip-flop Properties match the 0.4 look (simulation mode, VCC/GND power in the library, new status bar).
 - **The traffic light in the teaching library has coloured lights:** LED L1 red, L2 yellow (amber), L3 green. The library builder supports an output with an LED colour (`vystup_barva`).
 
+### Fixed
+- **Program icon on Windows:** the `logicflow.exe` file had the icon only in the window and on the taskbar, not in Explorer, on the desktop or in the task list. The icon (a green waveform on a dark square) is now embedded in the program itself together with the version information (Properties → Details). The icon file is made by the script `scripts/ikona.py`.
+
 ## [0.4.0] – 2026-12-04
 
 ### Added

@@ -32,11 +32,70 @@ fn files(dir: &Path, ext: &str) -> Vec<PathBuf> {
     list
 }
 
+/// Vloží do programu pro Windows ikonu a údaje o verzi (zdroj prostředků `.rc`),
+/// aby ikonu měl i samotný soubor `logicflow.exe` v Průzkumníku, na hlavním panelu
+/// a v seznamu úloh. Ikona okna za běhu se kreslí zvlášť (`main.rs`). Jiné systémy
+/// se nemění. Soubor `.ico` vzniká skriptem `scripts/ikona.py`.
+///
+/// [en] Embeds the icon and version information into the Windows program (an `.rc`
+/// resource script) so that the `logicflow.exe` file itself has the icon in Explorer,
+/// on the taskbar and in the task list. The window icon at run time is drawn
+/// separately (`main.rs`). Other systems are unchanged. The `.ico` file is made by
+/// the script `scripts/ikona.py`.
+fn embed_windows_resources(manifest: &Path) {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
+    let icon = manifest.join("assets").join("logicflow.ico");
+    println!("cargo:rerun-if-changed={}", icon.display());
+    // Cesta v souboru .rc musí mít zdvojená zpětná lomítka.
+    // [en] The path in the .rc file needs doubled backslashes.
+    let icon_path = icon.display().to_string().replace('\\', "\\\\");
+    let version = std::env::var("CARGO_PKG_VERSION").expect("CARGO_PKG_VERSION");
+    let mut numbers: Vec<u32> = version
+        .split(['.', '-', '+'])
+        .map_while(|p| p.parse().ok())
+        .collect();
+    numbers.resize(4, 0);
+    let [a, b, c, d] = [numbers[0], numbers[1], numbers[2], numbers[3]];
+    let rc = format!(
+        "1 ICON \"{icon_path}\"\n\
+         1 VERSIONINFO\n\
+         FILEVERSION {a},{b},{c},{d}\n\
+         PRODUCTVERSION {a},{b},{c},{d}\n\
+         BEGIN\n\
+         BLOCK \"StringFileInfo\"\n\
+         BEGIN\n\
+         BLOCK \"040504b0\"\n\
+         BEGIN\n\
+         VALUE \"ProductName\", \"LogicFlow\"\n\
+         VALUE \"FileDescription\", \"LogicFlow\"\n\
+         VALUE \"FileVersion\", \"{version}\"\n\
+         VALUE \"ProductVersion\", \"{version}\"\n\
+         VALUE \"InternalName\", \"logicflow\"\n\
+         VALUE \"OriginalFilename\", \"logicflow.exe\"\n\
+         VALUE \"LegalCopyright\", \"(c) Mgr. Stanislav Jan Fidrmuc, MIT\"\n\
+         END\n\
+         END\n\
+         BLOCK \"VarFileInfo\"\n\
+         BEGIN\n\
+         VALUE \"Translation\", 0x405, 1200\n\
+         END\n\
+         END\n"
+    );
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("logicflow.rc");
+    std::fs::write(&out, rc).expect("zápis logicflow.rc");
+    embed_resource::compile(&out, embed_resource::NONE)
+        .manifest_required()
+        .expect("vložení ikony do programu");
+}
+
 /// Zapíše `napoveda.rs` do složky sestavení a řekne Cargu, kdy ho vytvořit znovu.
 ///
 /// [en] Writes `napoveda.rs` into the build folder and tells Cargo when to create it again.
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    embed_windows_resources(&manifest);
     let root = manifest.join("../../docs/napoveda");
     let mut texts = String::new();
     let mut images = String::new();
