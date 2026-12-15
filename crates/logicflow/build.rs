@@ -74,7 +74,7 @@ fn embed_windows_resources(manifest: &Path) {
          VALUE \"ProductVersion\", \"{version}\"\n\
          VALUE \"InternalName\", \"logicflow\"\n\
          VALUE \"OriginalFilename\", \"logicflow.exe\"\n\
-         VALUE \"LegalCopyright\", \"(c) Stanislav Jan Fidrmuc, MIT\"\n\
+         VALUE \"LegalCopyright\", \"(c) Mgr. Stanislav Jan Fidrmuc, MIT\"\n\
          END\n\
          END\n\
          BLOCK \"VarFileInfo\"\n\
