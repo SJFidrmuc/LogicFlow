@@ -103,5 +103,6 @@ Once a day at start, the program finds out whether a newer version is available.
 - **Remind me later** hides the bar; it appears again at a start on another day.
 - **Skip this version** – the program will not offer this version again, only a newer one.
 - Turn the check off in **Edit → Settings…** (Check for updates), where the date of the last check is shown too. Start it manually with **Help → Check for updates…**.
+- In the **Microsoft Store** version the check does not run, and this item and the setting are not shown: the Store updates the program.
 - **Privacy:** the program only downloads the small file `latest.json` from the release on GitHub (just as a browser downloads a file). Nothing is sent – no data about you, the computer or how you use the program. Without an internet connection nothing happens.
 - It works through a school proxy too: the program uses the proxy from the Windows settings or the environment variables and the certificates of the system.

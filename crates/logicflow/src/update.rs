@@ -38,6 +38,33 @@ pub const LATEST_URL: &str =
 /// [en] Version of the running program.
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
 
+/// Je cesta k programu uvnitř složky `WindowsApps`? Tam Windows instaluje balíčky MSIX
+/// (tedy i verzi z Microsoft Storu); zpětná i dopředná lomítka jsou rovnocenná.
+///
+/// [en] Is the path to the program inside a `WindowsApps` folder? That is where Windows
+/// installs MSIX packages (so also the Microsoft Store version); both kinds of slashes are
+/// equivalent.
+pub fn in_windows_apps(path: &std::path::Path) -> bool {
+    path.components()
+        .any(|c| c.as_os_str().eq_ignore_ascii_case("WindowsApps"))
+}
+
+/// Běží program jako balíček z Microsoft Storu? Pak aktualizace zajišťuje obchod, takže
+/// se kontrola nové verze na GitHubu nespouští a její nabídky se neukazují.
+///
+/// [en] Is the program running as a Microsoft Store package? Then the Store takes care of
+/// updates, so the check for a new version on GitHub does not run and its menu items and
+/// setting are not shown.
+pub fn managed_by_store() -> bool {
+    static STORE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *STORE.get_or_init(|| {
+        cfg!(windows)
+            && std::env::current_exe()
+                .map(|p| in_windows_apps(&p))
+                .unwrap_or(false)
+    })
+}
+
 /// Informace o nejnovějším vydání (obsah `latest.json`).
 ///
 /// [en] Information about the latest release (content of `latest.json`).
@@ -321,6 +348,26 @@ fn download() -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
+    /// Balíček MSIX je ve složce `WindowsApps`, obyčejná složka ne.
+    ///
+    /// [en] An MSIX package is in a `WindowsApps` folder, an ordinary folder is not.
+    #[test]
+    fn store_package_is_detected_by_path() {
+        use std::path::Path;
+        assert!(in_windows_apps(Path::new(
+            "C:/Program Files/WindowsApps/Fidrmuc.LogicFlow_1.4.0.0_x64__abc123/logicflow.exe"
+        )));
+        assert!(in_windows_apps(Path::new(
+            "c:/program files/windowsapps/x/logicflow.exe"
+        )));
+        assert!(!in_windows_apps(Path::new(
+            "C:/Users/Jan/Downloads/logicflow.exe"
+        )));
+        assert!(!in_windows_apps(Path::new(
+            "C:/Program Files/WindowsAppsX/logicflow.exe"
+        )));
+    }
+
     use super::*;
 
     #[test]
