@@ -164,6 +164,7 @@ Approximate – the order and content may change. The detailed plan is kept by t
 - Toolbar with icons in two forms: compact, and large icons with tabs (touch, projector).
 - Subcircuit interface pads (subcircuit inputs and outputs with a name and order, also bus pads), LEDs inside a subcircuit as indicators on its symbol (a small dot next to the label) and net labels – connection by name without wires, also for VCC and GND.
 - **Matrix circuits:** 4×4 and 3×4 matrix keypad, 5×7 and 8×8 dot-matrix LED display with afterglow (scanning and display multiplexing).
+- **Segment colour of displays:** the seven-segment and hex displays can be set to red, green, yellow, blue or white, like LEDs; the display background stays dark.
 - **Teacher signatures (school edition):** a teacher creates a key in the program and sends a certificate request; students recognise signed libraries and exercise assignments by the mark "✓ teacher's name, school" and are warned about changes after signing. The author handles the requests in LogicFlow Keys.
 
 ### 0.7 (2027)
