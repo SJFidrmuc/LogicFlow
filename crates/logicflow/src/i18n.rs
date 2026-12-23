@@ -318,7 +318,6 @@ pub enum T {
     UpdateFailed,
     UpdateNotPublished,
     SettingsCheckUpdates,
-    SettingsUpdatesByStore,
     UpdateLastCheck,
     UpdateNever,
     Version,
