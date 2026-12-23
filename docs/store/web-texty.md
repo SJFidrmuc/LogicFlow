@@ -51,7 +51,7 @@ Program LogicFlow (aplikace pro Windows, macOS a Linux, včetně verze z Microso
 
 - **Vaše soubory:** obvody (`.logicflow`) a knihovny (`.lflib`) se ukládají jen tam, kam je uložíte vy. Program je nikam neposílá.
 - **Nastavení:** ukládá se do souboru `logicflow.toml` ve složce nastavení vašeho uživatelského profilu a nikam se neodesílá.
-- **Kontrola aktualizací:** jednou denně při spuštění program stáhne z GitHubu malý veřejný soubor `latest.json` s číslem nejnovější verze. Při stažení GitHub, stejně jako každý server, technicky zpracuje vaši IP adresu a údaj o programu (`LogicFlow/číslo verze`). Autor programu tyto údaje nezíská a program o vás ani o vašich souborech nic nesděluje. Kontrolu lze vypnout v Nastavení; ve verzi z Microsoft Storu se nespouští vůbec, aktualizuje obchod.
+- **Kontrola aktualizací:** jednou denně při spuštění program stáhne z GitHubu malý veřejný soubor `latest.json` s číslem nejnovější verze. Při stažení GitHub, stejně jako každý server, technicky zpracuje vaši IP adresu a údaj o programu (`LogicFlow/číslo verze`). Autor programu tyto údaje nezíská a program o vás ani o vašich souborech nic nesděluje. Kontrolu lze vypnout v Nastavení.
 - **Odkazy v nápovědě:** otevírají se ve vašem prohlížeči; platí pak zásady daného webu.
 - **Microsoft Store:** při instalaci z obchodu zpracovává údaje Microsoft podle [svých zásad ochrany soukromí](https://privacy.microsoft.com/privacystatement). Autor v Partner Center vidí jen souhrnné statistiky (počty instalací, hlášení o pádech) bez možnosti poznat konkrétního uživatele.
 
@@ -67,7 +67,7 @@ The LogicFlow program (an application for Windows, macOS and Linux, including th
 
 - **Your files:** circuits (`.logicflow`) and libraries (`.lflib`) are saved only where you save them. The program does not send them anywhere.
 - **Settings:** they are stored in the file `logicflow.toml` in the settings folder of your user profile and are not sent anywhere.
-- **Update check:** once a day at start-up the program downloads a small public file `latest.json` from GitHub with the number of the latest version. As with any server, GitHub technically processes your IP address and the program identifier (`LogicFlow/version number`) when it is downloaded. The author of the program does not receive these data, and the program tells nobody anything about you or your files. The check can be switched off in Settings; in the Microsoft Store version it does not run at all, as the Store updates the program.
+- **Update check:** once a day at start-up the program downloads a small public file `latest.json` from GitHub with the number of the latest version. As with any server, GitHub technically processes your IP address and the program identifier (`LogicFlow/version number`) when it is downloaded. The author of the program does not receive these data, and the program tells nobody anything about you or your files. The check can be switched off in Settings.
 - **Links in the help:** they open in your browser; the policy of that website then applies.
 - **Microsoft Store:** when you install from the Store, Microsoft processes data under [its privacy statement](https://privacy.microsoft.com/privacystatement). In Partner Center the author sees only aggregate statistics (numbers of installs, crash reports) with no way to identify an individual user.
 

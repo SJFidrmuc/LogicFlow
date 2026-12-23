@@ -196,7 +196,6 @@ update-up-to-date = A legújabb verziót használja ({ $v }).
 update-failed = Nem sikerült megállapítani, hogy elérhető-e új verzió. Ellenőrizze az internetkapcsolatot.
 update-not-published = A kiszolgálón még nincs információ a legújabb verzióról – a frissítések keresése a 0.4 verzió megjelenésétől működik.
 settings-check-updates = Frissítések keresése (naponta egyszer; csak egy kis fájl töltődik le, semmi sem kerül elküldésre)
-settings-updates-by-store = A frissítéseket a Microsoft Store kezeli.
 update-last-check = Utolsó ellenőrzés: { $d }
 update-never = még nem volt
 version = verzió

@@ -196,7 +196,6 @@ update-up-to-date = You have the latest version ({ $v }).
 update-failed = Could not find out whether a new version is available. Check the internet connection.
 update-not-published = The server has no information about the latest version yet – the update check works from the release of version 0.4.
 settings-check-updates = Check for updates (once a day; only a small file is downloaded, nothing is sent)
-settings-updates-by-store = Updates are provided by the Microsoft Store.
 update-last-check = Last check: { $d }
 update-never = not yet
 version = version

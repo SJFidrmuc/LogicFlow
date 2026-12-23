@@ -113,6 +113,5 @@ Program jednou denně při spuštění zjistí, zda je k dispozici novější ve
 - **Připomenout později** pruh skryje; znovu se ukáže při spuštění v některý další den.
 - **Přeskočit tuto verzi** – tuto verzi už program nenabídne, až další novější.
 - Kontrolu vypnete v **Úpravy → Nastavení…** (Kontrolovat aktualizace); tam je i datum poslední kontroly. Ručně ji spustíte v **Nápověda → Zkontrolovat aktualizace…**.
-- Ve verzi z **Microsoft Storu** se kontrola nespouští a tato položka ani volba v Nastavení se nezobrazí: program aktualizuje obchod.
 - **Soukromí:** program jen stáhne malý soubor `latest.json` z vydání na GitHubu (stejně jako prohlížeč stahuje soubor). Nic se neodesílá – žádné údaje o vás, počítači ani používání programu. Bez připojení k internetu se nic nestane.
 - Ve škole funguje i přes proxy: program použije proxy z nastavení Windows nebo z proměnných prostředí a certifikáty ze systému.
