@@ -159,27 +159,29 @@ Orientační – pořadí a obsah se mohou změnit. Podrobný plán vede autor p
 - **Vestavěné jazyky němčina, francouzština, polština, maďarština a ruština** (malá úprava schválená do 0.5): balíčky jsou součástí programu a vydání. Jde o **strojový překlad** bez revize rodilými mluvčími; opravy jsou vítány a po revizi se označení změní.
 - **Podepsané soubory z GitHubu:** informace o nové verzi, kontrolní součty balíčků a knihovny jsou elektronicky podepsané (Ed25519, Minisign) a program podpis ověřuje; ověřené knihovny mají značku „✓ LogicFlow“. Atestace balíčků GitHubu, upozornění na neoficiální sestavení. Klíče spravuje autor samostatným programem **LogicFlow Klíče** se stejným vzhledem jako LogicFlow.
 
-### 0.6 (2027)
+### 1.0 (2027)
+Dosavadní plán 0.6, vydá se jako **1.0**: první číslo je od teď nenulové, takže balíček pro Microsoft Store má stejné číslo jako program (1.0.0 → 1.0.0.0). Verze 0.5 do Storu nepůjde (Store nepřijímá verze 0.x).
 - Paměti ROM, RAM, EEPROM s hex editorem.
 - Panel nástrojů s ikonami ve dvou podobách: kompaktní a velké ikony se záložkami (dotyk, projektor).
 - Plošky rozhraní podobvodu (vstupy a výstupy podobvodu s názvem a pořadím, i sběrnicové), LED uvnitř podobvodu jako indikátory na jeho značce (malá tečka u popisku) a návěští sítí – propojení podle názvu bez vodičů, i pro VCC a GND.
 - **Maticová zapojení:** maticová klávesnice 4×4 a 3×4, bodová matice LED 5×7 a 8×8 s dosvitem (skenování a multiplexování displejů).
 - **Barva segmentů zobrazovačů:** sedmisegmentovku a hex displeje lze nastavit na červenou, zelenou, žlutou, modrou nebo bílou stejně jako LED; pozadí displeje zůstává tmavé.
 - **Podpisy učitelů (edice Škola):** učitel si v programu vytvoří klíč a pošle žádost o certifikát; podepsané knihovny a zadání úloh žák pozná podle značky „✓ jméno učitele, škola“ a upozornění na změnu po podpisu. Žádosti vyřizuje autor v programu LogicFlow Klíče.
+- **Způsoby distribuce – tři varianty téhož programu:** přenosná (ZIP / tar.gz, program v jednom souboru i s knihovnami), **instalátor pro Windows** (Inno Setup, jen pro uživatele bez práv správce: nabídka Start, přiřazení přípon `.logicflow` a `.lflib`, odinstalace; x64 i ARM64) a **balíček pro Microsoft Store** (MSIX x64 a ARM64, podepisuje Microsoft; vypnutá kontrola aktualizací, aktualizuje Store; podklady a texty pro Partner Center). Všechny tři sestavuje workflow vydání ze stejného `logicflow.exe`. Při práci na 0.5 se hlídá, aby nic nebránilo sestavení balíčku pro Store (zápisy jen do profilu uživatele, žádné spoléhání na složku programu).
 
-### 0.7 (2027)
+### 1.1 (2027)
 - Export do VHDL.
 
-### 0.8 (2027)
+### 1.2 (2027)
 - Obvody řady 74xx (pouzdro DIP s vývody VCC a GND), příručka v PDF, vzorové úlohy.
 - **Obvody CMOS:** u obvodů 74xx volba řady LS (TTL) / HC / HCT s vlivem na simulaci (nepřipojený vstup, zpoždění) a vybrané obvody řady 4000 (CD4xxx).
 - Tlačítko a spínač se dvěma vývody, rezistor pull-up, výstupy s otevřeným kolektorem.
 
-### 1.0 (září 2027)
+### 1.3 (září 2027)
 - Verze pro výuku.
 - Odkaz Podpořit vývoj v nabídce Nápověda a v okně O aplikaci (dobrovolný příspěvek, bez připomínek v programu).
 
-### Kolem verze 1.0 a později
+### Kolem verze 1.3 a později
 - **Webová verze** pro iPhone, iPad, Android a Chromebooky (v prohlížeči, instalovatelná na plochu) s dotykovým ovládáním.
 - Online knihovna obvodů přímo v programu.
 - Verilog, Karnaughovy mapy, nahrání do FPGA, úlohy s automatickou kontrolou.
