@@ -256,18 +256,3 @@ jobs:
         run: |
           ls -l dist
           gh release upload "$TAG" dist/* --clobber --repo "${{ github.repository }}"
-
-  ms-store:
-    # Balíčky MSIX pro Microsoft Store z právě připojených ZIPů (.github/workflows/ms-store.yml).
-    # Přeskočí se, dokud nejsou nastavené proměnné MSSTORE_*; chyba tady vydání nezastaví.
-    # [en] MSIX packages for the Microsoft Store from the ZIPs just attached
-    # (.github/workflows/ms-store.yml). Skipped until the MSSTORE_* variables are set;
-    # a failure here does not stop the release.
-    name: Balíček pro Microsoft Store
-    needs: publish
-    if: startsWith(github.event.release.tag_name || inputs.tag, 'v')
-    uses: ./.github/workflows/ms-store.yml
-    with:
-      tag: ${{ github.event.release.tag_name || inputs.tag }}
-    permissions:
-      contents: write
