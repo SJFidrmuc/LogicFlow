@@ -159,27 +159,29 @@ Approximate – the order and content may change. The detailed plan is kept by t
 - **Built-in German, French, Polish, Hungarian and Russian** (a small addition approved for 0.5): the packs are part of the program and the release. They are **machine translations** not reviewed by native speakers; corrections are welcome, and the note will change after a review.
 - **Signed files from GitHub:** the new version information, package checksums and libraries are digitally signed (Ed25519, Minisign) and the program verifies the signature; verified libraries are marked "✓ LogicFlow". GitHub attestations of the packages, a warning about unofficial builds. The author manages the keys with a separate program, **LogicFlow Keys**, which looks the same as LogicFlow.
 
-### 0.6 (2027)
+### 1.0 (2027)
+The former plan for 0.6, released as **1.0**: the first number is non-zero from now on, so the Microsoft Store package has the same number as the program (1.0.0 → 1.0.0.0). Version 0.5 will not go to the Store (the Store does not accept 0.x versions).
 - ROM, RAM and EEPROM memories with a hex editor.
 - Toolbar with icons in two forms: compact, and large icons with tabs (touch, projector).
 - Subcircuit interface pads (subcircuit inputs and outputs with a name and order, also bus pads), LEDs inside a subcircuit as indicators on its symbol (a small dot next to the label) and net labels – connection by name without wires, also for VCC and GND.
 - **Matrix circuits:** 4×4 and 3×4 matrix keypad, 5×7 and 8×8 dot-matrix LED display with afterglow (scanning and display multiplexing).
 - **Segment colour of displays:** the seven-segment and hex displays can be set to red, green, yellow, blue or white, like LEDs; the display background stays dark.
 - **Teacher signatures (school edition):** a teacher creates a key in the program and sends a certificate request; students recognise signed libraries and exercise assignments by the mark "✓ teacher's name, school" and are warned about changes after signing. The author handles the requests in LogicFlow Keys.
+- **Ways of distribution – three variants of the same program:** portable (ZIP / tar.gz, the program in one file with its libraries), a **Windows installer** (Inno Setup, per user without administrator rights: Start menu, association of the `.logicflow` and `.lflib` extensions, uninstall; x64 and ARM64) and a **Microsoft Store package** (MSIX x64 and ARM64, signed by Microsoft; update check switched off, the Store updates the program; materials and texts for Partner Center). The release workflow builds all three from the same `logicflow.exe`. While working on 0.5 care is taken that nothing prevents building the Store package (writes only to the user profile, no reliance on the program folder).
 
-### 0.7 (2027)
+### 1.1 (2027)
 - VHDL export.
 
-### 0.8 (2027)
+### 1.2 (2027)
 - 74xx series chips (DIP package with VCC and GND pins), PDF manual, sample exercises.
 - **CMOS chips:** a choice of family LS (TTL) / HC / HCT for 74xx chips that affects the simulation (unconnected input, delay), and selected 4000 series chips (CD4xxx).
 - Two-pin button and switch, pull-up resistor, open-collector outputs.
 
-### 1.0 (September 2027)
+### 1.3 (September 2027)
 - Version for teaching.
 - Support development link in the Help menu and the About window (voluntary donation, no reminders in the program).
 
-### Around version 1.0 and later
+### Around version 1.3 and later
 - **Web version** for iPhone, iPad, Android and Chromebooks (in the browser, installable on the home screen) with touch control.
 - Online circuit library directly in the program.
 - Verilog, Karnaugh maps, uploading to an FPGA, exercises with automatic checking.

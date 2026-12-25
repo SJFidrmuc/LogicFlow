@@ -100,10 +100,10 @@ Co přinesla která verze a co se chystá: **[přehled změn a plán vývoje](CH
 | ~~0.3~~ | podobvody, funkční bloky (čítače, registry, MUX, dekodéry…), sedmisegmentovka, americké značky | hotovo |
 | ~~0.4~~ | režim simulace, kontextová nabídka a schránka, napájení VCC/GND, knihovny prvků a vnitřní zapojení funkčních bloků, barva LED, soubor s nastavením, jazykové balíčky, světlý motiv, export obrázku, nápověda v Markdownu i v programu | hotovo |
 | 0.5 | sběrnice 1–64 bitů, edice Škola pro učebny, rozvinutí schématu až na hradla a klopné obvody, podepsané aktualizace a knihovny z GitHubu, program LogicFlow Klíče pro správu klíčů, vestavěné jazyky němčina, francouzština, polština, maďarština a ruština (strojový překlad) | 2027 |
-| 0.6 | paměti ROM, RAM, EEPROM, hex editor, panel nástrojů, plošky rozhraní podobvodu s indikátory LED na značce a návěští sítí, maticová klávesnice a bodová matice LED, barva segmentů zobrazovačů, podpisy učitelů (edice Škola) | 2027 |
-| 0.7 | export do VHDL | 2027 |
-| 0.8 | obvody 74xx (TTL i CMOS 74HC/HCT) a řady 4000, tlačítko se dvěma vývody a pull-up, příručka, vzorové úlohy | 2027 |
-| 1.0 | verze pro výuku, odkaz Podpořit vývoj | 09/2027 |
+| 1.0 | paměti ROM, RAM, EEPROM, hex editor, panel nástrojů, plošky rozhraní podobvodu s indikátory LED na značce a návěští sítí, maticová klávesnice a bodová matice LED, barva segmentů zobrazovačů, podpisy učitelů (edice Škola), instalátor a balíček pro Microsoft Store | 2027 |
+| 1.1 | export do VHDL | 2027 |
+| 1.2 | obvody 74xx (TTL i CMOS 74HC/HCT) a řady 4000, tlačítko se dvěma vývody a pull-up, příručka, vzorové úlohy | 2027 |
+| 1.3 | verze pro výuku, odkaz Podpořit vývoj | 09/2027 |
 
 ## Sestavení ze zdrojového kódu
 

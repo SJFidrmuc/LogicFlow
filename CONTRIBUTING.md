@@ -60,7 +60,7 @@ Exportovaná kopie je samostatný projekt, který jde přeložit (`cargo build`)
 
 ## Přenositelnost (budoucí webová verze)
 
-Kolem verze 1.0 vznikne webová verze (WebAssembly v prohlížeči, instalovatelná na plochu) pro iPad, iPhone, Android a Chromebooky – viz plán vývoje. Aby to pak nebyl velký zásah, platí už teď:
+Kolem verze 1.3 vznikne webová verze (WebAssembly v prohlížeči, instalovatelná na plochu) pro iPad, iPhone, Android a Chromebooky – viz plán vývoje. Aby to pak nebyl velký zásah, platí už teď:
 
 - **Jádro (`logicflow-core`) nepracuje se systémem:** žádné soubory, vlákna, proměnné prostředí ani systémový čas. Dostává a vrací text (JSON) a čas simulace mu předává aplikace. Hlídá to clippy podle `crates/logicflow-core/clippy.toml` a úloha CI **Jádro pro WebAssembly**, která jádro pro WebAssembly překládá. Totéž platí pro ověřování podpisů v `logicflow-podpis` (bez volby `podepisovani`).
 - **Čas v aplikaci přes `web_time`** (`web_time::Instant`, `web_time::SystemTime`), ne `std::time` – `std::time::Instant::now()` ve WebAssembly spadne. V nativním programu je to totéž; kontrolu má úloha Formát a clippy.
